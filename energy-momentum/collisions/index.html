@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Two carts or pucks collide: what comes out? · Collisions</title>
+<style>
+  :root { --bg: #0E1626; --panel: #142035; --line: #26324A; --text: #d6d6d6; --dim: #9a9a9a; --track: #4F5D78; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 26px 24px 10px; }
+  h1 { font-size: 22px; font-weight: 500; color: #fff; margin: 0; }
+  .say { color: var(--dim); font-size: 14px; margin: 4px 0 14px; min-height: 42px; }
+  canvas { display: block; width: 100%; }
+  #scene { border-radius: 14px; cursor: grab; touch-action: none; background: #0E1626; }
+  #scene.drag { cursor: grabbing; }
+  .legend { font-size: 12.5px; color: var(--dim); margin-top: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1.25fr 1.1fr; gap: 28px; margin-top: 16px; align-items: start; }
+  @media (max-width: 720px) { .row { grid-template-columns: 1fr; gap: 16px; } }
+  .lab { color: var(--dim); font-size: 12.5px; }
+  .big { color: #fff; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .mid { color: #fff; font-size: 18px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; background: transparent; margin: 8px 0 10px; }
+  input[type=range]:focus { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; margin-top: -6px; box-shadow: none; }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; box-shadow: none; }
+  .pill { display: inline-block; background: transparent; color: var(--text); border: 1px solid var(--track); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; margin: 0 4px 6px 0; }
+  .pill:hover { background: #fff; color: #090E1A; }
+  .pill.on { border-color: #e6e6e6; color: #fff; }
+  .pill.on:hover { color: #090E1A; }
+  .vals { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .vals b { color: #fff; font-weight: 400; }
+  .bar { height: 8px; border-radius: 99px; background: #1A2740; overflow: hidden; margin: 4px 0 8px; }
+  .bar > div { height: 100%; border-radius: 99px; background: #e6e6e6; }
+  .more { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+  details { flex: 0 0 auto; }
+  details[open] { flex-basis: 100%; }
+  details > summary { list-style: none; display: inline-block; border: 1px solid #2E3B59; color: var(--dim); border-radius: 999px; padding: 5px 14px; font-size: 13px; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary:hover, details[open] > summary { border-color: #e6e6e6; color: #fff; }
+  .panel { background: var(--panel); border-radius: 14px; padding: 14px 18px; margin-top: 10px; }
+  .panel p { font-size: 13.5px; }
+  .eq { font-family: "Times New Roman", Times, serif; font-size: 16px; color: #fff; text-align: center; margin: 8px 0; }
+  .eq i, .panel i { font-family: "Times New Roman", Times, serif; font-size: 1.08em; }
+  .crow { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .crow:last-child { border-bottom: none; }
+  .crow .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .crow .v b { color: #fff; font-weight: 400; }
+  .hint { color: var(--dim); font-size: 12px; }
+  footer { color: #7a7a7a; font-size: 12px; max-width: 1100px; margin: 0 auto; padding: 18px 24px 30px; }
+
+  #scene { cursor: pointer; touch-action: none; }
+  @media (max-width: 600px) { .crow { flex-wrap: wrap; } .crow .v { white-space: normal; text-align: right; margin-left: auto; } .panel { overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Two carts or pucks collide: what comes out?</h1>
+  <div class="say" id="say"></div>
+  <canvas id="scene" height="500"></canvas>
+  <div class="legend">Two carts on an air track (1D) or two pucks on an air table seen from above (2D). Drag a cart to place it, drag the tip of its arrow to set its velocity. Cross: the centre of mass. Box: the momenta before and after, added tip to tail.</div>
+
+  <div class="row">
+    <div>
+      <div class="lab">Mass of A <b id="mav" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="ma" min="0.1" max="5" step="0.1" value="1" aria-label="Mass A">
+      <div class="lab" style="margin-top:6px">Mass of B <b id="mbv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="mb" min="0.1" max="5" step="0.1" value="1" aria-label="Mass B">
+      <div class="lab" style="margin-top:6px">Bounciness e (1 elastic, 0 they do not bounce apart) <b id="ev" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="e" min="0" max="1" step="0.01" value="1" aria-label="Coefficient of restitution">
+    </div>
+    <div>
+      <div class="lab">Before → after</div>
+      <div class="vals"><span id="vaL">speed of A</span><b id="va"></b></div>
+      <div class="vals"><span id="vbL">speed of B</span><b id="vb"></b></div>
+      <div class="vals"><span id="ptL">total momentum (size)</span><b id="pt"></b></div>
+      <div class="vals"><span>total kinetic energy</span><b id="ek"></b></div>
+      <div class="vals"><span>turned into heat</span><b id="eq"></b></div>
+      <div class="vals" id="angRow"><span>A deflected by, angle between the two paths</span><b id="ang"></b></div>
+      <div class="vals"><span>speed of the centre of mass</span><b id="vc"></b></div>
+    </div>
+    <div>
+      <div class="lab">Where</div>
+      <div style="margin-top:4px"><button class="pill on" data-dim="1">on a track (1D)</button><button class="pill" data-dim="2">on a table (2D)</button></div>
+      <div class="lab" style="margin-top:6px">Seen from</div>
+      <div style="margin-top:4px"><button class="pill on" data-fr="lab">the ground</button><button class="pill" data-fr="cm">the centre of mass</button></div>
+      <div class="lab" style="margin-top:6px">Start</div>
+      <div style="margin-top:4px" id="pre1"><button class="pill" data-pre="eq">equal masses</button><button class="pill" data-pre="heavy">heavy on light</button><button class="pill" data-pre="light">light on heavy</button><button class="pill" data-pre="stick">they stick</button></div>
+      <div style="margin-top:4px;display:none" id="pre2"><button class="pill" data-pre="head">head-on</button><button class="pill" data-pre="glance">glancing</button><button class="pill" data-pre="both">both moving</button></div>
+      <div style="margin-top:4px"><button class="pill" id="go">▶ Go</button><button class="pill" id="reset">↻ Back to the start</button></div>
+    </div>
+  </div>
+
+  <div class="more">
+    <details id="how">
+      <summary>How it works</summary>
+      <div class="panel">
+        <p><b>How to use it.</b> Two carts on an air track (1D) or two pucks on an air table seen from above (2D), without friction. On the track the lower picture shows both velocities over time. Drag a puck to place it and drag the tip of its arrow to set its velocity; then press Go (or let go of an arrow). Masses and bounciness are sliders. Switch the view to the centre of mass, the point that moves with the total momentum (the small cross).</p>
+        <p><b>Momentum.</b> During the short contact the pucks push on each other with equal and opposite forces (Newton's third law), so the total momentum <b><i>p</i></b> = <i>m</i><sub>A</sub><b><i>v</i></b><sub>A</sub> + <i>m</i><sub>B</sub><b><i>v</i></b><sub>B</sub> is the same before and after, as a vector. The box in the corner adds the two momenta tip to tail, before (solid) and after (dashed): the sum always ends at the same point. Its centre of mass moves straight on at <b><i>V</i></b> = <b><i>p</i></b>/(<i>m</i><sub>A</sub> + <i>m</i><sub>B</sub>), collision or not.</p>
+        <p><b>The push.</b> Smooth pucks push only along the line joining their centres at contact (the normal <b><i>n</i></b>); the velocity parts across it do not change. Along <b><i>n</i></b> the pucks separate with <i>e</i> times the speed at which they approached (Newton's rule of restitution):</p>
+        <div class="eq"><i>v</i>′<sub>A,n</sub> = [<i>m</i><sub>A</sub><i>v</i><sub>A,n</sub> + <i>m</i><sub>B</sub><i>v</i><sub>B,n</sub> − <i>m</i><sub>B</sub><i>e</i>(<i>v</i><sub>A,n</sub> − <i>v</i><sub>B,n</sub>)]/(<i>m</i><sub>A</sub> + <i>m</i><sub>B</sub>)</div>
+        <p>and the same with A and B swapped. The kinetic energy lost is ½<i>μ</i>(1 − <i>e</i><sup>2</sup>)<i>u</i><sub>n</sub><sup>2</sup>, with the reduced mass <i>μ</i> = <i>m</i><sub>A</sub><i>m</i><sub>B</sub>/(<i>m</i><sub>A</sub> + <i>m</i><sub>B</sub>) and the approach speed <i>u</i><sub>n</sub>. For <i>e</i> = 1 nothing is lost (elastic); with equal masses and B at rest the two then leave at a right angle, and a head-on hit hands the whole velocity over. For <i>e</i> = 0 in a head-on hit both move on together, and the energy of the motion relative to the centre of mass is all gone.</p>
+        <p><b>Centre-of-mass view.</b> Here the total momentum is zero: the pucks come in with opposite momenta and leave with opposite momenta. In an elastic collision each keeps its speed and only turns; with <i>e</i> &lt; 1 both speeds shrink by the factor <i>e</i> along <b><i>n</i></b>. The lost energy is exactly the energy that is only visible in this view.</p>
+        <p><b>The model.</b> Pucks with radius 10 cm · (<i>m</i>/1 kg)<sup>1/3</sup> (same density), speeds up to 3 m/s, real time, no friction, no spin. The time of contact is found exactly from the straight paths, the collision is instantaneous.</p>
+      </div>
+    </details>
+    <details id="chkBox">
+      <summary id="chkSum">Check: numerical vs. analytical</summary>
+      <div class="panel" id="chk"></div>
+    </details>
+  </div>
+</div>
+<footer>Built with Claude (Anthropic) as coding assistant. Idea and physics checks: Lukas Schreyögg.</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const deg = x => x * 180 / Math.PI, rad = x => x * Math.PI / 180;
+const K = 8.9875517923e9, EPS0 = 8.8541878128e-12, MU0 = 1.25663706212e-6;
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+
+// canvas in CSS pixels; the CSS height is remembered once (cv.dataset.h), otherwise it grows on Retina
+function setupCanvas(cv, hCss) {
+  const dpr = window.devicePixelRatio || 1;
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute("height");
+  const w = cv.clientWidth, h = hCss || +cv.dataset.h;
+  cv.style.height = h + "px";
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+let pending = false;
+function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
+window.addEventListener("resize", () => schedule());
+
+// group of pills: one is "on"
+function pills(attr, onPick) {
+  const all = document.querySelectorAll(`[${attr}]`);
+  all.forEach(b => b.addEventListener("click", () => { all.forEach(x => x.classList.toggle("on", x === b)); onPick(b.getAttribute(attr)); schedule(); }));
+}
+function setPill(attr, val) { document.querySelectorAll(`[${attr}]`).forEach(x => x.classList.toggle("on", x.getAttribute(attr) === String(val))); }
+
+// numbers with SI prefixes
+function eng(v, unit, digits = 3) {
+  if (!isFinite(v)) return "–";
+  if (v === 0) return "0 " + unit;
+  const p = [[1e9, "G"], [1e6, "M"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "μ"], [1e-9, "n"], [1e-12, "p"], [1e-15, "f"]];
+  const a = Math.abs(v);
+  for (const [f, s] of p) if (a >= f * 0.9995) return String(parseFloat((v / f).toPrecision(digits))) + " " + s + unit;
+  return v.toExponential(2) + " " + unit;
+}
+const pct = v => (100 * v).toFixed(Math.abs(v) >= 0.0995 || v === 0 ? 1 : 2) + " %";
+
+// check tile: rows {name, num, ana, f (formatter), ref, tol (relative), abs (absolute tolerance)}
+function showChecks(rows, note) {
+  rows.forEach(r => { if (r.pass === undefined) r.pass = Math.abs(r.num - r.ana) <= Math.max(r.abs || 0, (r.tol ?? 1e-6) * Math.abs(r.ana)); });
+  $("chkSum").textContent = "Check: numerical vs. analytical " + (rows.every(r => r.pass) ? "✓" : "✗");
+  $("chk").innerHTML = rows.map(r => `<div class="crow"><span>${r.name}</span><span class="v"><b>${r.f(r.num)}</b> <span class="hint">vs ${r.f(r.ana)} (${r.ref})</span> ${r.pass ? "✓" : "✗"}</span></div>`).join("") +
+    (note ? `<div class="hint" style="margin-top:8px">${note}</div>` : "");
+  return rows;
+}
+
+// text with a halo in the background colour, so it stays readable on top of lines
+function label(ctx, text, x, y, opt = {}) {
+  ctx.font = `${opt.size || 12.5}px ${FONT}`; ctx.textAlign = opt.align || "left";
+  const cw = ctx.canvas.clientWidth, tw = ctx.measureText(text).width, al = opt.align || "left";   // keep the text inside the canvas
+  if (cw) { const x0 = al === "right" ? x - tw : al === "center" ? x - tw / 2 : x; if (x0 < 4) x += 4 - x0; else if (x0 + tw > cw - 4) x -= x0 + tw - (cw - 4); }
+  ctx.save(); ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = opt.bg || "#0E1626"; ctx.strokeText(text, x, y); ctx.restore();
+  ctx.fillStyle = opt.color || "#9a9a9a"; ctx.fillText(text, x, y); ctx.textAlign = "left";
+}
+// small open arrow head at (x, y) pointing along (ux, uy)
+function head(ctx, x, y, ux, uy, s = 5) {
+  const nx = -uy, ny = ux;
+  ctx.beginPath(); ctx.moveTo(x - ux * s + nx * s * 0.75, y - uy * s + ny * s * 0.75); ctx.lineTo(x, y); ctx.lineTo(x - ux * s - nx * s * 0.75, y - uy * s - ny * s * 0.75); ctx.stroke();
+}
+function arrow(ctx, x0, y0, x1, y1, s = 5) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  head(ctx, x1, y1, (x1 - x0) / L, (y1 - y0) / L, Math.min(s, L * 0.5));
+}
+// point charge: positive = white disc with a dark "+", negative = dark disc with a white ring and "−"
+function chargeDisc(ctx, x, y, q, r = 9, ghost = false) {
+  ctx.save();
+  if (ghost) { ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+  else if (q > 0) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); }
+  else { ctx.fillStyle = "#0E1626"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r - 0.8, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = ghost ? "rgba(255,255,255,0.6)" : q > 0 ? "#0E1626" : "#fff"; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+  const a = r * 0.45; ctx.beginPath(); ctx.moveTo(x - a, y); ctx.lineTo(x + a, y); if (q > 0) { ctx.moveTo(x, y - a); ctx.lineTo(x, y + a); } ctx.stroke();
+  ctx.restore();
+}
+// Gauss–Legendre nodes and weights on [-1, 1]
+function gaussLegendre(n) {
+  const x = new Float64Array(n), w = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 0;
+    for (let it = 0; it < 100; it++) {
+      let p1 = 1, p2 = 0;
+      for (let j = 1; j <= n; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; }
+      pp = n * (z * p1 - p2) / (z * z - 1);
+      const z1 = z; z = z1 - p1 / pp; if (Math.abs(z - z1) < 1e-15) break;
+    }
+    x[i] = z; w[i] = 2 / ((1 - z * z) * pp * pp);
+  }
+  return { x, w };
+}
+// integral of f over [a, b] with n Gauss–Legendre points
+const GL = {};
+function integrate(f, a, b, n = 64) {
+  const g = GL[n] || (GL[n] = gaussLegendre(n)); let s = 0;
+  for (let i = 0; i < n; i++) s += g.w[i] * f(0.5 * (b - a) * g.x[i] + 0.5 * (b + a));
+  return 0.5 * (b - a) * s;
+}
+
+
+// ======================================================================
+// Two pucks on a table (m, m/s, kg)
+// ======================================================================
+const state = { dim: 1, ma: 1, mb: 1, e: 1, fr: "lab", t: 0, run: false, done: false, drag: null,
+  A: { x: -1.2, y: 0, vx: 1.2, vy: 0 }, B: { x: 0.5, y: 0, vx: 0, vy: 0 } };
+const pr = m => 0.1 * Math.cbrt(m);   // puck radius (m)
+// exact course: contact time from the straight paths, velocities after the push along the normal
+function course() {
+  const A = state.A, B = state.B, ma = state.ma, mb = state.mb, R = pr(ma) + pr(mb);
+  const dx = B.x - A.x, dy = B.y - A.y, wx = B.vx - A.vx, wy = B.vy - A.vy, a = wx * wx + wy * wy, b = 2 * (dx * wx + dy * wy), c = dx * dx + dy * dy - R * R, D = b * b - 4 * a * c;
+  let tc = null; if (a > 1e-12 && D >= 0) { const t = (-b - Math.sqrt(D)) / (2 * a); if (t >= 0 && c >= 0) tc = t; }
+  const C = { tc, A0: { ...A }, B0: { ...B } };
+  if (tc !== null) {
+    const pa = { x: A.x + A.vx * tc, y: A.y + A.vy * tc }, pb = { x: B.x + B.vx * tc, y: B.y + B.vy * tc }, nx = (pb.x - pa.x) / R, ny = (pb.y - pa.y) / R;
+    const an = A.vx * nx + A.vy * ny, bn = B.vx * nx + B.vy * ny, e = state.e, M = ma + mb;
+    const an2 = (ma * an + mb * bn - mb * e * (an - bn)) / M, bn2 = (ma * an + mb * bn + ma * e * (an - bn)) / M;
+    C.pa = pa; C.pb = pb; C.n = [nx, ny]; C.un = an - bn;
+    C.A1 = { vx: A.vx + (an2 - an) * nx, vy: A.vy + (an2 - an) * ny }; C.B1 = { vx: B.vx + (bn2 - bn) * nx, vy: B.vy + (bn2 - bn) * ny };
+  }
+  return C;
+}
+let CRS = course();
+function posAt(t) { const C = CRS, A = C.A0, B = C.B0;
+  if (C.tc === null || t <= C.tc) return { A: { x: A.x + A.vx * t, y: A.y + A.vy * t, vx: A.vx, vy: A.vy }, B: { x: B.x + B.vx * t, y: B.y + B.vy * t, vx: B.vx, vy: B.vy } };
+  const d = t - C.tc; return { A: { x: C.pa.x + C.A1.vx * d, y: C.pa.y + C.A1.vy * d, vx: C.A1.vx, vy: C.A1.vy }, B: { x: C.pb.x + C.B1.vx * d, y: C.pb.y + C.B1.vy * d, vx: C.B1.vx, vy: C.B1.vy } }; }
+const cm = s => { const M = state.ma + state.mb; return { x: (state.ma * s.A.x + state.mb * s.B.x) / M, y: (state.ma * s.A.y + state.mb * s.B.y) / M, vx: (state.ma * s.A.vx + state.mb * s.B.vx) / M, vy: (state.ma * s.A.vy + state.mb * s.B.vy) / M }; };
+
+// ======================================================================
+// Drawing
+// ======================================================================
+let G = null;
+function layout(w) { const narrow = w < 640, TW = narrow ? 2.8 : 4.0, TH = narrow ? 2.4 : 1.9, S = (w - (narrow ? 16 : 250)) / TW, HT = Math.round(TH * S + (narrow ? 24 : 34));
+  return { w, H: narrow ? HT + 112 : HT, HT, narrow, S, TW, TH, cx: narrow ? w / 2 : (w - 214) / 2, cy: HT / 2 + 4, K: 0.24 * S }; }   // the momentum box sits right of the table (below it on a phone)
+function stopTime() { for (let t = 0; t < 12; t += 0.01) { const s = posAt(t), edge = (P, m) => Math.abs(P.x) > G.TW / 2 - pr(m) || Math.abs(P.y) > G.TH / 2 - pr(m); if (edge(s.A, state.ma) || edge(s.B, state.mb)) return t; } return 12; }
+function draw1D(ctx, g, w, h) {
+  const t = state.t, now = posAt(t), C0 = cm(posAt(0)), offx = state.fr === "cm" ? C0.x + C0.vx * t : 0, offv = state.fr === "cm" ? C0.vx : 0;
+  const X = x => g.cx + (x - offx) * g.S, yT = g.narrow ? 70 : 96, ch = 28, lab = (s, x, y, o = {}) => label(ctx, s, x, y, Object.assign({ size: 11.5, bg: "rgba(14,22,38,0.85)" }, o));
+  // the track with its two end stops (moves along in the centre-of-mass view)
+  ctx.fillStyle = "#18233A"; ctx.fillRect(X(-g.TW / 2), yT + ch / 2, g.TW * g.S, 8); ctx.strokeStyle = "#3A4A66"; ctx.lineWidth = 1.2; ctx.strokeRect(X(-g.TW / 2), yT + ch / 2, g.TW * g.S, 8);
+  for (const e of [-1, 1]) ctx.fillRect(X(e * g.TW / 2) - (e > 0 ? 0 : 6), yT - ch / 2, 6, ch + 8);
+  for (let x = -2; x <= 2.001; x += 0.5) { if (Math.abs(x) > g.TW / 2 + 1e-9) continue; ctx.strokeStyle = "#3A4A66"; ctx.beginPath(); ctx.moveTo(X(x), yT + ch / 2 + 8); ctx.lineTo(X(x), yT + ch / 2 + 13); ctx.stroke(); if (Math.abs(x % 1) < 1e-9) lab(`${x} m`, X(x), yT + ch / 2 + 26, { align: "center", size: 10 }); }
+  // carts
+  for (const [key, m, name, fill] of [["A", state.ma, "A", "#fff"], ["B", state.mb, "B", "#9a9a9a"]]) {
+    const s = now[key], cx = X(s.x), half = pr(m) * g.S, v = s.vx - offv;
+    ctx.fillStyle = fill; ctx.beginPath(); ctx.roundRect(cx - half, yT - ch / 2, 2 * half, ch, 5); ctx.fill(); label(ctx, name, cx, yT + 4, { size: 12, align: "center", color: "#0E1626", bg: fill });
+    const y0 = yT - ch / 2 - 12; if (Math.abs(v) * g.K > 6) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; arrow(ctx, cx, y0, cx + v * g.K, y0, 7); }
+    if (!state.run && t === 0) { ctx.strokeStyle = state.drag === key + "v" ? "#fff" : "rgba(255,255,255,0.55)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx + v * g.K, y0, 8, 0, 2 * Math.PI); ctx.stroke(); }
+    const vt = Math.abs(v) < 0.005 ? "0.00" : `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2)}`;
+    lab(`${name}: ${vt} m/s`, cx, y0 - (key === "A" ? 12 : 28), { size: 11, align: "center", color: "#d6d6d6" });
+  }
+  const c = cm(now), qx = X(c.x); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(qx - 5, yT + ch / 2 + 4); ctx.lineTo(qx + 5, yT + ch / 2 + 4); ctx.moveTo(qx, yT + ch / 2 - 1); ctx.lineTo(qx, yT + ch / 2 + 9); ctx.stroke();
+  label(ctx, state.fr === "cm" ? "seen from the centre of mass" : "seen from the ground", 10, 18, { size: 12, color: "#fff" });
+  // velocity over time
+  const P = { x: g.narrow ? 46 : 70, y: yT + 70, w: (g.narrow ? w - 58 : 2 * g.cx - 80), h: g.HT - yT - 110 }, T1 = Math.max(2, stopTime()), vs = [state.A.vx, state.B.vx];
+  if (CRS.tc !== null) vs.push(CRS.A1.vx, CRS.B1.vx); const vm = Math.max(0.5, ...vs.map(v => Math.abs(v - offv))) * 1.15, TX = tt => P.x + tt / T1 * P.w, VY = v => P.y + P.h / 2 - v / vm * P.h / 2;
+  ctx.strokeStyle = "#26324A"; ctx.lineWidth = 1; ctx.strokeRect(P.x, P.y, P.w, P.h); ctx.beginPath(); ctx.moveTo(P.x, VY(0)); ctx.lineTo(P.x + P.w, VY(0)); ctx.stroke();
+  lab("velocities over time" + (state.fr === "cm" ? " (relative to the centre of mass)" : ""), P.x, P.y - 9, { size: 11.5, color: "#d6d6d6" }); lab(`+${vm.toFixed(1)}`, P.x - 5, P.y + 10, { align: "right", size: 10.5 }); lab("0", P.x - 5, VY(0) + 4, { align: "right", size: 10.5 }); lab(`−${vm.toFixed(1)} m/s`, P.x - 5, P.y + P.h - 2, { align: "right", size: 10.5 }); lab(`${T1.toFixed(1)} s`, P.x + P.w, P.y + P.h + 14, { align: "right", size: 10.5 });
+  if (CRS.tc !== null && CRS.tc < T1) { ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = "#4F5D78"; ctx.beginPath(); ctx.moveTo(TX(CRS.tc), P.y); ctx.lineTo(TX(CRS.tc), P.y + P.h); ctx.stroke(); ctx.restore(); lab("collision", TX(CRS.tc) + 4, P.y + 12, { size: 10.5 }); }
+  for (const [key, col] of [["A", "#fff"], ["B", "#9a9a9a"]]) { const vt = tt => posAt(tt)[key].vx - offv;
+    ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = col; ctx.globalAlpha = 0.35; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i <= 300; i++) { const tt = T1 * i / 300; i ? ctx.lineTo(TX(tt), VY(vt(tt))) : ctx.moveTo(TX(tt), VY(vt(tt))); } ctx.stroke(); ctx.restore();
+    const tn = Math.min(t, T1); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i <= 300; i++) { const tt = tn * i / 300; i ? ctx.lineTo(TX(tt), VY(vt(tt))) : ctx.moveTo(TX(tt), VY(vt(tt))); } ctx.stroke();
+    lab(`v_${key}`, TX(T1) - 4, VY(vt(T1)) - 6, { align: "right", size: 11, color: col }); }
+  // momentum box: before and after, tip to tail on two rows
+  const bw = g.narrow ? w - 16 : 196, bh = g.narrow ? 100 : 150, bx0 = g.narrow ? 8 : w - bw - 8, by0 = g.narrow ? g.HT + 4 : 8;
+  ctx.fillStyle = "rgba(20,32,53,0.92)"; ctx.strokeStyle = "#26324A"; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(bx0, by0, bw, bh, 10); ctx.fill(); ctx.stroke();
+  lab("momentum: A then B, added", bx0 + 8, by0 + 15, { size: 10.5, bg: "rgba(20,32,53,1)" });
+  const pb = [state.ma * (state.A.vx - offv), state.mb * (state.B.vx - offv)], pa = CRS.tc !== null ? [state.ma * (CRS.A1.vx - offv), state.mb * (CRS.B1.vx - offv)] : pb;
+  let lo = 0, hi = 0; for (const L of [pb, pa]) { lo = Math.min(lo, L[0], L[0] + L[1]); hi = Math.max(hi, L[0], L[0] + L[1]); } const ks = (bw - 40) / Math.max(hi - lo, 0.2), ox = bx0 + 20 - lo * ks;
+  const row = (L, y, txt, show) => { lab(txt, bx0 + 8, y - 10, { size: 10, bg: "rgba(20,32,53,1)" }); if (!show) return; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; if (Math.abs(L[0]) * ks > 3) arrow(ctx, ox, y, ox + L[0] * ks, y, 5); ctx.strokeStyle = "#9a9a9a"; if (Math.abs(L[1]) * ks > 3) arrow(ctx, ox + L[0] * ks, y + 5, ox + (L[0] + L[1]) * ks, y + 5, 5); };
+  row(pb, by0 + 50, "before", true); row(pa, by0 + (g.narrow ? 86 : 100), "after", CRS.tc !== null && t >= CRS.tc);
+  ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = "#6a6a70"; ctx.beginPath(); ctx.moveTo(ox + (pb[0] + pb[1]) * ks, by0 + 30); ctx.lineTo(ox + (pb[0] + pb[1]) * ks, by0 + bh - 8); ctx.stroke(); ctx.moveTo(ox, by0 + 30); ctx.beginPath(); ctx.moveTo(ox, by0 + 30); ctx.lineTo(ox, by0 + bh - 8); ctx.stroke(); ctx.restore();
+  label(ctx, `t = ${t.toFixed(2)} s`, 10, 36, { size: 11, color: "#9a9a9a" });
+}
+function drawScene() {
+  const cv = $("scene"); G = layout(cv.clientWidth); const g = G, { ctx, w, h } = setupCanvas(cv, g.H), t = state.t;
+  if (state.dim === 1) return draw1D(ctx, g, w, h);
+  const now = posAt(t), C0 = cm(posAt(0)), off = state.fr === "cm" ? { x: C0.x + C0.vx * t, y: C0.y + C0.vy * t, vx: C0.vx, vy: C0.vy } : { x: 0, y: 0, vx: 0, vy: 0 };
+  const X = x => g.cx + (x - off.x) * g.S, Y = y => g.cy - (y - off.y) * g.S, lab = (s, x, y, o = {}) => label(ctx, s, x, y, Object.assign({ size: 11.5, bg: "rgba(14,22,38,0.85)" }, o));
+  // table edge and a 0.5 m grid (moves along in the centre-of-mass view)
+  ctx.strokeStyle = "#162238"; ctx.lineWidth = 1; const st = 0.5;
+  for (let x = Math.floor((off.x - g.TW) / st) * st; x <= off.x + g.TW; x += st) { ctx.beginPath(); ctx.moveTo(X(x), 0); ctx.lineTo(X(x), h); ctx.stroke(); }
+  for (let y = Math.floor((off.y - g.TH) / st) * st; y <= off.y + g.TH; y += st) { ctx.beginPath(); ctx.moveTo(0, Y(y)); ctx.lineTo(w, Y(y)); ctx.stroke(); }
+  ctx.strokeStyle = "#3A4A66"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(X(-g.TW / 2), Y(g.TH / 2), g.TW * g.S, g.TH * g.S, 10); ctx.stroke();
+  // paths so far
+  const trail = (key, alpha) => { ctx.save(); ctx.setLineDash([0, 8]); ctx.lineCap = "round"; ctx.lineWidth = 2.6; ctx.strokeStyle = `rgba(255,255,255,${alpha})`; ctx.beginPath();
+    const n = 90; for (let i = 0; i <= n; i++) { const tt = t * i / n, s = posAt(tt), o = state.fr === "cm" ? { x: C0.x + C0.vx * tt, y: C0.y + C0.vy * tt } : { x: 0, y: 0 }; const px = g.cx + (s[key].x - o.x) * g.S, py = g.cy - (s[key].y - o.y) * g.S; i ? ctx.lineTo(px, py) : ctx.moveTo(px, py); } ctx.stroke(); ctx.restore(); };
+  if (t > 0) { trail("A", 0.45); trail("B", 0.3); }
+  // planned straight paths before the start (where they would go)
+  if (t === 0 && !state.run) { ctx.save(); ctx.setLineDash([4, 6]); ctx.strokeStyle = "rgba(255,255,255,0.18)"; ctx.lineWidth = 1; for (const P of [state.A, state.B]) { const sp = Math.hypot(P.vx, P.vy); if (sp < 1e-6) continue; ctx.beginPath(); ctx.moveTo(X(P.x), Y(P.y)); ctx.lineTo(X(P.x + P.vx / sp * 6), Y(P.y + P.vy / sp * 6)); ctx.stroke(); } ctx.restore(); }
+  // contact: line of centres
+  if (CRS.tc !== null && t >= CRS.tc) { const C = CRS, o = state.fr === "cm" ? { x: C0.x + C0.vx * C.tc, y: C0.y + C0.vy * C.tc } : { x: 0, y: 0 };
+    const ax = g.cx + (C.pa.x - o.x) * g.S, ay = g.cy - (C.pa.y - o.y) * g.S, bx = g.cx + (C.pb.x - o.x) * g.S, by = g.cy - (C.pb.y - o.y) * g.S;
+    ctx.save(); ctx.setLineDash([2, 4]); ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(ax, ay, pr(state.ma) * g.S, 0, 2 * Math.PI); ctx.moveTo(bx + pr(state.mb) * g.S, by); ctx.arc(bx, by, pr(state.mb) * g.S, 0, 2 * Math.PI); ctx.moveTo(ax, ay); ctx.lineTo(bx, by); ctx.stroke(); ctx.restore();
+    lab("contact", (ax + bx) / 2, Math.min(ay, by) - pr(Math.max(state.ma, state.mb)) * g.S - 8, { align: "center", size: 11 }); }
+  // the pucks with their velocity arrows (relative to the frame shown)
+  for (const [key, m, name, fill] of [["A", state.ma, "A", "#fff"], ["B", state.mb, "B", "#9a9a9a"]]) {
+    const s = now[key], px = X(s.x), py = Y(s.y), r = pr(m) * g.S, vx = s.vx - off.vx, vy = s.vy - off.vy, sp = Math.hypot(vx, vy);
+    ctx.fillStyle = fill; ctx.beginPath(); ctx.arc(px, py, r, 0, 2 * Math.PI); ctx.fill();
+    label(ctx, name, px, py + 4, { size: 12, align: "center", color: "#0E1626", bg: fill });
+    if (sp * g.K > 6) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; arrow(ctx, px + r * vx / sp, py - r * vy / sp, px + r * vx / sp + vx * g.K, py - r * vy / sp - vy * g.K, 7); }
+    const tx = px + r * (sp > 1e-9 ? vx / sp : 1) + vx * g.K, ty = py - r * (sp > 1e-9 ? vy / sp : 0) - vy * g.K;
+    if (!state.run && t === 0) { ctx.strokeStyle = state.drag === key + "v" ? "#fff" : "rgba(255,255,255,0.55)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(tx, ty, 8, 0, 2 * Math.PI); ctx.stroke(); }
+    lab(`${sp.toFixed(2)} m/s`, tx + 10, ty - 8, { size: 11, color: "#d6d6d6" });
+  }
+  // centre of mass
+  const c = cm(now), qx = X(c.x), qy = Y(c.y); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(qx - 6, qy); ctx.lineTo(qx + 6, qy); ctx.moveTo(qx, qy - 6); ctx.lineTo(qx, qy + 6); ctx.stroke();
+  lab("centre of mass", qx + 8, qy + 16, { size: 10.5 });
+  // momentum box: before solid, after dashed, tip to tail
+  const bw = g.narrow ? w - 16 : 196, bh = g.narrow ? 100 : 170, bx0 = g.narrow ? 8 : w - bw - 8, by0 = g.narrow ? g.HT + 4 : 8;
+  ctx.fillStyle = "rgba(20,32,53,0.92)"; ctx.strokeStyle = "#26324A"; ctx.lineWidth = 1; ctx.beginPath(); ctx.roundRect(bx0, by0, bw, bh, 10); ctx.fill(); ctx.stroke();
+  lab("momentum: before ─, after - -", bx0 + 8, by0 + 15, { size: 10.5, bg: "rgba(20,32,53,1)" });
+  const P0 = posAt(0), sub = state.fr === "cm" ? C0 : { vx: 0, vy: 0 }, pv = (S, m) => [m * (S.vx - sub.vx), m * (S.vy - sub.vy)];
+  const before = [pv(P0.A, state.ma), pv(P0.B, state.mb)], after = CRS.tc !== null ? [pv({ vx: CRS.A1.vx, vy: CRS.A1.vy }, state.ma), pv({ vx: CRS.B1.vx, vy: CRS.B1.vy }, state.mb)] : before;
+  const pts = [[0, 0]]; for (const L of [before, after]) { pts.push(L[0], [L[0][0] + L[1][0], L[0][1] + L[1][1]]); }
+  let xmin = 0, xmax = 0, ymin = 0, ymax = 0; for (const [x, y] of pts) { xmin = Math.min(xmin, x); xmax = Math.max(xmax, x); ymin = Math.min(ymin, y); ymax = Math.max(ymax, y); }
+  const ks = Math.min((bw - 30) / Math.max(xmax - xmin, 0.2), (bh - 38) / Math.max(ymax - ymin, 0.2)), ox = bx0 + bw / 2 - (xmin + xmax) / 2 * ks, oy = by0 + 24 + (bh - 30) / 2 + (ymax + ymin) / 2 * ks;
+  const draw2 = (L, dash, ga) => { ctx.save(); if (dash) ctx.setLineDash([4, 3]); ctx.strokeStyle = `rgba(255,255,255,${ga})`; ctx.lineWidth = 1.6;
+    const a = L[0], s = [L[0][0] + L[1][0], L[0][1] + L[1][1]]; if (Math.hypot(...a) * ks > 3) arrow(ctx, ox, oy, ox + a[0] * ks, oy - a[1] * ks, 5); if (Math.hypot(...L[1]) * ks > 3) arrow(ctx, ox + a[0] * ks, oy - a[1] * ks, ox + s[0] * ks, oy - s[1] * ks, 5); ctx.restore(); };
+  draw2(before, false, 0.9); if (CRS.tc !== null && t >= CRS.tc) draw2(after, true, 0.9);
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(ox, oy, 2, 0, 2 * Math.PI); ctx.fill();
+  label(ctx, state.fr === "cm" ? "seen from the centre of mass" : "seen from the table", 10, 18, { size: 12, color: "#fff" });
+  if (CRS.tc === null && (state.A.vx || state.A.vy || state.B.vx || state.B.vy)) lab("they miss each other", 10, 36, { color: "#d6d6d6" });
+  label(ctx, `t = ${t.toFixed(2)} s`, 10, g.HT - 10, { size: 11, color: "#9a9a9a" });
+}
+function render() {
+  drawScene();
+  const C = CRS, ma = state.ma, mb = state.mb, A = C.A0, B = C.B0, sp = (vx, vy) => Math.hypot(vx, vy), hit = C.tc !== null;
+  const A1 = hit ? C.A1 : A, B1 = hit ? C.B1 : B, E0 = 0.5 * ma * sp(A.vx, A.vy) ** 2 + 0.5 * mb * sp(B.vx, B.vy) ** 2, E1 = 0.5 * ma * sp(A1.vx, A1.vy) ** 2 + 0.5 * mb * sp(B1.vx, B1.vy) ** 2;
+  const p0 = sp(ma * A.vx + mb * B.vx, ma * A.vy + mb * B.vy), p1 = sp(ma * A1.vx + mb * B1.vx, ma * A1.vy + mb * B1.vy);
+  $("mav").textContent = ma.toFixed(1) + " kg"; $("mbv").textContent = mb.toFixed(1) + " kg"; $("ev").textContent = state.e.toFixed(2);
+  const arrowTxt = (a, b) => `${a.toFixed(2)} → ${b.toFixed(2)}`;
+  const sg = x => (x >= 0 ? "+" : "−") + Math.abs(x).toFixed(2), is1D = state.dim === 1;
+  $("vaL").textContent = is1D ? "velocity of A" : "speed of A"; $("vbL").textContent = is1D ? "velocity of B" : "speed of B"; $("ptL").textContent = is1D ? "total momentum" : "total momentum (size)";
+  $("va").textContent = (is1D ? `${sg(A.vx)} → ${sg(A1.vx)}` : arrowTxt(sp(A.vx, A.vy), sp(A1.vx, A1.vy))) + " m/s"; $("vb").textContent = (is1D ? `${sg(B.vx)} → ${sg(B1.vx)}` : arrowTxt(sp(B.vx, B.vy), sp(B1.vx, B1.vy))) + " m/s";
+  $("pt").textContent = (is1D ? `${sg(ma * A.vx + mb * B.vx)} → ${sg(ma * A1.vx + mb * B1.vx)}` : arrowTxt(p0, p1)) + " kg m/s"; $("angRow").style.display = is1D ? "none" : ""; $("ek").textContent = arrowTxt(E0, E1) + " J"; const dE = Math.abs(E0 - E1) < 5e-4 ? 0 : E0 - E1; $("eq").textContent = `${dE.toFixed(3)} J (${E0 > 0 ? (100 * dE / E0).toFixed(1) : "0"} %)`;
+  const ang = (u, v) => { const a = sp(u.vx, u.vy), b = sp(v.vx, v.vy); return a < 1e-9 || b < 1e-9 ? null : Math.acos(Math.max(-1, Math.min(1, (u.vx * v.vx + u.vy * v.vy) / (a * b)))) * 180 / Math.PI; };
+  const d1 = ang(A, A1), d2 = ang(A1, B1); $("ang").textContent = hit ? `${d1 === null ? "–" : d1.toFixed(1) + "°"}, ${d2 === null ? "–" : d2.toFixed(1) + "°"}` : "no collision";
+  $("vc").textContent = (p0 / (ma + mb)).toFixed(3) + " m/s";
+  $("say").textContent = state.dim === 1 ? "Drag a cart to place it and the tip of its arrow to set its velocity (+ to the right), then let go. The numbers compare before and after the collision; the box adds up the momenta." : "Drag a puck to place it and the tip of its arrow to set its velocity, then press Go. The numbers below compare before and after the collision; the box in the corner adds up the momenta.";
+}
+let lastT = performance.now();
+function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!document.hidden && state.run) { const s1 = posAt(state.t + dt), edge = (P, m) => Math.abs(P.x) > G.TW / 2 - pr(m) || Math.abs(P.y) > G.TH / 2 - pr(m);
+    if (edge(s1.A, state.ma) || edge(s1.B, state.mb) || state.t > 12) state.run = false; else state.t += dt; }   // stop when a puck reaches the edge of the table
+  render(); requestAnimationFrame(frame); }
+
+// ======================================================================
+// Checks: the collision as a stiff spring with a damper (contact model) against the formulas used here
+// ======================================================================
+function contactSim(A, B, ma, mb, e, k) {
+  const R = pr(ma) + pr(mb), mu = ma * mb / (ma + mb), z = -Math.log(e) / Math.sqrt(Math.PI ** 2 + Math.log(e) ** 2), cdamp = 2 * z * Math.sqrt(k * mu), w0 = Math.sqrt(k / mu);
+  // move both straight on until just before the contact, then follow the contact force
+  const dx0 = B.x - A.x, dy0 = B.y - A.y, wx = B.vx - A.vx, wy = B.vy - A.vy, qa = wx * wx + wy * wy, qb = 2 * (dx0 * wx + dy0 * wy), qc = dx0 * dx0 + dy0 * dy0 - R * R, tc = (-qb - Math.sqrt(qb * qb - 4 * qa * qc)) / (2 * qa), t0 = tc;   // start exactly at the touch
+  // during the contact the linear spring-damper law acts; the end (gap back to zero) is found exactly by bisection on the last step
+  let S = [A.x + A.vx * t0, A.y + A.vy * t0, A.vx, A.vy, B.x + B.vx * t0, B.y + B.vy * t0, B.vx, B.vy];
+  const f = q => { const dx = q[4] - q[0], dy = q[5] - q[1], d = Math.hypot(dx, dy), nx = dx / d, ny = dy / d, vn = (q[6] - q[2]) * nx + (q[7] - q[3]) * ny, F = k * (R - d) - cdamp * vn, fx = F * nx, fy = F * ny;
+    return [q[2], q[3], -fx / ma, -fy / ma, q[6], q[7], fx / mb, fy / mb]; };
+  const add = (q, d, c) => q.map((x, i) => x + c * d[i]), rk = (q, h) => { const k1 = f(q), k2 = f(add(q, k1, h / 2)), k3 = f(add(q, k2, h / 2)), k4 = f(add(q, k3, h)); return q.map((x, j) => x + h / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j])); };
+  const sepOf = q => Math.hypot(q[4] - q[0], q[5] - q[1]), dt = 2 * Math.PI / w0 / 4000;
+  S = rk(S, dt);
+  for (let i = 0; i < 100000; i++) { const N = rk(S, dt); if (sepOf(N) >= R) { let lo = 0, hi = dt; for (let j = 0; j < 60; j++) { const m = (lo + hi) / 2; if (sepOf(rk(S, m)) >= R) hi = m; else lo = m; } S = rk(S, (lo + hi) / 2); break; } S = N; }
+  return { A: { vx: S[2], vy: S[3] }, B: { vx: S[6], vy: S[7] } };
+}
+function checks() {
+  const keep = { A: { ...state.A }, B: { ...state.B }, ma: state.ma, mb: state.mb, e: state.e };
+  // 1) head-on, e = 0.6, masses 1 kg and 3 kg: velocities after
+  Object.assign(state, { ma: 1, mb: 3, e: 0.6, A: { x: -0.5, y: 0, vx: 2, vy: 0 }, B: { x: 0, y: 0, vx: -0.5, vy: 0 } }); let C = course();
+  const s1 = contactSim(state.A, state.B, 1, 3, 0.6, 1e6), d1 = Math.hypot(s1.A.vx - C.A1.vx, s1.B.vx - C.B1.vx, s1.A.vy - C.A1.vy, s1.B.vy - C.B1.vy);
+  // 2) glancing, elastic, equal masses, B at rest: angle between the two paths after
+  Object.assign(state, { ma: 1, mb: 1, e: 0.999999, A: { x: -0.6, y: -0.11, vx: 1.5, vy: 0 }, B: { x: 0, y: 0, vx: 0, vy: 0 } }); C = course();
+  const s2 = contactSim(state.A, state.B, 1, 1, 0.999999, 1e9), a2 = Math.acos((s2.A.vx * s2.B.vx + s2.A.vy * s2.B.vy) / (Math.hypot(s2.A.vx, s2.A.vy) * Math.hypot(s2.B.vx, s2.B.vy))) * 180 / Math.PI;
+  // 3) glancing, e = 0.5, 2 kg and 1 kg: energy turned into heat vs ½ μ (1 − e²) u_n²
+  Object.assign(state, { ma: 2, mb: 1, e: 0.5, A: { x: -0.6, y: 0.08, vx: 1.2, vy: 0 }, B: { x: 0, y: 0, vx: -0.4, vy: 0.2 } }); C = course();
+  const s3 = contactSim(state.A, state.B, 2, 1, 0.5, 1e9), KE = (a, b) => 0.5 * 2 * (a.vx ** 2 + a.vy ** 2) + 0.5 * 1 * (b.vx ** 2 + b.vy ** 2), lost = KE(state.A, state.B) - KE(s3.A, s3.B), mu = 2 / 3, lostA = 0.5 * mu * (1 - 0.25) * C.un ** 2;
+  Object.assign(state, keep); CRS = course();
+  showChecks([
+    { name: "Head-on, 1 kg at 2 m/s on 3 kg at −0.5 m/s, e = 0.6: velocities after, contact model vs formula", num: d1, ana: 0, f: x => x.toExponential(1) + " m/s", ref: "0", abs: 1e-6 },
+    { name: "Glancing, elastic, equal masses, B at rest: angle between the paths after", num: a2, ana: 90, f: x => x.toFixed(4) + "°", ref: "90°", tol: 1e-4 },
+    { name: "Glancing, 2 kg and 1 kg, e = 0.5: energy turned into heat", num: lost, ana: lostA, f: x => x.toFixed(5) + " J", ref: "½μ(1 − e²)u_n²", tol: 2e-3 },
+  ], "For the checks the pucks are simulated during the contact as a very stiff spring with a damper (Runge–Kutta), tuned so that a head-on hit gives exactly the bounciness e. Line 1 compares the velocities after with the formula used on the page. In lines 2 and 3 the contact lasts a short but finite time, during which the line of centres turns a little; that is the small rest. The contact ends exactly when the gap closes again (bisection on the last step).");
+}
+
+// ======================================================================
+// Interaction
+// ======================================================================
+const scene = $("scene");
+function local(ev) { const r = scene.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+const toM = (px, py) => [(px - G.cx) / G.S, -(py - G.cy) / G.S];
+function stopAndReset() { state.run = false; state.t = 0; state.fr = state.fr; }
+scene.addEventListener("pointerdown", ev => { const [px, py] = local(ev); if (state.run || state.t > 0) { stopAndReset(); }
+  if (state.fr === "cm") { state.fr = "lab"; setPill("data-fr", "lab"); }
+  if (state.dim === 1) { const yT = G.narrow ? 70 : 96; let best = null, bd = 1e9; for (const [key, m] of [["A", state.ma], ["B", state.mb]]) { const P = state[key], X = G.cx + P.x * G.S, half = pr(m) * G.S, tx = X + P.vx * G.K, ty = yT - 14 - 12;
+      const dt = Math.hypot(px - tx, py - ty); if (dt < 16 && dt < bd) { bd = dt; best = key + "v"; } if (Math.abs(px - X) < half + 4 && Math.abs(py - yT) < 20 && Math.abs(px - X) < bd) { bd = Math.abs(px - X); best = key; } }
+    if (!best) return; state.drag = best; scene.setPointerCapture(ev.pointerId); return; }
+  let best = null, bd = 1e9; for (const [key, m] of [["A", state.ma], ["B", state.mb]]) { const P = state[key], X = G.cx + P.x * G.S, Y = G.cy - P.y * G.S, r = pr(m) * G.S, sp = Math.hypot(P.vx, P.vy);
+    const tx = X + r * (sp > 1e-9 ? P.vx / sp : 1) + P.vx * G.K, ty = Y - r * (sp > 1e-9 ? P.vy / sp : 0) - P.vy * G.K, dt = Math.hypot(px - tx, py - ty), db = Math.hypot(px - X, py - Y);
+    if (dt < 16 && dt < bd) { bd = dt; best = key + "v"; } if (db < r + 4 && db < bd) { bd = db; best = key; } }
+  if (!best) return; state.drag = best; scene.setPointerCapture(ev.pointerId); });
+scene.addEventListener("pointermove", ev => { const [px, py] = local(ev); if (!state.drag) return; const key = state.drag[0], P = state[key], m = key === "A" ? state.ma : state.mb, r = pr(m);
+  if (state.dim === 1) { if (state.drag.length === 1) P.x = Math.max(-G.TW / 2 + r, Math.min(G.TW / 2 - r, (px - G.cx) / G.S)); else P.vx = Math.max(-3, Math.min(3, Math.round((px - (G.cx + P.x * G.S)) / G.K * 20) / 20)); P.y = 0; P.vy = 0; CRS = course(); return; }
+  if (state.drag.length === 1) { const [x, y] = toM(px, py); P.x = Math.max(-G.TW / 2 + r, Math.min(G.TW / 2 - r, x)); P.y = Math.max(-G.TH / 2 + r, Math.min(G.TH / 2 - r, y)); }
+  else { const X = G.cx + P.x * G.S, Y = G.cy - P.y * G.S, dx = px - X, dy = -(py - Y), d = Math.hypot(dx, dy), L = Math.max(0, d - r * G.S), v = Math.min(3, L / G.K), ux = d > 1e-9 ? dx / d : 1, uy = d > 1e-9 ? dy / d : 0;
+    P.vx = Math.round(v * ux * 20) / 20; P.vy = Math.round(v * uy * 20) / 20; }
+  CRS = course(); });
+const end = () => { if (state.drag) { const wasArrow = state.drag.length > 1; state.drag = null; CRS = course(); if (wasArrow) { state.t = 0; state.run = true; } } };
+scene.addEventListener("pointerup", end); scene.addEventListener("pointercancel", end);
+const PRE = { head: { A: { x: -1.4, y: 0, vx: 1.5, vy: 0 }, B: { x: 0.3, y: 0, vx: -0.5, vy: 0 } }, glance: { A: { x: -1.4, y: -0.12, vx: 1.5, vy: 0 }, B: { x: 0.2, y: 0, vx: 0, vy: 0 } }, both: { A: { x: -1.3, y: -0.5, vx: 1.2, vy: 0.5 }, B: { x: 0.9, y: -0.35, vx: -1, vy: 0.35 } } };
+const PRE1 = { eq: [1, 1, 1, -1.2, 1.2, 0.5, 0], heavy: [3, 1, 1, -1.2, 1.0, 0.5, 0], light: [1, 3, 1, -1.2, 1.4, 0.5, 0], stick: [1, 2, 0, -1.2, 1.2, 0.5, -0.3] };
+const setSl = (id, v) => { $(id).value = v; };
+pills("data-pre", k => { if (PRE1[k]) { const [ma, mb, e, xa, va, xb, vb] = PRE1[k]; Object.assign(state, { ma, mb, e }); setSl("ma", ma); setSl("mb", mb); setSl("e", e);
+    state.A = { x: xa * (G.narrow ? 0.9 : 1), y: 0, vx: va, vy: 0 }; state.B = { x: xb * (G.narrow ? 0.9 : 1), y: 0, vx: vb, vy: 0 }; CRS = course(); state.t = 0; state.run = true; document.querySelectorAll("[data-pre]").forEach(b => b.classList.remove("on")); return; }
+  state.A = { ...PRE[k].A }; state.B = { ...PRE[k].B }; if (G.narrow) { state.A.x *= 0.55; state.B.x *= 0.55; } CRS = course(); state.t = 0; state.run = true; document.querySelectorAll("[data-pre]").forEach(b => b.classList.remove("on")); });
+pills("data-fr", f => { state.fr = f; });
+pills("data-dim", d => { state.dim = +d; $("pre1").style.display = state.dim === 1 ? "" : "none"; $("pre2").style.display = state.dim === 2 ? "" : "none";
+  if (state.dim === 1) { state.A = { x: -1.2, y: 0, vx: 1.2, vy: 0 }; state.B = { x: 0.5, y: 0, vx: 0, vy: 0 }; } else { state.A = { ...PRE.glance.A }; state.B = { ...PRE.glance.B }; if (G.narrow) { state.A.x *= 0.55; state.B.x *= 0.55; } }
+  CRS = course(); state.t = 0; state.run = true; });
+$("go").addEventListener("click", () => { state.t = 0; state.run = true; });
+$("reset").addEventListener("click", () => { state.t = 0; state.run = false; });
+for (const [id, key] of [["ma", "ma"], ["mb", "mb"], ["e", "e"]]) $(id).addEventListener("input", ev => { state[key] = +ev.target.value; CRS = course(); state.t = 0; state.run = false; });
+for (const id of ["ma", "mb", "e"]) $(id).addEventListener("change", () => { state.t = 0; state.run = true; });
+checks(); G = layout($("scene").clientWidth); CRS = course(); state.run = true;
+requestAnimationFrame(frame);
+window.VIZ = { state, render, course, posAt };
+
+</script>
+</body>
+</html>

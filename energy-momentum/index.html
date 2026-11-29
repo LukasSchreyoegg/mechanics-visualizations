@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Energy and momentum · Lukas Schreyögg</title>
+<style>
+  :root { --bg: #0E1626; --panel: #142035; --line: #26324A; --text: #d6d6d6; --dim: #9a9a9a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 34px 24px 10px; }
+  h1 { font-size: 26px; font-weight: 500; color: #fff; margin: 0; }
+  .by { color: var(--dim); margin: 4px 0 14px; }
+  .intro { max-width: 720px; font-size: 15px; margin-bottom: 28px; }
+  h2 { font-size: 15px; font-weight: 500; color: #fff; margin: 34px 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { display: block; background: var(--panel); border-radius: 16px; padding: 10px 10px 14px; color: inherit; text-decoration: none; border: 1px solid transparent; }
+  a.card:hover { border-color: #e6e6e6; }
+  .thumb { width: 100%; aspect-ratio: 3 / 1; border-radius: 12px; background: #0E1626; object-fit: cover; display: block; }
+  .card .t { color: var(--dim); font-size: 12px; margin: 12px 4px 0; }
+  .card .q { color: #fff; font-size: 15px; margin: 2px 4px 2px; }
+  .card .d { color: var(--dim); font-size: 13px; margin: 0 4px; }
+  .tag { display: inline-block; border: 1px solid #e6e6e6; color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 12px; margin: 10px 4px 0; }
+  footer { color: #7a7a7a; font-size: 12px; max-width: 1100px; margin: 0 auto; padding: 30px 24px 34px; }
+  footer a { color: #9a9a9a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Energy and momentum</h1>
+  <div class="by"><a href="../index.html" style="color:inherit">Mechanics visualizations</a> · Lukas Schreyögg</div>
+  <p class="intro">Energy conservation in a landscape you can shape, collisions where momentum is conserved and energy may be lost, and the rocket. From Experimental Physics 1 and Theoretical Physics 1 at TU Munich.</p>
+  <div class="grid">
+    <a class="card" href="energy-landscape/index.html">
+      <img class="thumb" src="energy-landscape/preview.png" alt="A ball on a track with its energies over time">
+      <div class="t">Energy landscape</div>
+      <div class="q">A ball on a track: where does it turn, how fast, how long?</div>
+      <div class="d">Valley, two valleys, cycloid or your own track; U = mgh, turning points, period, energies over time, friction.</div>
+      <span class="tag">Open</span>
+    </a>
+    <a class="card" href="rocket/index.html">
+      <img class="thumb" src="rocket/preview.png" alt="A rocket in empty space throwing out its gas">
+      <div class="t">Rocket</div>
+      <div class="q">A rocket: it throws out mass and gets faster and faster</div>
+      <div class="d">In empty space: same thrust, less mass, growing acceleration, Tsiolkovsky. Launch from Earth with weakening gravity and air.</div>
+      <span class="tag">Open</span>
+    </a>
+    <a class="card" href="collisions/index.html">
+      <img class="thumb" src="collisions/preview.png" alt="Two carts on an air track with their velocities over time">
+      <div class="t">Collisions</div>
+      <div class="q">Two carts or pucks collide: what comes out?</div>
+      <div class="d">On a track or a table: masses, velocities and bounciness free; momentum, energy, seen from the ground or the centre of mass.</div>
+      <span class="tag">Open</span>
+    </a>
+  </div>
+</div>
+<footer>Built with Claude (Anthropic) as coding assistant. Idea and physics checks: Lukas Schreyögg. · <a href="https://github.com/LukasSchreyoegg/mechanics-visualizations">Source on GitHub</a></footer>
+</body>
+</html>

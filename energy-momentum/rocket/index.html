@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A rocket: it throws out mass and gets faster and faster · Rocket</title>
+<style>
+  :root { --bg: #0E1626; --panel: #142035; --line: #26324A; --text: #d6d6d6; --dim: #9a9a9a; --track: #4F5D78; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 26px 24px 10px; }
+  h1 { font-size: 22px; font-weight: 500; color: #fff; margin: 0; }
+  .say { color: var(--dim); font-size: 14px; margin: 4px 0 14px; min-height: 42px; }
+  canvas { display: block; width: 100%; }
+  #scene { border-radius: 14px; cursor: grab; touch-action: none; background: #0E1626; }
+  #scene.drag { cursor: grabbing; }
+  .legend { font-size: 12.5px; color: var(--dim); margin-top: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1.25fr 1.1fr; gap: 28px; margin-top: 16px; align-items: start; }
+  @media (max-width: 720px) { .row { grid-template-columns: 1fr; gap: 16px; } }
+  .lab { color: var(--dim); font-size: 12.5px; }
+  .big { color: #fff; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .mid { color: #fff; font-size: 18px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; background: transparent; margin: 8px 0 10px; }
+  input[type=range]:focus { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; margin-top: -6px; box-shadow: none; }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; box-shadow: none; }
+  .pill { display: inline-block; background: transparent; color: var(--text); border: 1px solid var(--track); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; margin: 0 4px 6px 0; }
+  .pill:hover { background: #fff; color: #090E1A; }
+  .pill.on { border-color: #e6e6e6; color: #fff; }
+  .pill.on:hover { color: #090E1A; }
+  .vals { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .vals b { color: #fff; font-weight: 400; }
+  .bar { height: 8px; border-radius: 99px; background: #1A2740; overflow: hidden; margin: 4px 0 8px; }
+  .bar > div { height: 100%; border-radius: 99px; background: #e6e6e6; }
+  .more { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+  details { flex: 0 0 auto; }
+  details[open] { flex-basis: 100%; }
+  details > summary { list-style: none; display: inline-block; border: 1px solid #2E3B59; color: var(--dim); border-radius: 999px; padding: 5px 14px; font-size: 13px; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary:hover, details[open] > summary { border-color: #e6e6e6; color: #fff; }
+  .panel { background: var(--panel); border-radius: 14px; padding: 14px 18px; margin-top: 10px; }
+  .panel p { font-size: 13.5px; }
+  .eq { font-family: "Times New Roman", Times, serif; font-size: 16px; color: #fff; text-align: center; margin: 8px 0; }
+  .eq i, .panel i { font-family: "Times New Roman", Times, serif; font-size: 1.08em; }
+  .crow { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .crow:last-child { border-bottom: none; }
+  .crow .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .crow .v b { color: #fff; font-weight: 400; }
+  .hint { color: var(--dim); font-size: 12px; }
+  footer { color: #7a7a7a; font-size: 12px; max-width: 1100px; margin: 0 auto; padding: 18px 24px 30px; }
+
+  @media (max-width: 600px) { .crow { flex-wrap: wrap; } .crow .v { white-space: normal; text-align: right; margin-left: auto; } .panel { overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>A rocket: it throws out mass and gets faster and faster</h1>
+  <div class="say" id="say"></div>
+  <canvas id="scene" height="470"></canvas>
+  <div class="legend">In empty space: the rocket from the side, the gas it throws out, the forces and the acceleration; below, mass, acceleration and speed over time. Launch from Earth: the rocket going up with a height scale that grows with it, and the forces, acceleration and speed during the burn.</div>
+
+  <div class="row">
+    <div>
+      <div class="lab">Start mass m₀ <b id="m0v" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="m0" min="100" max="5000" step="50" value="1000" aria-label="Start mass">
+      <div class="lab" style="margin-top:6px">Share of fuel <b id="fv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="f" min="0.05" max="0.95" step="0.01" value="0.8" aria-label="Fuel share">
+      <div class="lab" style="margin-top:6px">Exhaust speed u <b id="uv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="u" min="300" max="4500" step="50" value="2500" aria-label="Exhaust speed">
+      <div class="lab" style="margin-top:6px">Burn time t_b <b id="tbv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="tb" min="5" max="300" step="1" value="60" aria-label="Burn time">
+    </div>
+    <div>
+      <div class="lab">Speed at burnout</div>
+      <div class="big" id="vb"></div>
+      <div class="vals"><span>ideal, Δv = u ln(m₀/m₁)</span><b id="dv"></b></div>
+      <div class="vals"><span>thrust F = μu, mass flow μ</span><b id="th"></b></div>
+      <div class="vals"><span>mass at the start, at burnout</span><b id="mass"></b></div>
+      <div class="vals"><span id="accl">acceleration F/m at the start, at burnout</span><b id="acc"></b></div>
+      <div class="vals sp"><span>if the mass stayed m₀: F t_b/m₀</span><b id="vc"></b></div>
+      <div class="vals sp"><span>distance at burnout</span><b id="xb"></b></div>
+      <div class="vals ea"><span>lost to gravity, lost to the air</span><b id="loss"></b></div>
+      <div class="vals ea"><span>lift-off</span><b id="lo"></b></div>
+      <div class="vals ea"><span>largest air drag, at the height</span><b id="mq"></b></div>
+      <div class="vals ea"><span>height at burnout</span><b id="hb"></b></div>
+      <div class="vals ea"><span>highest point, reached after</span><b id="hm"></b></div>
+    </div>
+    <div>
+      <div class="lab">Where</div>
+      <div style="margin-top:4px"><button class="pill on" data-where="space">in empty space</button><button class="pill" data-where="earth">launch from Earth</button></div>
+      <div style="margin-top:4px" id="airrow"><button class="pill on" id="air">with air</button></div>
+      <div class="lab" style="margin-top:8px">Playback</div>
+      <div style="margin-top:4px"><button class="pill" data-rate="1">real time</button><button class="pill on" data-rate="5">5×</button><button class="pill" data-rate="20">20×</button><button class="pill" data-rate="100">100×</button></div>
+      <div style="margin-top:4px"><button class="pill" id="go">▶ Start again</button><button class="pill" id="pause">⏸ Pause</button></div>
+      <div class="lab" id="note"></div>
+    </div>
+  </div>
+
+  <div class="more">
+    <details id="how">
+      <summary>How it works</summary>
+      <div class="panel">
+        <p><b>How to use it.</b> Choose the start mass, how much of it is fuel, how fast the engine throws the gas out and how long it burns; the fuel is used at a constant rate. Start in empty space, where only the rocket and its gas matter, or launch straight up from Earth. The playback speed stays the same during the whole run (real time, 5×, 20× or 100× faster); the factor is shown in the picture.</p>
+        <p><b>In empty space: why a rocket moves.</b> Nothing pushes against the rocket except the gas it throws out. In a short time d<i>t</i> it throws the mass d<i>m</i> backwards at the speed <i>u</i> relative to itself. The engine pushes the gas backwards and the gas pushes the rocket forwards with the same force (Newton's third law), the thrust <i>F</i> = <i>μu</i> with the mass flow <i>μ</i> = (fuel)/<i>t</i><sub>b</sub>. Momentum is conserved, so the rocket gains <i>m</i> d<i>v</i> = <i>u</i> d<i>m</i>. Adding up the small steps while the mass drops from <i>m</i><sub>0</sub> to <i>m</i><sub>1</sub> gives Tsiolkovsky's rocket equation,</p>
+        <div class="eq">Δ<i>v</i> = <i>u</i> ln(<i>m</i><sub>0</sub>/<i>m</i><sub>1</sub>)</div>
+        <p>The final speed depends only on the exhaust speed and the mass ratio, not on how fast the fuel is burnt, and it can be larger than <i>u</i>. Because of the logarithm, more fuel helps less and less: going from 80 % to 90 % fuel adds only ln 2 · <i>u</i>. That is why real rockets drop empty stages.</p>
+        <p><b>Lighter and lighter.</b> The thrust stays the same, but the mass <i>m</i>(<i>t</i>) = <i>m</i><sub>0</sub> − <i>μt</i> drops. Newton's second law gives <i>a</i>(<i>t</i>) = <i>F</i>/<i>m</i>(<i>t</i>): the same force on less and less mass, so the acceleration grows during the whole burn, up to <i>m</i><sub>0</sub>/<i>m</i><sub>1</sub> times its start value just before burnout. Each packet of gas gives the same push, but to a lighter rocket. The dashed line in the speed diagram is what the same force would give if the mass stayed <i>m</i><sub>0</sub>: a straight line <i>Ft</i>/<i>m</i><sub>0</sub>, which ends far below. In the picture the stars drift by with the speed of the rocket and the gas leaves the nozzle at the speed <i>u</i> relative to it (speeds shown faithfully, distances not).</p>
+        <p><b>Launch from Earth.</b> On the pad the rocket only moves once the thrust beats the weight, <i>F</i> &gt; <i>m</i>(<i>t</i>)<i>g</i>; a heavy rocket waits until enough fuel has burnt, or never lifts off. In flight</p>
+        <div class="eq"><i>m</i>(<i>t</i>) d<i>v</i>/d<i>t</i> = <i>F</i> − <i>m</i>(<i>t</i>) <i>g</i>(<i>h</i>) − <i>D</i>,&nbsp;&nbsp; <i>g</i>(<i>h</i>) = <i>g</i><sub>0</sub> <i>R</i><sup>2</sup>/(<i>R</i> + <i>h</i>)<sup>2</sup>,&nbsp;&nbsp; <i>D</i> = ½ <i>ρ</i>(<i>h</i>) <i>c</i><sub>w</sub> <i>A</i> <i>v</i><sup>2</sup></div>
+        <p>Gravity gets weaker with height (at 640 km it is only 82 % of <i>g</i><sub>0</sub>), and the air gets thinner, <i>ρ</i>(<i>h</i>) = <i>ρ</i><sub>0</sub> e<sup>−<i>h</i>/<i>H</i></sup> with <i>H</i> = 8.5 km. The drag first grows with the speed and then drops as the air thins; its largest value is marked. Dividing the equation by <i>m</i> and integrating over the burn gives the speed at burnout,</p>
+        <div class="eq"><i>v</i><sub>b</sub> = <i>u</i> ln(<i>m</i><sub>L</sub>/<i>m</i><sub>1</sub>) − ∫ <i>g</i>(<i>h</i>) d<i>t</i> − ∫ <i>D</i>/<i>m</i> d<i>t</i></div>
+        <p>with <i>m</i><sub>L</sub> the mass at lift-off: the ideal Δ<i>v</i> minus the gravity loss and the air loss. Burning slowly costs speed, because gravity pulls for longer. After burnout the rocket flies on without thrust up to its highest point; if it is faster than the escape speed √(2<i>g</i><sub>0</sub><i>R</i><sup>2</sup>/(<i>R</i> + <i>h</i>)), it never comes back. The picture follows the rocket: the height scale grows with it (the top of the scale is always twice its height), so the start on the pad is as visible as the climb to hundreds of kilometres.</p>
+        <p><b>The model.</b> Constant exhaust speed and mass flow (no extra thrust from the pressure of the exhaust), straight up, a single stage, Earth radius <i>R</i> = 6371 km, <i>g</i><sub>0</sub> = 9.81 m/s², drag coefficient <i>c</i><sub>w</sub> = 0.5 and a cross section <i>A</i> = 0.2 m² · (<i>m</i><sub>0</sub>/1 t)<sup>2/3</sup>, air density 1.225 kg/m³ at the ground. The flight from Earth is integrated with Runge–Kutta (0.01 s while burning); in empty space the exact formulas are used. Real launchers turn sideways to reach orbit and use several stages.</p>
+      </div>
+    </details>
+    <details id="chkBox">
+      <summary id="chkSum">Check: numerical vs. analytical</summary>
+      <div class="panel" id="chk"></div>
+    </details>
+  </div>
+</div>
+<footer>Built with Claude (Anthropic) as coding assistant. Idea and physics checks: Lukas Schreyögg.</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const deg = x => x * 180 / Math.PI, rad = x => x * Math.PI / 180;
+const K = 8.9875517923e9, EPS0 = 8.8541878128e-12, MU0 = 1.25663706212e-6;
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+
+// canvas in CSS pixels; the CSS height is remembered once (cv.dataset.h), otherwise it grows on Retina
+function setupCanvas(cv, hCss) {
+  const dpr = window.devicePixelRatio || 1;
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute("height");
+  const w = cv.clientWidth, h = hCss || +cv.dataset.h;
+  cv.style.height = h + "px";
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+let pending = false;
+function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
+window.addEventListener("resize", () => schedule());
+
+// group of pills: one is "on"
+function pills(attr, onPick) {
+  const all = document.querySelectorAll(`[${attr}]`);
+  all.forEach(b => b.addEventListener("click", () => { all.forEach(x => x.classList.toggle("on", x === b)); onPick(b.getAttribute(attr)); schedule(); }));
+}
+function setPill(attr, val) { document.querySelectorAll(`[${attr}]`).forEach(x => x.classList.toggle("on", x.getAttribute(attr) === String(val))); }
+
+// numbers with SI prefixes
+function eng(v, unit, digits = 3) {
+  if (!isFinite(v)) return "–";
+  if (v === 0) return "0 " + unit;
+  const p = [[1e9, "G"], [1e6, "M"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "μ"], [1e-9, "n"], [1e-12, "p"], [1e-15, "f"]];
+  const a = Math.abs(v);
+  for (const [f, s] of p) if (a >= f * 0.9995) return String(parseFloat((v / f).toPrecision(digits))) + " " + s + unit;
+  return v.toExponential(2) + " " + unit;
+}
+const pct = v => (100 * v).toFixed(Math.abs(v) >= 0.0995 || v === 0 ? 1 : 2) + " %";
+
+// check tile: rows {name, num, ana, f (formatter), ref, tol (relative), abs (absolute tolerance)}
+function showChecks(rows, note) {
+  rows.forEach(r => { if (r.pass === undefined) r.pass = Math.abs(r.num - r.ana) <= Math.max(r.abs || 0, (r.tol ?? 1e-6) * Math.abs(r.ana)); });
+  $("chkSum").textContent = "Check: numerical vs. analytical " + (rows.every(r => r.pass) ? "✓" : "✗");
+  $("chk").innerHTML = rows.map(r => `<div class="crow"><span>${r.name}</span><span class="v"><b>${r.f(r.num)}</b> <span class="hint">vs ${r.f(r.ana)} (${r.ref})</span> ${r.pass ? "✓" : "✗"}</span></div>`).join("") +
+    (note ? `<div class="hint" style="margin-top:8px">${note}</div>` : "");
+  return rows;
+}
+
+// text with a halo in the background colour, so it stays readable on top of lines
+function label(ctx, text, x, y, opt = {}) {
+  ctx.font = `${opt.size || 12.5}px ${FONT}`; ctx.textAlign = opt.align || "left";
+  const cw = ctx.canvas.clientWidth, tw = ctx.measureText(text).width, al = opt.align || "left";   // keep the text inside the canvas
+  if (cw) { const x0 = al === "right" ? x - tw : al === "center" ? x - tw / 2 : x; if (x0 < 4) x += 4 - x0; else if (x0 + tw > cw - 4) x -= x0 + tw - (cw - 4); }
+  ctx.save(); ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = opt.bg || "#0E1626"; ctx.strokeText(text, x, y); ctx.restore();
+  ctx.fillStyle = opt.color || "#9a9a9a"; ctx.fillText(text, x, y); ctx.textAlign = "left";
+}
+// small open arrow head at (x, y) pointing along (ux, uy)
+function head(ctx, x, y, ux, uy, s = 5) {
+  const nx = -uy, ny = ux;
+  ctx.beginPath(); ctx.moveTo(x - ux * s + nx * s * 0.75, y - uy * s + ny * s * 0.75); ctx.lineTo(x, y); ctx.lineTo(x - ux * s - nx * s * 0.75, y - uy * s - ny * s * 0.75); ctx.stroke();
+}
+function arrow(ctx, x0, y0, x1, y1, s = 5) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  head(ctx, x1, y1, (x1 - x0) / L, (y1 - y0) / L, Math.min(s, L * 0.5));
+}
+// point charge: positive = white disc with a dark "+", negative = dark disc with a white ring and "−"
+function chargeDisc(ctx, x, y, q, r = 9, ghost = false) {
+  ctx.save();
+  if (ghost) { ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+  else if (q > 0) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); }
+  else { ctx.fillStyle = "#0E1626"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r - 0.8, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = ghost ? "rgba(255,255,255,0.6)" : q > 0 ? "#0E1626" : "#fff"; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+  const a = r * 0.45; ctx.beginPath(); ctx.moveTo(x - a, y); ctx.lineTo(x + a, y); if (q > 0) { ctx.moveTo(x, y - a); ctx.lineTo(x, y + a); } ctx.stroke();
+  ctx.restore();
+}
+// Gauss–Legendre nodes and weights on [-1, 1]
+function gaussLegendre(n) {
+  const x = new Float64Array(n), w = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 0;
+    for (let it = 0; it < 100; it++) {
+      let p1 = 1, p2 = 0;
+      for (let j = 1; j <= n; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; }
+      pp = n * (z * p1 - p2) / (z * z - 1);
+      const z1 = z; z = z1 - p1 / pp; if (Math.abs(z - z1) < 1e-15) break;
+    }
+    x[i] = z; w[i] = 2 / ((1 - z * z) * pp * pp);
+  }
+  return { x, w };
+}
+// integral of f over [a, b] with n Gauss–Legendre points
+const GL = {};
+function integrate(f, a, b, n = 64) {
+  const g = GL[n] || (GL[n] = gaussLegendre(n)); let s = 0;
+  for (let i = 0; i < n; i++) s += g.w[i] * f(0.5 * (b - a) * g.x[i] + 0.5 * (b + a));
+  return 0.5 * (b - a) * s;
+}
+
+
+// ======================================================================
+// Physics (SI)
+// ======================================================================
+const G0 = 9.81, RE = 6.371e6, HS = 8500, RHO0 = 1.225, CW = 0.5;
+const state = { m0: 1000, f: 0.8, u: 2500, tb: 60, where: "space", air: true, rate: 5, t: 0, play: true, run: true, gas: [], soff: 0, emit: 0 };
+const STARS = Array.from({ length: 90 }, (_, i) => { const r = k => { const x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }; return { x: r(1), y: r(2), s: r(3) < 0.15 ? 2 : 1.2, b: 0.25 + 0.5 * r(4), p: r(5) < 0.5 ? 1 : 0.55 }; });
+
+// flight from the Earth's surface, straight up: m dv/dt = F − m g(h) − D, with the losses ∫g dt and ∫D/m dt carried along
+function simulate(R, o = {}) {
+  const air = R.air && !o.noAir, gf = h => o.gconst ? G0 : G0 * (RE / (RE + h)) ** 2, dtb = o.dt || 0.01;
+  const ms = t => Math.max(R.m1, R.m0 - R.mu * t);
+  const drag = (h, v) => air ? 0.5 * RHO0 * Math.exp(-Math.max(0, h) / HS) * CW * R.A * v * Math.abs(v) : 0;
+  const der = (t, y, b) => { const m = ms(t), D = drag(y[0], y[1]); return [y[1], ((b ? R.F : 0) - D) / m - gf(y[0]), gf(y[0]), D / m]; };
+  const rk = (t, y, dt, b) => { const k1 = der(t, y, b), k2 = der(t + dt / 2, y.map((q, i) => q + dt / 2 * k1[i]), b), k3 = der(t + dt / 2, y.map((q, i) => q + dt / 2 * k2[i]), b), k4 = der(t + dt, y.map((q, i) => q + dt * k3[i]), b);
+    return y.map((q, i) => q + dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i])); };
+  const T = [], H = [], V = [], A = [], D = [], rec = (t, y, a) => { T.push(t); H.push(y[0]); V.push(y[1]); A.push(a); D.push(Math.abs(drag(y[0], y[1]))); };
+  const tl0 = R.F < R.m0 * G0 ? (R.m0 - R.F / G0) / R.mu : 0, res = { T, H, V, A, D, tl: Math.min(tl0, R.tb), flies: tl0 < R.tb, escape: false, Dmax: 0, hDmax: 0 };
+  let y = [0, 0, 0, 0]; rec(0, y, tl0 > 0 || tl0 >= R.tb ? 0 : der(0, y, true)[1]);
+  if (!res.flies) { rec(R.tb, y, 0); return Object.assign(res, { vb: 0, hb: 0, gl: 0, al: 0, tTop: null, hTop: 0, tEnd: R.tb * 1.1 }); }
+  if (tl0 > 0) rec(tl0, y, 0);
+  // the burn, in steps that end exactly at burnout
+  let t = tl0; const N = Math.max(1, Math.ceil((R.tb - tl0) / dtb)), dt = (R.tb - tl0) / N;
+  for (let i = 0; i < N; i++) { y = rk(t, y, dt, true); t = tl0 + (i + 1) * dt; rec(t, y, der(t, y, true)[1]); }
+  Object.assign(res, { vb: y[1], hb: y[0], gl: y[2], al: y[3] });
+  rec(t, y, der(t, y, false)[1]);       // same moment, now without thrust
+  // flying on without thrust up to the highest point (or away, if faster than the escape speed)
+  while (y[1] > 0 && t < R.tb + 4 * 3600 && y[0] < 4e7) {
+    const h1 = air && y[0] < 1.5e5 ? 0.05 : 0.5, y1 = rk(t, y, h1, false);
+    if (y1[1] <= 0) { // the top lies inside this step: cubic Hermite for v with its derivative, bisection for v = 0
+      const a0 = der(t, y, false)[1], a1 = der(t + h1, y1, false)[1], vs = s => { const s2 = s * s, s3 = s2 * s; return (2 * s3 - 3 * s2 + 1) * y[1] + (s3 - 2 * s2 + s) * h1 * a0 + (-2 * s3 + 3 * s2) * y1[1] + (s3 - s2) * h1 * a1; };
+      let lo = 0, hi = 1; for (let k = 0; k < 60; k++) { const mid = (lo + hi) / 2; if (vs(mid) > 0) lo = mid; else hi = mid; }
+      const yt = rk(t, y, lo * h1, false); t += lo * h1; y = [yt[0], 0, yt[2], yt[3]]; rec(t, y, der(t, y, false)[1]); break; }
+    y = y1; t += h1; rec(t, y, der(t, y, false)[1]);
+  }
+  if (y[1] > 0) res.escape = true;
+  for (let i = 0; i < T.length; i++) if (D[i] > res.Dmax) { res.Dmax = D[i]; res.hDmax = H[i]; res.tDmax = T[i]; }
+  return Object.assign(res, { tTop: res.escape ? null : t, hTop: y[0], tEnd: t });
+}
+function setup() {
+  const m0 = state.m0, m1 = m0 * (1 - state.f), mu = (m0 - m1) / state.tb;
+  const R = { m0, m1, mu, F: mu * state.u, u: state.u, tb: state.tb, earth: state.where === "earth", air: state.air, A: 0.2 * Math.pow(m0 / 1000, 2 / 3) };
+  R.vIdeal = R.u * Math.log(m0 / m1);
+  if (R.earth) Object.assign(R, simulate(R));
+  else Object.assign(R, { vb: R.vIdeal, xb: R.u * (R.tb - (m1 / mu) * Math.log(m0 / m1)), tEnd: R.tb * 1.25, tl: 0, flies: true });
+  return R;
+}
+let RK = setup();
+function mass(t) { return t < RK.tb ? RK.m0 - RK.mu * t : RK.m1; }
+// the state at time t: exact in space, interpolated from the integration on Earth (Hermite for the height)
+function at(t) {
+  if (!RK.earth) { const tt = Math.min(t, RK.tb), mm = mass(tt), v = RK.u * Math.log(RK.m0 / mm), x = RK.u * (tt - (mm / RK.mu) * Math.log(RK.m0 / mm)) + (t > RK.tb ? v * (t - RK.tb) : 0);
+    return { v, x, h: 0, a: t < RK.tb ? RK.F / mass(t) : 0, D: 0, m: mass(t) }; }
+  const T = RK.T; t = Math.max(0, Math.min(t, T[T.length - 1])); let lo = 0, hi = T.length - 1;
+  while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (T[mid] <= t) lo = mid; else hi = mid; }
+  const d = T[hi] - T[lo]; if (d <= 0) return { h: RK.H[lo], v: RK.V[lo], a: RK.A[lo], D: RK.D[lo], m: mass(t) };
+  const s = (t - T[lo]) / d, s2 = s * s, s3 = s2 * s, lin = Q => Q[lo] + s * (Q[hi] - Q[lo]);
+  const h = (2 * s3 - 3 * s2 + 1) * RK.H[lo] + (s3 - 2 * s2 + s) * d * RK.V[lo] + (-2 * s3 + 3 * s2) * RK.H[hi] + (s3 - s2) * d * RK.V[hi];
+  return { h, v: lin(RK.V), a: lin(RK.A), D: lin(RK.D), m: mass(t) };
+}
+const gAt = h => G0 * (RE / (RE + h)) ** 2;
+const tChart = () => RK.earth ? Math.min(RK.tEnd, RK.tb * 1.4) : RK.tEnd;
+
+// ======================================================================
+// Drawing
+// ======================================================================
+let G = null;
+function layout(w) { const narrow = w < 640, H = narrow ? 740 : 470;
+  if (state.where === "space") { const sh = narrow ? 250 : 236, ch = narrow ? 104 : 160;
+    const c = narrow ? [0, 1, 2].map(k => ({ x: 52, y: sh + 40 + k * (ch + 42), w: w - 66, h: ch })) : [0, 1, 2].map(k => { const cw = (w - 3 * 66 - 24) / 3; return { x: 60 + k * (cw + 76), y: sh + 40, w: cw, h: ch }; });
+    return { w, H, narrow, sc: { x: 0, y: 0, w, h: sh }, c }; }
+  const lw = narrow ? w : 300, cw = narrow ? w - 66 : w - lw - 90, cx = narrow ? 52 : lw + 66, ys = narrow ? [330, 466, 602] : [32, 182, 332], ch = narrow ? 100 : 108;
+  return { w, H, narrow, fl: narrow ? { x: 0, y: 0, w, h: 296 } : { x: 0, y: 0, w: lw, h: H }, c: ys.map(y => ({ x: cx, y, w: cw, h: ch })) }; }
+
+// a diagram over time; the first series is drawn up to now, with a dot
+function chart(ctx, C, title, T, unit, series, marks = [], hiMin = 0) {
+  const lab = (s, x, y, o = {}) => label(ctx, s, x, y, Object.assign({ size: 10.5, bg: "rgba(14,22,38,0.85)" }, o)), N = 240;
+  let lo = 0, hi = Math.max(1e-9, hiMin); for (const sr of series) for (let i = 0; i <= N; i++) { const y = sr.f(T * i / N); if (isFinite(y)) { lo = Math.min(lo, y); hi = Math.max(hi, y); } }
+  hi = hi * 1.1 + 1e-9; lo = lo < 0 ? lo * 1.1 : 0;
+  const X = t => C.x + t / T * C.w, Y = y => C.y + C.h - (y - lo) / (hi - lo) * C.h;
+  ctx.strokeStyle = "#26324A"; ctx.lineWidth = 1; ctx.strokeRect(C.x, C.y, C.w, C.h); if (lo < 0) { ctx.beginPath(); ctx.moveTo(C.x, Y(0)); ctx.lineTo(C.x + C.w, Y(0)); ctx.stroke(); }
+  lab(title, C.x, C.y - 9, { size: 11.5, color: "#d6d6d6" }); const fm = v => Math.abs(v) < 10 ? v.toFixed(1) : v.toFixed(0);
+  lab(fm(hi) + " " + unit, C.x - 5, C.y + 9, { align: "right" }); lab("0", C.x - 5, Y(0) + 4, { align: "right" }); if (lo < 0 && C.y + C.h - Y(0) > 14) lab(fm(lo), C.x - 5, C.y + C.h, { align: "right" });
+  lab(T.toFixed(0) + " s", C.x + C.w, C.y + C.h + 14, { align: "right" });
+  for (const [tm, txt] of marks) { if (tm === null || tm > T || tm <= 0) continue; ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = "#4F5D78"; ctx.beginPath(); ctx.moveTo(X(tm), C.y); ctx.lineTo(X(tm), C.y + C.h); ctx.stroke(); ctx.restore(); lab(txt, X(tm) + 4, C.y + 11, { color: "#9a9a9a" }); }
+  const tn = Math.min(state.t, T);
+  series.forEach((sr, k) => { const path = (t1, n) => { ctx.beginPath(); for (let i = 0; i <= n; i++) { const t = t1 * i / n; i ? ctx.lineTo(X(t), Y(sr.f(t))) : ctx.moveTo(X(t), Y(sr.f(t))); } ctx.stroke(); };
+    ctx.save(); ctx.lineWidth = 1.4; ctx.strokeStyle = sr.ghost || "rgba(255,255,255,0.22)"; ctx.setLineDash(sr.dash || [3, 4]); path(T, N); ctx.restore();
+    if (!sr.dash) { ctx.strokeStyle = sr.color || "#fff"; ctx.lineWidth = 2; path(tn, Math.max(2, Math.round(N * tn / T))); }
+    if (sr.label) lab(sr.label, X(sr.lx * T) + (sr.dx || 0), Y(sr.f(sr.lx * T)) + (sr.dy || -8), { align: "center", color: sr.color || "#d6d6d6" }); });
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(X(tn), Y(series[0].f(tn)), 3.5, 0, 2 * Math.PI); ctx.fill(); return { X, Y };
+}
+
+function drawSpace(ctx, g, lab) {
+  const S = g.sc, t = state.t, now = at(t), cy = S.y + S.h * 0.52, burning = t < RK.tb, km = x => x >= 1e4 ? (x / 1000).toFixed(1) + " km" : x.toFixed(0) + " m";
+  for (const st of STARS) { const x = S.x + ((st.x * S.w - state.soff * st.p) % S.w + S.w) % S.w, y = S.y + 30 + st.y * (S.h - 40); ctx.fillStyle = `rgba(255,255,255,${(st.b * st.p).toFixed(2)})`; ctx.fillRect(x, y, st.s, st.s); }
+  const L = g.narrow ? 96 : 130, Hb = g.narrow ? 24 : 30, rx = S.x + S.w * (g.narrow ? 0.6 : 0.56), x0 = rx - L / 2, fuel = Math.max(0, (now.m - RK.m1) / (RK.m0 - RK.m1 || 1));
+  // the gas thrown out so far (each dot leaves the nozzle at u relative to the rocket)
+  for (const p of state.gas) { const x = x0 - 8 - p.off; if (x < S.x - 4) continue; ctx.fillStyle = `rgba(214,214,214,${Math.max(0.08, 0.8 - 0.7 * p.off / S.w).toFixed(2)})`; ctx.beginPath(); ctx.arc(x, cy + p.dy, 2.2, 0, 2 * Math.PI); ctx.fill(); }
+  if (burning && state.run) { const fl = 16 + 8 * Math.random(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(x0 - 4, cy - Hb * 0.28); ctx.lineTo(x0 - 4 - fl, cy); ctx.lineTo(x0 - 4, cy + Hb * 0.28); ctx.closePath(); ctx.fill(); }
+  // the rocket: nozzle, tank with fuel level, payload, nose
+  ctx.fillStyle = "#9a9a9a"; ctx.beginPath(); ctx.moveTo(x0, cy - Hb * 0.3); ctx.lineTo(x0 - 6, cy - Hb * 0.38); ctx.lineTo(x0 - 6, cy + Hb * 0.38); ctx.lineTo(x0, cy + Hb * 0.3); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = "#18233A"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x0, cy - Hb / 2); ctx.lineTo(x0 + L * 0.8, cy - Hb / 2); ctx.lineTo(x0 + L, cy); ctx.lineTo(x0 + L * 0.8, cy + Hb / 2); ctx.lineTo(x0, cy + Hb / 2); ctx.closePath(); ctx.fill(); ctx.stroke();
+  const tw = L * 0.6 - 6; ctx.strokeStyle = "#4F5D78"; ctx.lineWidth = 1; ctx.strokeRect(x0 + 3, cy - Hb / 2 + 3, tw, Hb - 6); ctx.fillStyle = "#9a9a9a"; ctx.fillRect(x0 + 3 + tw * (1 - fuel), cy - Hb / 2 + 3, tw * fuel, Hb - 6);
+  // forces and acceleration
+  const lf = g.narrow ? 56 : 80, aMax = RK.F / RK.m1, la = (g.narrow ? 120 : 170) * (burning ? now.a / aMax : 0), xa = rx - L * 0.2;
+  if (burning) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.4; arrow(ctx, xa, cy - Hb / 2 - 18, xa + lf, cy - Hb / 2 - 18, 7);
+    lab(`thrust ${(RK.F / 1000).toFixed(1)} kN (the same all the time)`, xa, cy - Hb / 2 - 28, { color: "#fff" });
+    ctx.strokeStyle = "#9a9a9a"; ctx.lineWidth = 2; arrow(ctx, x0 - 10, cy + Hb / 2 + 16, x0 - 10 - lf, cy + Hb / 2 + 16, 7);
+    lab(`on the gas: ${(RK.F / 1000).toFixed(1)} kN backwards`, x0 - 10 - lf / 2, cy + Hb / 2 + 34, { align: "center", color: "#9a9a9a" }); }
+  if (la > 4) { ctx.save(); ctx.setLineDash([5, 3]); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.8; arrow(ctx, xa, cy - Hb / 2 - 58, xa + la, cy - Hb / 2 - 58, 7); ctx.restore();
+    lab(`a = F/m = ${now.a.toFixed(1)} m/s² (${(now.a / G0).toFixed(2)} g)`, xa, cy - Hb / 2 - 68, { color: "#fff" }); }
+  lab(`mass ${now.m.toFixed(0)} kg (fuel ${(fuel * 100).toFixed(0)} %)`, x0 + L / 2, cy + Hb / 2 + (burning ? 56 : 20), { align: "center", size: 10.5 });
+  if (RK.m0 - now.m > 0.5) lab(`gas thrown out so far: ${(RK.m0 - now.m).toFixed(0)} kg`, Math.max(S.x + 10, x0 - 20 - (g.narrow ? 150 : 200)), cy - 16, { size: 10.5, color: "#d6d6d6" });
+  lab(`t = ${t.toFixed(1)} s · ${state.rate === 1 ? "real time" : "played " + state.rate + "× faster"}` + (burning ? " (burning)" : " (engine off: it flies on)"), S.x + 10, S.y + 16, { color: "#d6d6d6", size: 11 });
+  lab(`v = ${now.v.toFixed(0)} m/s · distance ${km(now.x)}`, S.x + 10, S.y + 32, { color: "#fff", size: 11.5 });
+  lab("not to scale: speeds shown faithfully, distances not", S.x + S.w - 10, S.y + S.h - 8, { align: "right", size: 10 });
+  ctx.strokeStyle = "#26324A"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(S.x, S.y + S.h); ctx.lineTo(S.x + S.w, S.y + S.h); ctx.stroke();
+  const Tc = tChart(), ms = tt => mass(tt), ac = tt => tt < RK.tb ? RK.F / mass(tt) : 0, vv = tt => at(tt).v;
+  chart(ctx, g.c[0], "mass m(t): drops at a constant rate", Tc, "kg", [{ f: ms }], [[RK.tb, "burnout"]], RK.m0);
+  chart(ctx, g.c[1], "acceleration a = F/m(t)", Tc, "m/s²", [{ f: ac }], [[RK.tb, "burnout"]]);
+  chart(ctx, g.c[2], g.narrow ? "speed v(t); dashed: mass stays m₀" : "speed v(t); dashed: if the mass stayed m₀", Tc, "m/s", [{ f: vv }, { f: tt => RK.F * Math.min(tt, RK.tb) / RK.m0, dash: [5, 4], ghost: "#6a6a70", label: "F t/m₀", lx: 0.62, dy: -8 }], [[RK.tb, "burnout"]]);
+}
+
+function niceStep(x) { const p = Math.pow(10, Math.floor(Math.log10(x))), q = x / p; return (q < 1.5 ? 1 : q < 3.5 ? 2 : q < 7.5 ? 5 : 10) * p; }
+function drawEarth(ctx, g, lab) {
+  const F = g.fl, t = state.t, now = at(t), yG = F.y + F.h - 30, yT = F.y + 56, Hv = Math.max(40, 2 * now.h), HY = h => yG - h / Hv * (yG - yT), hAt = y => (yG - y) / (yG - yT) * Hv;
+  const len = h => h >= 1e4 ? (h / 1000).toFixed(h >= 1e5 ? 0 : 1) + " km" : h.toFixed(0) + " m";
+  if (RK.air) { const gr = ctx.createLinearGradient(0, yG, 0, F.y); for (let k = 0; k <= 12; k++) gr.addColorStop(k / 12, `rgba(255,255,255,${(0.09 * Math.exp(-hAt(yG - (yG - F.y) * k / 12) / HS)).toFixed(4)})`); ctx.fillStyle = gr; ctx.fillRect(F.x, F.y, F.w, yG - F.y); }
+  const st = niceStep(Hv / 4); ctx.lineWidth = 1;
+  for (let h = st; HY(h) > F.y + 46; h += st) { const y = HY(h); ctx.strokeStyle = "#18233A"; ctx.beginPath(); ctx.moveTo(F.x + 52, y); ctx.lineTo(F.x + F.w - 8, y); ctx.stroke(); lab(len(h), F.x + 46, y + 4, { align: "right", size: 10.5 }); }
+  ctx.fillStyle = "#162137"; ctx.fillRect(F.x, yG, F.w, F.y + F.h - yG); ctx.strokeStyle = "#3A4A66"; ctx.beginPath(); ctx.moveTo(F.x, yG); ctx.lineTo(F.x + F.w, yG); ctx.stroke();
+  const rx = F.x + F.w * (g.narrow ? 0.55 : 0.6);
+  { const al = Math.max(0, 1 - Hv / 3000); if (al > 0.02) { ctx.strokeStyle = `rgba(106,106,112,${al.toFixed(2)})`; ctx.lineWidth = 1.2; const tx = rx + 20; ctx.beginPath(); ctx.moveTo(tx, yG); ctx.lineTo(tx, yG - 76); ctx.moveTo(tx + 8, yG); ctx.lineTo(tx + 8, yG - 76); for (let k = 0; k < 7; k++) { ctx.moveTo(tx, yG - k * 11); ctx.lineTo(tx + 8, yG - (k + 1) * 11); } ctx.stroke(); } }
+  const mark = (h, txt) => { const y = HY(h); if (y < F.y + 22 || y > yG - 4) return; ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#4F5D78"; ctx.beginPath(); ctx.moveTo(F.x + 52, y); ctx.lineTo(F.x + F.w - 8, y); ctx.stroke(); ctx.restore(); lab(txt, F.x + F.w - 12, y - 5, { align: "right", size: 10.5 }); };
+  if (RK.flies) { if (!RK.escape) mark(RK.hTop, "highest point"); mark(RK.hb, "burnout"); if (RK.air && RK.Dmax > 0 && Math.abs(HY(RK.hDmax) - HY(RK.hb)) > 14) mark(RK.hDmax, "largest drag"); }
+  const ry = HY(now.h), burning = t < RK.tb, bw = 18, bh = 58, x0 = rx - bw / 2, y0 = ry - bh - 4, fuel = Math.max(0, (now.m - RK.m1) / (RK.m0 - RK.m1 || 1));
+  ctx.save(); ctx.setLineDash([0, 7]); ctx.lineCap = "round"; ctx.lineWidth = 2.4; ctx.strokeStyle = "rgba(255,255,255,0.3)"; ctx.beginPath(); ctx.moveTo(rx, yG - 2); ctx.lineTo(rx, ry); ctx.stroke(); ctx.restore();
+  if (burning && state.run) { const fl = 14 + 10 * Math.random(); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.moveTo(x0 + 3, y0 + bh + 1); ctx.lineTo(rx, y0 + bh + fl); ctx.lineTo(x0 + bw - 3, y0 + bh + 1); ctx.closePath(); ctx.fill(); }
+  ctx.fillStyle = "#18233A"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(rx, y0 - 12); ctx.lineTo(x0 + bw, y0); ctx.lineTo(x0 + bw, y0 + bh); ctx.lineTo(x0, y0 + bh); ctx.lineTo(x0, y0); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#9a9a9a"; ctx.fillRect(x0 + 2, y0 + bh - 2 - (bh - 4) * 0.85 * fuel, bw - 4, (bh - 4) * 0.85 * fuel);
+  // forces on the rocket, all to one scale (the larger of thrust and start weight → 70 px): thrust and air drag on the left, weight on the right
+  const W = now.m * gAt(now.h), Th = burning ? RK.F : 0, fs = (g.narrow ? 56 : 70) / Math.max(RK.F, RK.m0 * G0), fx = x0 - 22, fy = y0 + bh / 2, wx = x0 + bw + 12;
+  if (Th * fs > 4) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.2; arrow(ctx, fx, fy, fx, fy - Th * fs, 7); lab(`thrust ${(Th / 1000).toFixed(1)} kN`, fx - 8, fy - Th * fs * 0.6, { align: "right", color: "#fff", size: 10.5 }); }
+  if (now.D * fs > 4) { ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d6d6d6"; ctx.lineWidth = 1.8; arrow(ctx, fx, fy + 4, fx, fy + 4 + now.D * fs, 6); ctx.restore(); lab(`air ${(now.D / 1000).toFixed(1)} kN`, fx - 8, fy + 4 + now.D * fs * 0.7 + 4, { align: "right", color: "#d6d6d6", size: 10.5 }); }
+  if (W * fs > 4) { ctx.strokeStyle = "#9a9a9a"; ctx.lineWidth = 2.2; arrow(ctx, wx, fy, wx, fy + W * fs, 7); lab(`weight ${(W / 1000).toFixed(1)} kN`, wx + 8, fy + W * fs * 0.7 + 4, { color: "#9a9a9a", size: 10.5 }); }
+  const onPad = now.h === 0 && t < RK.tl + 1e-9;
+  lab(`${len(now.h)}, ${now.v.toFixed(0)} m/s`, rx + 16, y0 - 24, { color: "#fff" });
+  lab(`mass ${now.m.toFixed(0)} kg (fuel ${(fuel * 100).toFixed(0)} %)`, rx + 16, y0 - 8, { size: 10.5 });
+  lab(`a = ${(now.a / G0).toFixed(2)} g`, rx + 16, y0 + 8, { size: 10.5, color: "#fff" });
+  const status = !RK.flies ? "thrust smaller than the weight even when empty: it never lifts off" : onPad ? "on the pad: the thrust is still smaller than the weight" : burning ? "burning" : RK.escape ? "engine off: faster than the escape speed, it leaves the Earth" : t >= RK.tEnd ? "at the highest point" : "engine off: it flies on, slower and slower";
+  lab(`t = ${t.toFixed(1)} s · ${state.rate === 1 ? "real time" : "played " + state.rate + "× faster"}`, F.x + 8, F.y + 16, { color: "#d6d6d6", size: 11 });
+  lab(status, F.x + 8, F.y + 32, { color: "#fff", size: 11 });
+  if (RK.air) lab("air (half as dense every 5.9 km)", F.x + F.w - 10, yG - 8, { align: "right", size: 10 });
+  if (!g.narrow) { ctx.strokeStyle = "#26324A"; ctx.beginPath(); ctx.moveTo(F.x + F.w + 0.5, 0); ctx.lineTo(F.x + F.w + 0.5, g.H); ctx.stroke(); }
+  // diagrams over the burn and a little after
+  const Tc = tChart(), on = tt => tt < RK.tb ? RK.F / 1000 : 0, wt = tt => { const q = at(tt); return q.m * gAt(q.h) / 1000; }, dr = tt => at(tt).D / 1000;
+  const sr = [{ f: on, label: "thrust", lx: 0.25, dy: -8 }, { f: wt, color: "#9a9a9a", label: "weight", lx: 0.5, dy: 15 }]; if (RK.air && RK.Dmax > 0) sr.push({ f: dr, color: "#d6d6d6", label: "air", lx: Math.min(0.95, RK.tDmax / Tc), dy: -8 });
+  chart(ctx, g.c[0], g.narrow ? "forces: thrust, weight, air" : "forces on the rocket: thrust, weight (drops as the fuel burns), air drag", Tc, "kN", sr, [[RK.tb, "burnout"], [RK.tl > 0 ? RK.tl : null, "lift-off"]]);
+  chart(ctx, g.c[1], g.narrow ? "acceleration, in g" : "acceleration a = (F − D)/m(t) − g(h), in units of g", Tc, "g", [{ f: tt => at(tt).a / G0 }], [[RK.tb, "burnout"], [RK.tl > 0 ? RK.tl : null, "lift-off"]]);
+  chart(ctx, g.c[2], g.narrow ? "speed v(t); dashed: no gravity, no air" : "speed v(t); dashed: the same burn without gravity and air", Tc, "m/s", [{ f: tt => at(tt).v }, { f: tt => tt < RK.tl ? 0 : RK.u * Math.log((RK.m0 - RK.mu * RK.tl) / mass(Math.min(tt, RK.tb))), dash: [5, 4], ghost: "#6a6a70" }], [[RK.tb, "burnout"]]);
+  if (state.t > Tc) lab("after burnout it flies on (left)", g.c[2].x + g.c[2].w - 4, g.c[2].y + g.c[2].h - 8, { align: "right", size: 10.5 });
+}
+function drawScene() {
+  const cv = $("scene"); G = layout(cv.clientWidth); const { ctx } = setupCanvas(cv, G.H);
+  const lab = (s, x, y, o = {}) => label(ctx, s, x, y, Object.assign({ size: 11, bg: "rgba(14,22,38,0.85)" }, o));
+  if (state.where === "space") drawSpace(ctx, G, lab); else drawEarth(ctx, G, lab);
+}
+function render() {
+  drawScene();
+  const d = (x, n = 0) => x.toFixed(n), km = x => Math.abs(x) >= 5000 ? d(x / 1000, 1) + " km" : d(x) + " m", earth = RK.earth;
+  $("m0v").textContent = d(state.m0) + " kg"; $("fv").textContent = d(state.f * 100) + " % (" + d(state.m0 * state.f) + " kg)"; $("uv").textContent = d(state.u) + " m/s"; $("tbv").textContent = d(state.tb) + " s";
+  document.querySelectorAll(".sp").forEach(e => e.style.display = earth ? "none" : ""); document.querySelectorAll(".ea").forEach(e => e.style.display = earth ? "" : "none"); $("airrow").style.display = earth ? "" : "none";
+  $("vb").textContent = d(RK.vb) + " m/s"; $("dv").textContent = d(RK.vIdeal) + " m/s"; $("th").textContent = `${(RK.F / 1000).toFixed(1)} kN, ${RK.mu.toFixed(2)} kg/s`;
+  $("mass").textContent = `${RK.m0.toFixed(0)} kg, ${RK.m1.toFixed(0)} kg`;
+  const a0 = RK.F / RK.m0, a1 = RK.F / RK.m1;
+  if (!earth) { $("accl").textContent = "acceleration F/m at the start, at burnout"; $("acc").textContent = `${a0.toFixed(1)} m/s², ${a1.toFixed(1)} m/s²`;
+    $("vc").textContent = d(RK.F * RK.tb / RK.m0) + " m/s"; $("xb").textContent = km(RK.xb);
+    $("note").textContent = "No gravity, no air: the speed is exactly Tsiolkovsky's u ln(m₀/m).";
+    $("say").textContent = `Nothing pushes the rocket except the gas it throws out. The engine pushes with the same ${(RK.F / 1000).toFixed(1)} kN all the time, but on less and less mass, so the acceleration grows from ${a0.toFixed(1)} to ${a1.toFixed(1)} m/s²; after burnout it flies on at ${d(RK.vb)} m/s.`; return; }
+  const iB = RK.T.findIndex(x => x >= RK.tb), aB = RK.flies ? RK.A[iB] : 0;
+  $("accl").textContent = "acceleration at lift-off, just before burnout"; $("acc").textContent = RK.flies ? `${(Math.max(0, RK.A[Math.min(RK.T.length - 1, RK.tl > 0 ? 2 : 1)]) / G0).toFixed(2)} g, ${(aB / G0).toFixed(2)} g` : "–";
+  $("loss").textContent = RK.flies ? `${d(RK.gl)} m/s, ${d(RK.al)} m/s` : "–";
+  $("lo").textContent = !RK.flies ? "never (thrust < weight even when empty)" : RK.tl > 0 ? `after ${d(RK.tl, 1)} s, when the thrust exceeds the weight` : "at once (thrust > weight)";
+  $("mq").textContent = RK.air && RK.flies ? `${(RK.Dmax / 1000).toFixed(2)} kN, ${km(RK.hDmax)}` : "– (no air)";
+  $("hb").textContent = km(RK.hb); $("hm").textContent = !RK.flies ? "–" : RK.escape ? "none: it escapes" : `${km(RK.hTop)}, ${d(RK.tTop)} s`;
+  $("note").textContent = (RK.air ? "Air thinning with height, " : "No air, ") + `gravity weakening with height, straight up. The whole flight takes ${d(RK.tEnd)} s, ${state.rate === 1 ? "shown in real time" : d(RK.tEnd / state.rate) + " s at " + state.rate + "×"}.`;
+  $("say").textContent = !RK.flies ? "The thrust never beats the weight, not even with the tank empty: the rocket stays on the pad." :
+    `${RK.tl > 0 ? `The rocket waits ${d(RK.tl, 1)} s on the pad until the thrust beats the weight. ` : ""}Gravity${RK.air ? " and the air" : ""} take${RK.air ? "" : "s"} ${d(RK.gl + RK.al)} m/s of the ideal ${d(RK.vIdeal)} m/s; burnout at ${km(RK.hb)} with ${d(RK.vb)} m/s, ` + (RK.escape ? "fast enough to leave the Earth." : `highest point ${km(RK.hTop)}.`);
+}
+let lastT = performance.now();
+function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!document.hidden && state.play && state.run) {
+    state.t = Math.min(RK.tEnd, state.t + dt * state.rate); if (state.t >= RK.tEnd) state.run = false;
+    if (!RK.earth && G && G.sc) { const v = at(state.t).v, cp = Math.min(0.05, 140 / Math.max(RK.vb, RK.u));
+      state.soff += cp * v * dt; for (const p of state.gas) p.off += cp * (v - p.vp) * dt;
+      if (state.t < RK.tb) { state.emit += dt; while (state.emit >= 1 / 30) { state.emit -= 1 / 30; state.gas.push({ off: 0, vp: v - RK.u, dy: (Math.random() - 0.5) * 12 }); } }
+      state.gas = state.gas.filter(p => p.off < G.w * 1.1); } }
+  render(); requestAnimationFrame(frame); }
+function launch() { RK = setup(); Object.assign(state, { t: 0, run: true, gas: [], soff: 0, emit: 0 }); }
+
+// ======================================================================
+// Checks
+// ======================================================================
+function checks() {
+  const R = { m0: 1000, m1: 200, mu: 800 / 60, F: 800 / 60 * 2500, u: 2500, tb: 60, air: true, A: 0.2 };
+  // 1) momentum, step by step: in empty space throw out 200 000 small packets at the speed u relative to the rocket
+  let M = 1000, V = 0; const n = 200000, dm = 800 / n; for (let i = 0; i < n; i++) { V += dm * 2500 / (M - dm); M -= dm; }   // (M − dm)ΔV = dm u: total momentum unchanged
+  // 2) and 3) the integrator of the launch, with constant g and no air, against the exact burnout speed and height
+  const c = simulate(R, { gconst: true, noAir: true }), mm = R.m1, vEx = R.u * Math.log(R.m0 / mm) - G0 * R.tb, hEx = R.u * (R.tb - (mm / R.mu) * Math.log(R.m0 / mm)) - 0.5 * G0 * R.tb ** 2;
+  // 4) g(h), no air: highest point against energy conservation ½v_b² − g₀R²/(R + h_b) = −g₀R²/(R + h_top)
+  const e = simulate(R, { noAir: true }), GM = G0 * RE * RE, hTopE = GM / (GM / (RE + e.hb) - 0.5 * e.vb ** 2) - RE;
+  // 5) with air: burnout speed = ideal Δv − gravity loss − air loss, the losses integrated separately; 6) half the step
+  const a = simulate(R), a2 = simulate(R, { dt: 0.005 });
+  showChecks([
+    { name: "In space: 200 000 small packets thrown out one by one (momentum kept each time), 1 t, 80 % fuel, 2500 m/s", num: V, ana: 2500 * Math.log(5), f: x => x.toFixed(4) + " m/s", ref: "u ln(m₀/m₁)", tol: 1e-5 },
+    { name: "Launch with constant g and no air, 60 s burn: burnout speed from the integrator", num: c.vb, ana: vEx, f: x => x.toFixed(6) + " m/s", ref: "u ln(m₀/m₁) − g t_b", tol: 1e-9 },
+    { name: "Same: height at burnout", num: c.hb, ana: hEx, f: x => x.toFixed(4) + " m", ref: "exact h(t_b)", tol: 1e-9 },
+    { name: "Gravity weakening with height, no air: highest point", num: e.hTop, ana: hTopE, f: x => (x / 1000).toFixed(6) + " km", ref: "energy conservation after burnout", tol: 1e-9 },
+    { name: "With air: burnout speed", num: a.vb, ana: R.u * Math.log(R.m0 / R.m1) - a.gl - a.al, f: x => x.toFixed(6) + " m/s", ref: "u ln(m₀/m₁) − ∫g dt − ∫D/m dt", tol: 1e-9 },
+    { name: "With air: highest point, step 0.01 s against 0.005 s", num: a.hTop, ana: a2.hTop, f: x => (x / 1000).toFixed(6) + " km", ref: "half the step", tol: 1e-8 },
+  ], "Line 1 derives the rocket equation without calculus: the rocket throws out small packets of gas one after another, and each time the total momentum stays the same; with more and smaller packets the result approaches u ln(m₀/m₁). Lines 2 to 4 test the integrator used for the launch against exact results; line 5 checks that the speed is the ideal Δv minus the two losses, line 6 that the step is small enough.");
+}
+
+// ======================================================================
+// Interaction
+// ======================================================================
+const sl = (id, key) => { $(id).addEventListener("input", e => { state[key] = +e.target.value; RK = setup(); Object.assign(state, { t: 0, run: false, gas: [], soff: 0 }); }); $(id).addEventListener("change", launch); };
+sl("m0", "m0"); sl("f", "f"); sl("u", "u"); sl("tb", "tb");
+pills("data-where", w2 => { state.where = w2; launch(); });
+pills("data-rate", r => { state.rate = +r; });
+$("air").addEventListener("click", () => { state.air = !state.air; $("air").classList.toggle("on", state.air); $("air").textContent = state.air ? "with air" : "without air"; launch(); });
+$("go").addEventListener("click", launch);
+$("pause").addEventListener("click", () => { state.play = !state.play; $("pause").textContent = state.play ? "⏸ Pause" : "▶ Play"; $("pause").classList.toggle("on", !state.play); });
+checks(); launch();
+requestAnimationFrame(frame);
+window.VIZ = { state, render, launch, at, RK: () => RK };
+
+</script>
+</body>
+</html>

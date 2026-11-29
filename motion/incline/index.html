@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A block on a slope: does it slide, and how fast? · Incline</title>
+<style>
+  :root { --bg: #0E1626; --panel: #142035; --line: #26324A; --text: #d6d6d6; --dim: #9a9a9a; --track: #4F5D78; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 26px 24px 10px; }
+  h1 { font-size: 22px; font-weight: 500; color: #fff; margin: 0; }
+  .say { color: var(--dim); font-size: 14px; margin: 4px 0 14px; min-height: 42px; }
+  canvas { display: block; width: 100%; }
+  #scene { border-radius: 14px; cursor: grab; touch-action: none; background: #0E1626; }
+  #scene.drag { cursor: grabbing; }
+  .legend { font-size: 12.5px; color: var(--dim); margin-top: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1.25fr 1.1fr; gap: 28px; margin-top: 16px; align-items: start; }
+  @media (max-width: 720px) { .row { grid-template-columns: 1fr; gap: 16px; } }
+  .lab { color: var(--dim); font-size: 12.5px; }
+  .big { color: #fff; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .mid { color: #fff; font-size: 18px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; background: transparent; margin: 8px 0 10px; }
+  input[type=range]:focus { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; margin-top: -6px; box-shadow: none; }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; box-shadow: none; }
+  .pill { display: inline-block; background: transparent; color: var(--text); border: 1px solid var(--track); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; margin: 0 4px 6px 0; }
+  .pill:hover { background: #fff; color: #090E1A; }
+  .pill.on { border-color: #e6e6e6; color: #fff; }
+  .pill.on:hover { color: #090E1A; }
+  .vals { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .vals b { color: #fff; font-weight: 400; }
+  .bar { height: 8px; border-radius: 99px; background: #1A2740; overflow: hidden; margin: 4px 0 8px; }
+  .bar > div { height: 100%; border-radius: 99px; background: #e6e6e6; }
+  .more { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+  details { flex: 0 0 auto; }
+  details[open] { flex-basis: 100%; }
+  details > summary { list-style: none; display: inline-block; border: 1px solid #2E3B59; color: var(--dim); border-radius: 999px; padding: 5px 14px; font-size: 13px; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary:hover, details[open] > summary { border-color: #e6e6e6; color: #fff; }
+  .panel { background: var(--panel); border-radius: 14px; padding: 14px 18px; margin-top: 10px; }
+  .panel p { font-size: 13.5px; }
+  .eq { font-family: "Times New Roman", Times, serif; font-size: 16px; color: #fff; text-align: center; margin: 8px 0; }
+  .eq i, .panel i { font-family: "Times New Roman", Times, serif; font-size: 1.08em; }
+  .crow { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .crow:last-child { border-bottom: none; }
+  .crow .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .crow .v b { color: #fff; font-weight: 400; }
+  .hint { color: var(--dim); font-size: 12px; }
+  footer { color: #7a7a7a; font-size: 12px; max-width: 1100px; margin: 0 auto; padding: 18px 24px 30px; }
+
+  #scene { touch-action: none; }
+  @media (max-width: 600px) { .crow { flex-wrap: wrap; } .crow .v { white-space: normal; text-align: right; margin-left: auto; } .panel { overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>A block on a slope: does it slide, and how fast?</h1>
+  <div class="say" id="say"></div>
+  <canvas id="scene" height="430"></canvas>
+  <div class="legend">A block on a slope, seen from the side, optionally pulled by a rope over a pulley with a hanging mass. White arrows: the forces on the block with their values; dashed: the two parts of the weight. Right: the velocity along the slope over time.</div>
+
+  <div class="row">
+    <div>
+      <div class="lab">Angle of the slope α <b id="alv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="al" min="0" max="80" step="0.5" value="30" aria-label="Angle">
+      <div class="lab" style="margin-top:6px">Mass of the block m₁ <b id="m1v" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="m1" min="0.1" max="10" step="0.1" value="2" aria-label="Mass of the block">
+      <div id="m2Box"><div class="lab" style="margin-top:6px">Hanging mass m₂ <b id="m2v" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="m2" min="0" max="10" step="0.1" value="1.5" aria-label="Hanging mass"></div>
+      <div class="lab" style="margin-top:6px">Friction: static μ_s <b id="msv" style="color:#fff;font-weight:500"></b>, sliding μ_k <b id="mkv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="ms" min="0" max="1.2" step="0.01" value="0.4" aria-label="Static friction coefficient">
+      <input type="range" id="mk" min="0" max="1.2" step="0.01" value="0.3" aria-label="Sliding friction coefficient">
+      <div class="lab" style="margin-top:6px">Push at the start (along the slope, + is up) <b id="v0v" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="v0" min="-4" max="4" step="0.1" value="0" aria-label="Start velocity">
+    </div>
+    <div>
+      <div class="lab" id="what"></div>
+      <div class="big" id="av"></div>
+      <div class="vals"><span>weight m₁g</span><b id="fw"></b></div>
+      <div class="vals"><span>parts of the weight: along the slope, into it</span><b id="fp"></b></div>
+      <div class="vals"><span>normal force N = m₁g cos α</span><b id="fn"></b></div>
+      <div class="vals"><span>friction</span><b id="ff"></b></div>
+      <div class="vals" id="ftRow"><span>rope force T</span><b id="ft"></b></div>
+      <div class="vals"><span>time to the end, speed there</span><b id="te"></b></div>
+      <div class="vals"><span>steepest angle at which it stays (alone)</span><b id="ac"></b></div>
+    </div>
+    <div>
+      <div class="lab">Setup</div>
+      <div style="margin-top:4px"><button class="pill on" data-mode="alone">block alone</button><button class="pill" data-mode="rope">with rope and hanging mass</button></div>
+      <div style="margin-top:4px"><button class="pill" id="geo">geometry: weight split and forces against the angle</button></div>
+      <div style="margin-top:4px"><button class="pill" data-rate="1">real time</button><button class="pill" data-rate="0.5">½ speed</button><button class="pill on" data-rate="0.25">¼ speed</button></div>
+      <div style="margin-top:4px"><button class="pill" id="go">▶ Go</button><button class="pill" id="back">↻ Back to the start</button></div>
+      <div class="lab">Drag the block along the slope to set its start, and the top corner to change the angle.</div>
+    </div>
+  </div>
+
+  <div class="more">
+    <details id="how">
+      <summary>How it works</summary>
+      <div class="panel">
+        <p><b>How to use it.</b> Drag the block to its start position and the top corner of the slope to set the angle; let go and it starts. With the rope, a second mass hangs over a pulley at the top. Masses, friction and a push at the start are sliders. The diagram on the right shows the velocity along the slope over time.</p>
+        <p><b>Forces on the block.</b> The weight <i>m</i><sub>1</sub><i>g</i> splits into a part along the slope, <i>m</i><sub>1</sub><i>g</i> sin <i>α</i>, and a part into the slope, <i>m</i><sub>1</sub><i>g</i> cos <i>α</i>. The slope pushes back with the normal force <i>N</i> = <i>m</i><sub>1</sub><i>g</i> cos <i>α</i>. Friction acts along the slope: while the block rests, static friction takes whatever value is needed, up to μ<sub>s</sub><i>N</i>; while it slides, sliding friction μ<sub>k</sub><i>N</i> points against the motion. With the rope, the hanging mass pulls with <i>m</i><sub>2</sub><i>g</i> through the rope (massless rope, frictionless pulley).</p>
+        <p><b>Geometry.</b> The weight points straight down, the slope is tilted by α. Split the weight into a part along the slope and a part at right angles to it: the angle between the weight and the part into the slope is again α (both angles have their sides perpendicular to each other), so the parts are <i>m</i><sub>1</sub><i>g</i> sin <i>α</i> and <i>m</i><sub>1</sub><i>g</i> cos <i>α</i>. As the slope gets steeper, the pull along it grows like sin <i>α</i> while the normal force, and with it the largest possible friction, shrinks like cos <i>α</i>; the diagram in the geometry view shows where the two curves cross.</p>
+        <p><b>Does it move?</b> The block starts to slide when the driving force along the slope is larger than the largest static friction. Alone: <i>m</i><sub>1</sub><i>g</i> sin <i>α</i> &gt; μ<sub>s</sub><i>m</i><sub>1</sub><i>g</i> cos <i>α</i>, so tan <i>α</i> &gt; μ<sub>s</sub>; the mass drops out. With the rope the driving force is <i>F</i> = <i>m</i><sub>2</sub><i>g</i> − <i>m</i><sub>1</sub><i>g</i> sin <i>α</i> (up the slope).</p>
+        <p><b>How fast?</b> Both masses move together, so Newton's second law for the whole system gives (up the slope positive, friction against the motion)</p>
+        <div class="eq"><i>a</i> = [<i>m</i><sub>2</sub><i>g</i> − <i>m</i><sub>1</sub><i>g</i> sin <i>α</i> ∓ μ<sub>k</sub><i>m</i><sub>1</sub><i>g</i> cos <i>α</i>] / (<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub>)</div>
+        <p>and the rope force follows from the hanging mass alone, <i>T</i> = <i>m</i><sub>2</sub>(<i>g</i> − <i>a</i>). Alone (<i>m</i><sub>2</sub> = 0) sliding down: <i>a</i> = <i>g</i>(sin <i>α</i> − μ<sub>k</sub> cos <i>α</i>). After a push up the slope the block slows down with friction helping gravity, stops, and then either stays (if tan <i>α</i> ≤ μ<sub>s</sub>) or slides back with a smaller acceleration. The acceleration is constant within each phase, so <i>s</i> = <i>s</i><sub>0</sub> + <i>v</i><sub>0</sub><i>t</i> + ½<i>at</i><sup>2</sup>; the diagram shows straight pieces of <i>v</i>(<i>t</i>).</p>
+        <p><b>The model.</b> A slope 3 m long, <i>g</i> = 9.81 m/s², friction coefficients constant (sliding friction never larger than static friction), the block treated as a point for the forces. The run ends when the block reaches the bottom or the pulley, or the hanging mass reaches the floor or the pulley. Real time.</p>
+      </div>
+    </details>
+    <details id="chkBox">
+      <summary id="chkSum">Check: numerical vs. analytical</summary>
+      <div class="panel" id="chk"></div>
+    </details>
+  </div>
+</div>
+<footer>Built with Claude (Anthropic) as coding assistant. Idea and physics checks: Lukas Schreyögg.</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const deg = x => x * 180 / Math.PI, rad = x => x * Math.PI / 180;
+const K = 8.9875517923e9, EPS0 = 8.8541878128e-12, MU0 = 1.25663706212e-6;
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+
+// canvas in CSS pixels; the CSS height is remembered once (cv.dataset.h), otherwise it grows on Retina
+function setupCanvas(cv, hCss) {
+  const dpr = window.devicePixelRatio || 1;
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute("height");
+  const w = cv.clientWidth, h = hCss || +cv.dataset.h;
+  cv.style.height = h + "px";
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+let pending = false;
+function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
+window.addEventListener("resize", () => schedule());
+
+// group of pills: one is "on"
+function pills(attr, onPick) {
+  const all = document.querySelectorAll(`[${attr}]`);
+  all.forEach(b => b.addEventListener("click", () => { all.forEach(x => x.classList.toggle("on", x === b)); onPick(b.getAttribute(attr)); schedule(); }));
+}
+function setPill(attr, val) { document.querySelectorAll(`[${attr}]`).forEach(x => x.classList.toggle("on", x.getAttribute(attr) === String(val))); }
+
+// numbers with SI prefixes
+function eng(v, unit, digits = 3) {
+  if (!isFinite(v)) return "–";
+  if (v === 0) return "0 " + unit;
+  const p = [[1e9, "G"], [1e6, "M"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "μ"], [1e-9, "n"], [1e-12, "p"], [1e-15, "f"]];
+  const a = Math.abs(v);
+  for (const [f, s] of p) if (a >= f * 0.9995) return String(parseFloat((v / f).toPrecision(digits))) + " " + s + unit;
+  return v.toExponential(2) + " " + unit;
+}
+const pct = v => (100 * v).toFixed(Math.abs(v) >= 0.0995 || v === 0 ? 1 : 2) + " %";
+
+// check tile: rows {name, num, ana, f (formatter), ref, tol (relative), abs (absolute tolerance)}
+function showChecks(rows, note) {
+  rows.forEach(r => { if (r.pass === undefined) r.pass = Math.abs(r.num - r.ana) <= Math.max(r.abs || 0, (r.tol ?? 1e-6) * Math.abs(r.ana)); });
+  $("chkSum").textContent = "Check: numerical vs. analytical " + (rows.every(r => r.pass) ? "✓" : "✗");
+  $("chk").innerHTML = rows.map(r => `<div class="crow"><span>${r.name}</span><span class="v"><b>${r.f(r.num)}</b> <span class="hint">vs ${r.f(r.ana)} (${r.ref})</span> ${r.pass ? "✓" : "✗"}</span></div>`).join("") +
+    (note ? `<div class="hint" style="margin-top:8px">${note}</div>` : "");
+  return rows;
+}
+
+// text with a halo in the background colour, so it stays readable on top of lines
+function label(ctx, text, x, y, opt = {}) {
+  ctx.font = `${opt.size || 12.5}px ${FONT}`; ctx.textAlign = opt.align || "left";
+  const cw = ctx.canvas.clientWidth, tw = ctx.measureText(text).width, al = opt.align || "left";   // keep the text inside the canvas
+  if (cw) { const x0 = al === "right" ? x - tw : al === "center" ? x - tw / 2 : x; if (x0 < 4) x += 4 - x0; else if (x0 + tw > cw - 4) x -= x0 + tw - (cw - 4); }
+  ctx.save(); ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = opt.bg || "#0E1626"; ctx.strokeText(text, x, y); ctx.restore();
+  ctx.fillStyle = opt.color || "#9a9a9a"; ctx.fillText(text, x, y); ctx.textAlign = "left";
+}
+// small open arrow head at (x, y) pointing along (ux, uy)
+function head(ctx, x, y, ux, uy, s = 5) {
+  const nx = -uy, ny = ux;
+  ctx.beginPath(); ctx.moveTo(x - ux * s + nx * s * 0.75, y - uy * s + ny * s * 0.75); ctx.lineTo(x, y); ctx.lineTo(x - ux * s - nx * s * 0.75, y - uy * s - ny * s * 0.75); ctx.stroke();
+}
+function arrow(ctx, x0, y0, x1, y1, s = 5) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  head(ctx, x1, y1, (x1 - x0) / L, (y1 - y0) / L, Math.min(s, L * 0.5));
+}
+// point charge: positive = white disc with a dark "+", negative = dark disc with a white ring and "−"
+function chargeDisc(ctx, x, y, q, r = 9, ghost = false) {
+  ctx.save();
+  if (ghost) { ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+  else if (q > 0) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); }
+  else { ctx.fillStyle = "#0E1626"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r - 0.8, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = ghost ? "rgba(255,255,255,0.6)" : q > 0 ? "#0E1626" : "#fff"; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+  const a = r * 0.45; ctx.beginPath(); ctx.moveTo(x - a, y); ctx.lineTo(x + a, y); if (q > 0) { ctx.moveTo(x, y - a); ctx.lineTo(x, y + a); } ctx.stroke();
+  ctx.restore();
+}
+// Gauss–Legendre nodes and weights on [-1, 1]
+function gaussLegendre(n) {
+  const x = new Float64Array(n), w = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 0;
+    for (let it = 0; it < 100; it++) {
+      let p1 = 1, p2 = 0;
+      for (let j = 1; j <= n; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; }
+      pp = n * (z * p1 - p2) / (z * z - 1);
+      const z1 = z; z = z1 - p1 / pp; if (Math.abs(z - z1) < 1e-15) break;
+    }
+    x[i] = z; w[i] = 2 / ((1 - z * z) * pp * pp);
+  }
+  return { x, w };
+}
+// integral of f over [a, b] with n Gauss–Legendre points
+const GL = {};
+function integrate(f, a, b, n = 64) {
+  const g = GL[n] || (GL[n] = gaussLegendre(n)); let s = 0;
+  for (let i = 0; i < n; i++) s += g.w[i] * f(0.5 * (b - a) * g.x[i] + 0.5 * (b + a));
+  return 0.5 * (b - a) * s;
+}
+
+
+// ======================================================================
+// Physics: motion along the slope in phases of constant acceleration (s up the slope, m, s)
+// ======================================================================
+const G0 = 9.81, L = 3, BL = 0.34, D0 = 0.35;           // slope length, block length, start drop of the hanging mass below the pulley
+const state = { geo: false, rate: 0.25, mode: "alone", al: 30 * Math.PI / 180, m1: 2, m2: 1.5, ms: 0.4, mk: 0.3, v0: 0, s0: 2.2, t: 0, run: false, comp: false, drag: null };
+function limits() { const lo = BL / 2 + 0.02, hi = L - BL / 2 - 0.12; if (state.mode !== "rope") return [lo, hi];
+  const yp = L * Math.sin(state.al); return [Math.max(lo, state.s0 - (D0 - 0.12)), Math.min(hi, state.s0 + (yp - D0 - 0.16))]; }
+function plan() {
+  const m1 = state.m1, m2 = state.mode === "rope" ? state.m2 : 0, M = m1 + m2, N = m1 * G0 * Math.cos(state.al), F = m2 * G0 - m1 * G0 * Math.sin(state.al);
+  const [lo, hi] = limits(); let t = 0, s = Math.max(lo, Math.min(hi, state.s0)), v = state.v0; const segs = [];
+  for (let k = 0; k < 8; k++) {
+    let a, kind;
+    if (Math.abs(v) < 1e-12) { if (Math.abs(F) <= state.ms * N + 1e-12) { segs.push({ t, s, v: 0, a: 0, T: Infinity, kind: "rest", fric: -F }); break; } const d = Math.sign(F); a = (F - d * state.mk * N) / M; kind = d > 0 ? "up" : "down"; }
+    else { const d = Math.sign(v); a = (F - d * state.mk * N) / M; kind = d > 0 ? "up" : "down"; }
+    // time until the velocity reaches zero, and until an end is reached
+    let tz = (v * a < 0) ? -v / a : Infinity, th = Infinity, end = null;
+    for (const [lim, nm] of [[hi, "hi"], [lo, "lo"]]) { const A = 0.5 * a, B = v, C = s - lim; let roots = [];
+      if (Math.abs(A) < 1e-14) { if (Math.abs(B) > 1e-14) roots = [-C / B]; } else { const D = B * B - 4 * A * C; if (D >= 0) roots = [(-B - Math.sqrt(D)) / (2 * A), (-B + Math.sqrt(D)) / (2 * A)]; }
+      for (const r of roots) if (r > 1e-9 && r < th) { th = r; end = nm; } }
+    const fr = -Math.sign(v || F) * state.mk * N;
+    if (th <= tz) { segs.push({ t, s, v, a, T: th, kind, fric: fr, end }); break; }
+    segs.push({ t, s, v, a, T: tz, kind, fric: fr }); s = s + v * tz + 0.5 * a * tz * tz; v = 0; t += tz;
+  }
+  return segs;
+}
+let PLAN = plan();
+function at(t) { let g = PLAN[PLAN.length - 1]; for (const q of PLAN) if (t >= q.t && t < q.t + q.T) { g = q; break; } const d = Math.min(t - g.t, g.T === Infinity ? t - g.t : g.T);
+  return { s: g.s + g.v * d + 0.5 * g.a * d * d, v: g.v + g.a * d, seg: g }; }
+const tEnd = () => { const q = PLAN[PLAN.length - 1]; return q.T === Infinity ? Math.max(q.t, 0) + 1.5 : q.t + q.T; };
+
+// ======================================================================
+// Drawing: slope on the left, v(t) on the right
+// ======================================================================
+let G = null;
+// the slope fills its half of the picture for every angle
+function layout(w) { const narrow = w < 640, H = narrow ? 500 : 430, sw = narrow ? w : Math.round(w * 0.6), yG = narrow ? 280 : H - 40, x0 = narrow ? 62 : 120, ca = Math.cos(state.al), sa = Math.sin(state.al);
+  const S = Math.min((sw - x0 - (narrow ? 60 : 90)) / (L * ca + 0.3), (yG - (narrow ? 40 : 50)) / (L * sa + 0.55), narrow ? 150 : 260);
+  return { w, H, narrow, sw, S, x0, yG, cx: narrow ? { x: 44, y: yG + 56, w: w - 56, h: 140 } : { x: sw + 34, y: 40, w: w - sw - 56, h: H - 100 } }; }
+function drawScene() {
+  const cv = $("scene"); G = layout(cv.clientWidth); const g = G, { ctx, w, h } = setupCanvas(cv, g.H), al = state.al, ca = Math.cos(al), sa = Math.sin(al), S = g.S;
+  const lab = (s, x, y, o = {}) => label(ctx, s, x, y, Object.assign({ size: 11, bg: "rgba(14,22,38,0.85)" }, o));
+  const P = (s, n = 0) => [g.x0 + (s * ca - n * sa) * S, g.yG - (s * sa + n * ca) * S];    // point s along the slope, n above it
+  // ground, slope, table edge
+  ctx.fillStyle = "#162137"; ctx.fillRect(0, g.yG, g.sw, h - g.yG); ctx.strokeStyle = "#3A4A66"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, g.yG); ctx.lineTo(g.sw - 10, g.yG); ctx.stroke();
+  const [tx, ty] = P(L); ctx.fillStyle = "#18233A"; ctx.strokeStyle = state.drag === "angle" ? "#fff" : "#3A4A66"; ctx.beginPath(); ctx.moveTo(g.x0, g.yG); ctx.lineTo(tx, ty); ctx.lineTo(tx, g.yG); ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "#9a9a9a"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(g.x0, g.yG, 34, -al, 0); ctx.stroke(); lab(`${(al * 180 / Math.PI).toFixed(1)}°`, g.x0 + 40 * Math.cos(al / 2), g.yG - 40 * Math.sin(al / 2) + 4, { color: "#fff", size: 11.5 });
+  ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(tx, ty, 8, 0, 2 * Math.PI); ctx.stroke();
+  // block, rope, pulley, hanging mass
+  const now = at(state.t), s = now.s, c = P(s, BL / 2), half = BL / 2 * S;
+  ctx.save(); ctx.translate(c[0], c[1]); ctx.rotate(-al); ctx.fillStyle = state.drag === "block" ? "#fff" : "#d6d6d6"; ctx.fillRect(-half, -half, 2 * half, 2 * half); ctx.restore();
+  label(ctx, "m₁", c[0], c[1] + 4, { size: 11.5, align: "center", color: "#0E1626", bg: state.drag === "block" ? "#fff" : "#d6d6d6" });
+  if (state.mode === "rope") { // pulley at the top corner: the rope runs parallel to the slope over its top and hangs down on the right
+    const pr = 0.16 * S, C = P(L + 0.08, BL / 2 - 0.16), T1 = P(L + 0.08, BL / 2), r1 = P(s + BL / 2, BL / 2);
+    ctx.strokeStyle = "#9a9a9a"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(r1[0], r1[1]); ctx.lineTo(T1[0], T1[1]); ctx.stroke();
+    ctx.fillStyle = "#18233A"; ctx.beginPath(); ctx.arc(C[0], C[1], pr, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); ctx.fillStyle = "#9a9a9a"; ctx.beginPath(); ctx.arc(C[0], C[1], 2.5, 0, 2 * Math.PI); ctx.fill();
+    const hx = C[0] + pr, hy = C[1] + (D0 + (s - state.s0)) * S, hs = 0.28 * Math.cbrt(Math.max(state.m2, 0.05) / 1.5) * S;
+    ctx.strokeStyle = "#9a9a9a"; ctx.beginPath(); ctx.moveTo(hx, C[1]); ctx.lineTo(hx, hy); ctx.stroke(); ctx.fillStyle = "#9a9a9a"; ctx.fillRect(hx - hs / 2, hy, hs, hs);
+    label(ctx, "m₂", hx, hy + hs / 2 + 4, { size: 11.5, align: "center", color: "#0E1626", bg: "#9a9a9a" }); }
+  // forces on the block (scale: m₁g → 70 px)
+  const m1 = state.m1, W = m1 * G0, N = W * ca, sc = (g.narrow ? 52 : 70) / Math.max(W, 1e-9), seg = now.seg, kind = seg.kind;
+  let fr; if (kind === "rest") fr = seg.fric; else fr = (Math.abs(now.v) > 1e-9 ? -Math.sign(now.v) : -Math.sign(seg.a)) * state.mk * N;
+  const Tr = state.mode === "rope" ? state.m2 * (G0 - (kind === "rest" ? 0 : seg.a)) : 0;
+  const F = (fx, fy, name, val, dash, side) => { const L2 = Math.hypot(fx, fy) * sc; if (L2 < 4) return; const ux = fx / Math.hypot(fx, fy), uy = fy / Math.hypot(fx, fy);
+    ctx.save(); if (dash) ctx.setLineDash([4, 3]); ctx.strokeStyle = dash ? "rgba(255,255,255,0.6)" : "#fff"; ctx.lineWidth = dash ? 1.3 : 2; arrow(ctx, c[0], c[1], c[0] + ux * L2, c[1] - uy * L2, 6); ctx.restore();
+    if (name) lab(`${name} ${val.toFixed(1)} N`, c[0] + ux * (L2 + 12) + (side || 0), c[1] - uy * (L2 + 12) + 4, { align: ux > 0.3 ? "left" : ux < -0.3 ? "right" : "center", color: dash ? "#9a9a9a" : "#fff" }); };
+  F(0, -W, "weight", W, false);
+  F(-sa * N, ca * N, "normal", N, false);
+  if (Math.abs(fr) > 1e-9) F(ca * fr, sa * fr, kind === "rest" ? "static friction" : "friction", Math.abs(fr), false);
+  if (Tr > 1e-9) F(ca * Tr, sa * Tr, "rope", Tr, false);
+  if (state.geo) { // split of the weight at the block (dashed) and, enlarged, in the free corner: along the slope and into it, right angle, and α between weight and "into the slope"
+    ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1.4; arrow(ctx, c[0], c[1], c[0] - ca * W * sa * sc, c[1] + sa * W * sa * sc, 5); arrow(ctx, c[0], c[1], c[0] + sa * W * ca * sc, c[1] + ca * W * ca * sc, 5); ctx.restore();
+    const ix = g.x0 + (g.narrow ? 70 : 60), iy = g.narrow ? 40 : 44, Lw = g.narrow ? 70 : 100, ax = ix - ca * Lw * sa, ay = iy + sa * Lw * sa, bx = ix + sa * Lw * ca, by = iy + ca * Lw * ca;
+    ctx.save(); ctx.setLineDash([2, 4]); ctx.strokeStyle = "#4F5D78"; ctx.beginPath(); ctx.moveTo(ix - ca * Lw * 0.9, iy + sa * Lw * 0.9); ctx.lineTo(ix + ca * Lw * 0.5, iy - sa * Lw * 0.5); ctx.stroke(); ctx.restore();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; arrow(ctx, ix, iy, ix, iy + Lw, 7);
+    ctx.save(); ctx.setLineDash([5, 3]); ctx.strokeStyle = "rgba(255,255,255,0.85)"; ctx.lineWidth = 1.6; if (sa * Lw > 6) arrow(ctx, ix, iy, ax, ay, 6); if (ca * Lw > 6) arrow(ctx, ix, iy, bx, by, 6);
+    ctx.strokeStyle = "rgba(255,255,255,0.3)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ix, iy + Lw); ctx.lineTo(bx, by); ctx.stroke(); ctx.restore();
+    const q = 9; ctx.strokeStyle = "rgba(255,255,255,0.6)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(ix - ca * q, iy + sa * q); ctx.lineTo(ix - ca * q + sa * q, iy + sa * q + ca * q); ctx.lineTo(ix + sa * q, iy + ca * q); ctx.stroke();
+    if (al > 0.03) { ctx.strokeStyle = "#fff"; ctx.beginPath(); ctx.arc(ix, iy, 0.42 * Lw, Math.PI / 2 - al, Math.PI / 2); ctx.stroke(); lab("α", ix + 0.5 * Lw * Math.cos(Math.PI / 2 - al / 2) + 3, iy + 0.5 * Lw * Math.sin(Math.PI / 2 - al / 2) + 5, { color: "#fff", size: 12 }); }
+    lab(`m₁g = ${W.toFixed(1)} N`, ix - 8, iy + Lw - 4, { color: "#fff", align: "right" });
+    lab(`m₁g sin α = ${(W * sa).toFixed(1)} N`, ax - 6, ay + 14, { align: "right", color: "#d6d6d6" });
+    lab(`m₁g cos α = ${(W * ca).toFixed(1)} N`, bx + 8, by + 4, { color: "#d6d6d6" });
+    lab("the weight, split (same α as the slope)", ix - (g.narrow ? 60 : 100), iy - 22, { color: "#d6d6d6", size: 11.5 }); }
+  if (state.geo) return drawAngleChart(ctx, g, lab);
+  // ---- v(t) diagram
+  const C = g.cx, T1 = Math.max(1, tEnd()); let vmax = 0.5; for (const q of PLAN) { const d = q.T === Infinity ? 1 : q.T; vmax = Math.max(vmax, Math.abs(q.v), Math.abs(q.v + q.a * d)); } vmax *= 1.15;
+  const TX = t => C.x + t / T1 * C.w, VY = v => C.y + C.h / 2 - v / vmax * C.h / 2;
+  ctx.strokeStyle = "#26324A"; ctx.lineWidth = 1; ctx.strokeRect(C.x, C.y, C.w, C.h); ctx.beginPath(); ctx.moveTo(C.x, VY(0)); ctx.lineTo(C.x + C.w, VY(0)); ctx.stroke();
+  lab("velocity along the slope (up +)", C.x, C.y - 10, { color: "#d6d6d6", size: 11.5 }); lab(`+${vmax.toFixed(1)} m/s`, C.x - 4, C.y + 10, { align: "right", size: 10.5 }); lab(`−${vmax.toFixed(1)}`, C.x - 4, C.y + C.h - 2, { align: "right", size: 10.5 }); lab("0", C.x - 4, VY(0) + 4, { align: "right", size: 10.5 });
+  lab(`${T1.toFixed(2)} s`, C.x + C.w, C.y + C.h + 14, { align: "right", size: 10.5 }); lab("t", C.x, C.y + C.h + 14, { size: 10.5 });
+  ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = "rgba(255,255,255,0.3)"; ctx.lineWidth = 1.5; ctx.beginPath(); for (let i = 0; i <= 200; i++) { const tt = T1 * i / 200, q = at(Math.min(tt, tEnd())); i ? ctx.lineTo(TX(tt), VY(q.v)) : ctx.moveTo(TX(tt), VY(q.v)); } ctx.stroke(); ctx.restore();
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); const tn = Math.min(state.t, T1); for (let i = 0; i <= 200; i++) { const tt = tn * i / 200, q = at(tt); i ? ctx.lineTo(TX(tt), VY(q.v)) : ctx.moveTo(TX(tt), VY(q.v)); } ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(TX(tn), VY(now.v), 4, 0, 2 * Math.PI); ctx.fill();
+  for (const q of PLAN) if (q.kind !== "rest" && q.T !== Infinity && q.T > 0.05 * T1) lab(`a = ${q.a.toFixed(2)} m/s²`, TX(q.t + q.T / 2), VY(q.v + q.a * q.T / 2) - 10, { align: "center", size: 10.5 });
+  lab(`t = ${state.t.toFixed(2)} s, s = ${now.s.toFixed(2)} m` + (state.rate < 1 ? ` · ${state.rate === 0.5 ? "½" : "¼"} speed` : ""), g.sw - 14, 16, { align: "right", color: "#d6d6d6" });
+}
+// forces along the slope against the angle: what drives it and what friction can hold
+function drawAngleChart(ctx, g, lab) {
+  const C = g.cx, m1 = state.m1, W = m1 * G0, m2 = state.mode === "rope" ? state.m2 : 0, drive = a => Math.abs(m2 * G0 - W * Math.sin(a)), hold = a => state.ms * W * Math.cos(a), slide = a => state.mk * W * Math.cos(a);
+  const Fm = Math.max(W, m2 * G0, state.ms * W) * 1.12, AX = a => C.x + a / (Math.PI / 2) * C.w, FY = f => C.y + C.h - f / Fm * C.h, N = 180;
+  for (let k = 0; k < N; k++) { const a = (k + 0.5) / N * Math.PI / 2; if (drive(a) > hold(a)) { ctx.fillStyle = "rgba(255,255,255,0.06)"; ctx.fillRect(AX(k / N * Math.PI / 2), C.y, C.w / N + 0.5, C.h); } }
+  ctx.strokeStyle = "#26324A"; ctx.lineWidth = 1; ctx.strokeRect(C.x, C.y, C.w, C.h);
+  for (let d = 0; d <= 90; d += 15) { lab(d + "°", AX(d * Math.PI / 180), C.y + C.h + 14, { align: "center", size: 10.5 }); }
+  lab(`${Fm.toFixed(0)} N`, C.x - 4, C.y + 10, { align: "right", size: 10.5 }); lab("0", C.x - 4, C.y + C.h, { align: "right", size: 10.5 });
+  lab(m2 ? "forces along the slope against the angle (shaded: it moves)" : "forces along the slope against the angle (shaded: it slides)", C.x, C.y - 10, { color: "#d6d6d6", size: 11.5 });
+  const curve = (f, st) => { ctx.save(); ctx.strokeStyle = st[0]; ctx.lineWidth = st[1]; if (st[2]) ctx.setLineDash(st[2]); ctx.beginPath(); for (let k = 0; k <= N; k++) { const a = k / N * Math.PI / 2; k ? ctx.lineTo(AX(a), FY(f(a))) : ctx.moveTo(AX(a), FY(f(a))); } ctx.stroke(); ctx.restore(); };
+  curve(hold, ["#fff", 1.6, [6, 4]]); curve(slide, ["#9a9a9a", 1.4, [2, 3]]); curve(drive, ["#fff", 2.2]);
+  const aL = Math.PI / 2 * 0.82; lab(m2 ? "|m₂g − m₁g sin α|" : "m₁g sin α (pulls it down)", AX(aL), FY(drive(aL)) - 8, { align: "center", color: "#fff" });
+  const aH = Math.PI / 2 * 0.18; lab(g.narrow ? "μ_s m₁g cos α" : "μ_s m₁g cos α (most static friction)", AX(aH) + 4, FY(hold(aH)) - 8, { color: "#fff" }); if (!g.narrow) lab("μ_k m₁g cos α (sliding)", AX(aH) + 4, FY(slide(aH)) + 14, { color: "#9a9a9a" });
+  if (!m2) { const ac = Math.atan(state.ms); ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = "#6a6a70"; ctx.beginPath(); ctx.moveTo(AX(ac), C.y); ctx.lineTo(AX(ac), C.y + C.h); ctx.stroke(); ctx.restore();
+    lab(g.narrow ? `α_c = ${(ac * 180 / Math.PI).toFixed(1)}°` : `from ${(ac * 180 / Math.PI).toFixed(1)}° on the weight wins (tan α = μ_s)`, AX(ac) + (ac < 0.9 ? 6 : -6), C.y + 14, { align: ac < 0.9 ? "left" : "right", size: 10.5 }); }
+  const a = state.al; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(AX(a), C.y); ctx.lineTo(AX(a), C.y + C.h); ctx.stroke();
+  for (const f of [drive, hold]) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(AX(a), FY(f(a)), 4, 0, 2 * Math.PI); ctx.fill(); }
+  lab(g.narrow ? `pulls ${drive(a).toFixed(1)} N, holds ≤ ${hold(a).toFixed(1)} N` : `α = ${(a * 180 / Math.PI).toFixed(1)}°: pulls ${drive(a).toFixed(1)} N, holds up to ${hold(a).toFixed(1)} N`, AX(a) + (a < 0.8 ? 8 : -8), C.y + C.h - 12, { align: a < 0.8 ? "left" : "right", color: "#fff", size: 11 });
+  if (!g.narrow) lab("drag in this diagram to change the angle", C.x + C.w, C.y + C.h + 30, { align: "right", size: 10.5 });
+}
+function render() {
+  drawScene();
+  const al = state.al, m1 = state.m1, W = m1 * G0, N = W * Math.cos(al), first = PLAN[0], last = PLAN[PLAN.length - 1], d = x => x.toFixed(2);
+  $("alv").textContent = (al * 180 / Math.PI).toFixed(1) + "°"; $("m1v").textContent = m1.toFixed(1) + " kg"; $("m2v").textContent = state.m2.toFixed(1) + " kg";
+  $("msv").textContent = state.ms.toFixed(2); $("mkv").textContent = state.mk.toFixed(2); $("v0v").textContent = state.v0.toFixed(1) + " m/s";
+  $("al").value = (al * 180 / Math.PI).toFixed(1); $("m2Box").style.display = state.mode === "rope" ? "" : "none"; $("ftRow").style.display = state.mode === "rope" ? "" : "none";
+  const ph = PLAN.map(q => q.kind === "rest" ? "stays at rest" : q.kind === "up" ? "moves up the slope" : "slides down").filter((x, i, a) => i === 0 || x !== a[i - 1]).join(", then ");
+  $("what").textContent = "The block " + ph + ". Acceleration along the slope (up +):";
+  $("av").textContent = first.kind === "rest" ? "0 m/s²" : PLAN.filter(q => q.kind !== "rest").map(q => d(q.a)).join(" → ") + " m/s²";
+  $("fw").textContent = d(W) + " N"; $("fp").textContent = `${d(W * Math.sin(al))} N, ${d(W * Math.cos(al))} N`; $("fn").textContent = d(N) + " N";
+  $("ff").textContent = first.kind === "rest" ? `static, needs ${d(Math.abs(first.fric))} N of at most ${d(state.ms * N)} N` : `sliding, μ_k N = ${d(state.mk * N)} N` + (last.kind === "rest" ? `; at rest then ${d(Math.abs(last.fric))} N` : "");
+  const segNow = at(state.t).seg; $("ft").textContent = d(state.m2 * (G0 - (segNow.kind === "rest" ? 0 : segNow.a))) + " N" + (segNow.kind === "rest" ? " (at rest: m₂g)" : "");
+  $("te").textContent = last.T === Infinity ? (last.t > 0 ? `stops after ${d(last.t)} s, ${d(Math.abs(last.s - state.s0))} m from the start` : "does not move") : `${d(last.t + last.T)} s, ${d(Math.abs(last.v + last.a * last.T))} m/s`;
+  $("ac").textContent = (Math.atan(state.ms) * 180 / Math.PI).toFixed(1) + "° (tan α = μ_s)";
+  $("say").textContent = state.geo ? "The weight splits into a part along the slope, m₁g sin α, and a part into it, m₁g cos α; the angle between the weight and the second part is the slope angle α. Right: where the pull along the slope beats the largest static friction, the block slides."
+    : "Drag the block along the slope and the top corner to change the angle, then let go. The arrows are the forces on the block with their values; the diagram shows its velocity along the slope.";
+}
+let lastT = performance.now();
+function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!document.hidden && state.run && !state.drag) { state.t += dt * state.rate; if (state.t >= tEnd()) { state.t = tEnd(); state.run = false; } }
+  render(); requestAnimationFrame(frame); }
+function reset(go = true) { PLAN = plan(); state.t = 0; state.run = go; }
+
+// ======================================================================
+// Checks
+// ======================================================================
+function checks() {
+  const keep = Object.assign({}, state), r = [];
+  // 1) frictionless, alone, from the top: time to the bottom √(2d/(g sin α))
+  Object.assign(state, { mode: "alone", al: 25 * Math.PI / 180, m1: 2, ms: 0, mk: 0, v0: 0, s0: 2.5 }); PLAN = plan(); const [lo] = limits(), q1 = PLAN[PLAN.length - 1], t1 = q1.t + q1.T, t1a = Math.sqrt(2 * (2.5 - lo) / (G0 * Math.sin(state.al)));
+  // 2) work–energy with friction and rope: ½(m₁+m₂)v² = m₂g Δs − m₁g sinα Δs − μ_k m₁g cosα Δs (moving up from rest)
+  Object.assign(state, { mode: "rope", al: 20 * Math.PI / 180, m1: 2, m2: 2.5, ms: 0.3, mk: 0.2, v0: 0, s0: 1.0 }); PLAN = plan(); const q2 = PLAN[PLAN.length - 1], v2 = q2.v + q2.a * q2.T, ds = (q2.s + q2.v * q2.T + 0.5 * q2.a * q2.T ** 2) - 1.0;
+  const lhs = 0.5 * 4.5 * v2 * v2, rhs = (2.5 * G0 - 2 * G0 * Math.sin(state.al) - 0.2 * 2 * G0 * Math.cos(state.al)) * ds;
+  // 3) push up, stop, slide back: distance up the slope v₀²/(2g(sinα + μ_k cosα))
+  Object.assign(state, { mode: "alone", al: 35 * Math.PI / 180, m1: 1, ms: 0.5, mk: 0.4, v0: 2.5, s0: 0.5 }); PLAN = plan(); const up = PLAN[1].s - 0.5, upa = 2.5 ** 2 / (2 * G0 * (Math.sin(state.al) + 0.4 * Math.cos(state.al)));
+  // 4) the angle at which the block starts to slide, found by bisection on the simulation, vs arctan μ_s
+  let a = 0, b = 1.3; Object.assign(state, { mode: "alone", m1: 1, ms: 0.45, mk: 0.3, v0: 0, s0: 2.0 }); for (let k = 0; k < 50; k++) { state.al = (a + b) / 2; PLAN = plan(); if (PLAN[0].kind === "rest") a = state.al; else b = state.al; }
+  const acrit = (a + b) / 2;
+  Object.assign(state, keep); PLAN = plan();
+  showChecks([
+    { name: "No friction, 25°: time to slide down from 2.5 m", num: t1, ana: t1a, f: x => x.toFixed(9) + " s", ref: "√(2d/(g sin α))", tol: 1e-9 },
+    { name: "Rope, friction, 20°: kinetic energy at the end vs work of all forces", num: lhs, ana: rhs, f: x => x.toFixed(9) + " J", ref: "Σ F·Δs", tol: 1e-9 },
+    { name: "Pushed up at 2.5 m/s, 35°: distance until it stops", num: up, ana: upa, f: x => x.toFixed(9) + " m", ref: "v₀²/(2g(sin α + μ_k cos α))", tol: 1e-9 },
+    { name: "Angle at which it starts to slide (μ_s = 0.45), by bisection", num: acrit * 180 / Math.PI, ana: Math.atan(0.45) * 180 / Math.PI, f: x => x.toFixed(6) + "°", ref: "arctan μ_s", tol: 1e-9 },
+  ], "The motion is computed in phases of constant acceleration: at rest the static friction decides whether it starts, while sliding the friction points against the velocity, and a new phase starts whenever the block stops. Line 2 checks the whole run against the work–energy theorem, which the code does not use.");
+}
+
+// ======================================================================
+// Interaction
+// ======================================================================
+const scene = $("scene");
+function local(ev) { const r = scene.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+scene.addEventListener("pointerdown", ev => { const [x, y] = local(ev), ca = Math.cos(state.al), sa = Math.sin(state.al), S = G.S;
+  const tx = G.x0 + L * ca * S, ty = G.yG - L * sa * S, s = at(state.t).s, bx = G.x0 + (s * ca - BL / 2 * sa) * S, by = G.yG - (s * sa + BL / 2 * ca) * S;
+  const C = G.cx; if (state.geo && x >= C.x - 6 && x <= C.x + C.w + 6 && y >= C.y && y <= C.y + C.h) { state.drag = "chart"; }
+  else if (Math.hypot(x - tx, y - ty) < 18) state.drag = "angle"; else if (Math.hypot(x - bx, y - by) < BL * S) state.drag = "block"; else return;
+  state.run = false; state.t = 0; scene.setPointerCapture(ev.pointerId); });
+scene.addEventListener("pointermove", ev => { const [x, y] = local(ev); if (!state.drag) { scene.style.cursor = "default"; return; }
+  if (state.drag === "chart") { const C = G.cx; state.al = Math.max(0, Math.min(80, Math.round((x - C.x) / C.w * 90 * 2) / 2)) * Math.PI / 180; }
+  else if (state.drag === "angle") { const a = Math.atan2(G.yG - y, Math.max(1, x - G.x0)); state.al = Math.max(0, Math.min(80, Math.round(a * 360 / Math.PI) / 2)) * Math.PI / 180; }
+  else { const ca = Math.cos(state.al), sa = Math.sin(state.al), s = ((x - G.x0) * ca + (G.yG - y) * sa) / G.S; state.s0 = Math.max(BL / 2 + 0.02, Math.min(L - BL / 2 - 0.12, s)); }
+  PLAN = plan(); });
+const end = () => { if (state.drag) { state.drag = null; reset(true); } };
+scene.addEventListener("pointerup", end); scene.addEventListener("pointercancel", end);
+const sl = (id, f) => { $(id).addEventListener("input", e => { f(+e.target.value); reset(false); }); $(id).addEventListener("change", () => reset(true)); };
+sl("al", v => state.al = v * Math.PI / 180); sl("m1", v => state.m1 = v); sl("m2", v => state.m2 = v); sl("v0", v => state.v0 = v);
+sl("ms", v => { state.ms = v; if (state.mk > v) { state.mk = v; $("mk").value = v; } }); sl("mk", v => { state.mk = Math.min(v, state.ms); $("mk").value = state.mk; });
+pills("data-mode", m => { state.mode = m; state.s0 = m === "rope" ? 1.2 : 2.2; reset(true); });
+$("geo").addEventListener("click", () => { state.geo = !state.geo; $("geo").classList.toggle("on", state.geo); });
+pills("data-rate", r => { state.rate = +r; });
+$("go").addEventListener("click", () => reset(true)); $("back").addEventListener("click", () => reset(false));
+checks(); reset(true);
+requestAnimationFrame(frame);
+window.VIZ = { state, render, plan, at, reset };
+
+</script>
+</body>
+</html>

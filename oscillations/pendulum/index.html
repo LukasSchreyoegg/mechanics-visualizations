@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A pendulum: how much longer does a big swing take? · Pendulum</title>
+<style>
+  :root { --bg: #0E1626; --panel: #142035; --line: #26324A; --text: #d6d6d6; --dim: #9a9a9a; --track: #4F5D78; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 26px 24px 10px; }
+  h1 { font-size: 22px; font-weight: 500; color: #fff; margin: 0; }
+  .say { color: var(--dim); font-size: 14px; margin: 4px 0 14px; min-height: 42px; }
+  canvas { display: block; width: 100%; }
+  #scene { border-radius: 14px; cursor: grab; touch-action: none; background: #0E1626; }
+  #scene.drag { cursor: grabbing; }
+  .legend { font-size: 12.5px; color: var(--dim); margin-top: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1.25fr 1.1fr; gap: 28px; margin-top: 16px; align-items: start; }
+  @media (max-width: 720px) { .row { grid-template-columns: 1fr; gap: 16px; } }
+  .lab { color: var(--dim); font-size: 12.5px; }
+  .big { color: #fff; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .mid { color: #fff; font-size: 18px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; background: transparent; margin: 8px 0 10px; }
+  input[type=range]:focus { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; margin-top: -6px; box-shadow: none; }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; box-shadow: none; }
+  .pill { display: inline-block; background: transparent; color: var(--text); border: 1px solid var(--track); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; margin: 0 4px 6px 0; }
+  .pill:hover { background: #fff; color: #090E1A; }
+  .pill.on { border-color: #e6e6e6; color: #fff; }
+  .pill.on:hover { color: #090E1A; }
+  .vals { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .vals b { color: #fff; font-weight: 400; }
+  .bar { height: 8px; border-radius: 99px; background: #1A2740; overflow: hidden; margin: 4px 0 8px; }
+  .bar > div { height: 100%; border-radius: 99px; background: #e6e6e6; }
+  .more { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+  details { flex: 0 0 auto; }
+  details[open] { flex-basis: 100%; }
+  details > summary { list-style: none; display: inline-block; border: 1px solid #2E3B59; color: var(--dim); border-radius: 999px; padding: 5px 14px; font-size: 13px; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary:hover, details[open] > summary { border-color: #e6e6e6; color: #fff; }
+  .panel { background: var(--panel); border-radius: 14px; padding: 14px 18px; margin-top: 10px; }
+  .panel p { font-size: 13.5px; }
+  .eq { font-family: "Times New Roman", Times, serif; font-size: 16px; color: #fff; text-align: center; margin: 8px 0; }
+  .eq i, .panel i { font-family: "Times New Roman", Times, serif; font-size: 1.08em; }
+  .crow { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .crow:last-child { border-bottom: none; }
+  .crow .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .crow .v b { color: #fff; font-weight: 400; }
+  .hint { color: var(--dim); font-size: 12px; }
+  footer { color: #7a7a7a; font-size: 12px; max-width: 1100px; margin: 0 auto; padding: 18px 24px 30px; }
+
+  #scene { touch-action: none; }
+  @media (max-width: 600px) { .crow { flex-wrap: wrap; } .crow .v { white-space: normal; text-align: right; margin-left: auto; } .panel { overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>A pendulum: how much longer does a big swing take?</h1>
+  <div class="say" id="say"></div>
+  <canvas id="scene" height="460"></canvas>
+  <div class="legend">The real pendulum (white) and the small-angle model (dashed) start together from the same angle and drift apart; drag a bob to set the angle. Right: the period against the release angle, and both angles over time.</div>
+
+  <div class="row">
+    <div>
+      <div class="lab">Release angle θ₀ <b id="av" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="a" min="1" max="179" step="0.5" value="60" aria-label="Release angle">
+      <div class="lab" style="margin-top:6px">Length ℓ <b id="lv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="l" min="0" max="1000" step="1" value="500" aria-label="Length">
+      <div class="lab" style="margin-top:6px">Mass m (changes only the forces) <b id="mv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="m" min="0.1" max="10" step="0.1" value="1" aria-label="Mass">
+      <div class="lab" style="margin-top:8px">Presets</div>
+      <div style="margin-top:4px"><button class="pill" data-pre="clock">clock, 5°</button><button class="pill" data-pre="sec">seconds pendulum</button><button class="pill" data-pre="90">90°</button><button class="pill" data-pre="170">almost upright, 170°</button></div>
+    </div>
+    <div>
+      <div class="lab">Period T</div>
+      <div class="big" id="T"></div>
+      <div class="vals"><span>small-angle period T₀ = 2π√(ℓ/g)</span><b id="T0"></b></div>
+      <div class="vals"><span>T/T₀: longer by</span><b id="r"></b></div>
+      <div class="vals"><span>estimate T₀(1 + θ₀²/16), its error</span><b id="ap"></b></div>
+      <div class="vals"><span>half a swing out of step after</span><b id="os"></b></div>
+      <div class="vals"><span>largest speed (at the bottom)</span><b id="vm"></b></div>
+      <div class="vals"><span>rod force at the bottom, at the turning point</span><b id="fr"></b></div>
+      <div class="lab" id="slack" style="margin-top:4px;color:#fff"></div>
+    </div>
+    <div>
+      <div class="lab">Where</div>
+      <div style="margin-top:4px"><button class="pill on" data-g="9.81">Earth</button><button class="pill" data-g="1.62">Moon</button><button class="pill" data-g="3.71">Mars</button></div>
+      <div class="lab" style="margin-top:8px">View</div>
+      <div style="margin-top:4px"><button class="pill on" data-view="overlay">overlaid</button><button class="pill" data-view="side">side by side</button><button class="pill on" id="arrows">arrows</button></div>
+      <div class="lab" style="margin-top:8px">Playback</div>
+      <div style="margin-top:4px"><button class="pill" data-rate="0.25">¼×</button><button class="pill" data-rate="0.5">½×</button><button class="pill on" data-rate="1">1×</button><button class="pill" data-rate="2">2×</button><button class="pill" data-rate="4">4×</button></div>
+      <div style="margin-top:4px"><button class="pill" id="go">▶ Start again</button><button class="pill" id="pause">⏸ Pause</button></div>
+    </div>
+  </div>
+
+  <div class="more">
+    <details id="how">
+      <summary>How it works</summary>
+      <div class="panel">
+        <p><b>How to use it.</b> Drag a bob (or along the T/T₀ curve) to set the release angle; both pendulums always start together from rest. The real pendulum is white, the small-angle model dashed grey, overlaid on one pivot or side by side. "Arrows" shows the velocity, the weight and the rod force on the real bob. The playback rate stays the same for a whole run and is shown in the picture; every change starts the run again.</p>
+        <p><b>Equation of motion.</b> The torque about the pivot, with the moment of inertia <i>mℓ</i><sup>2</sup>:</p>
+        <div class="eq"><i>mℓ</i><sup>2</sup><i>θ̈</i> = −<i>mgℓ</i> sin <i>θ</i>&nbsp;&nbsp; ⇒ &nbsp;&nbsp;<i>θ̈</i> = −(<i>g</i>/<i>ℓ</i>) sin <i>θ</i></div>
+        <p>The mass cancels: it changes the forces, never the motion. With sin <i>θ</i> ≈ <i>θ</i> (less than 1 % off below 14°) the equation becomes the harmonic oscillator <i>θ</i> = <i>θ</i><sub>0</sub> cos <i>ω</i><sub>0</sub><i>t</i> with <i>T</i><sub>0</sub> = 2π√(<i>ℓ</i>/<i>g</i>), the same for every amplitude. The real pendulum is slower: sin <i>θ</i> &lt; <i>θ</i>, so at large angles the pull back is weaker than the model assumes.</p>
+        <p><b>The exact period.</b> Energy conservation from rest gives <i>θ̇</i> = √(2<i>g</i>/<i>ℓ</i>) √(cos <i>θ</i> − cos <i>θ</i><sub>0</sub>), and a quarter period is ∫ d<i>θ</i>/<i>θ̇</i> from 0 to <i>θ</i><sub>0</sub>. The substitution sin(<i>θ</i>/2) = <i>k</i> sin <i>φ</i> with <i>k</i> = sin(<i>θ</i><sub>0</sub>/2) turns cos <i>θ</i> − cos <i>θ</i><sub>0</sub> into 2<i>k</i><sup>2</sup>cos<sup>2</sup><i>φ</i> and removes the square-root singularity at the turning point:</p>
+        <div class="eq"><i>T</i> = 4√(<i>ℓ</i>/<i>g</i>) <i>K</i>(<i>k</i>),&nbsp;&nbsp; <i>K</i>(<i>k</i>) = ∫<sub>0</sub><sup>π/2</sup> d<i>φ</i>/√(1 − <i>k</i><sup>2</sup> sin<sup>2</sup><i>φ</i>) = π/(2 AGM(1, cos(<i>θ</i><sub>0</sub>/2)))</div>
+        <p>The series gives <i>T</i> ≈ <i>T</i><sub>0</sub>(1 + <i>θ</i><sub>0</sub><sup>2</sup>/16 + 11<i>θ</i><sub>0</sub><sup>4</sup>/3072 + …) (dashed curve: the first correction). Close to 180° the period grows without limit, <i>T</i> ≈ <i>T</i><sub>0</sub>(2/π) ln(8/(π − <i>θ</i><sub>0</sub>)), because the bob lingers near the unstable top.</p>
+        <p><b>Out of step.</b> After the time <i>t</i> the two pendulums have done <i>t</i>/<i>T</i> and <i>t</i>/<i>T</i><sub>0</sub> swings; they are half a swing apart after <i>N</i> = <i>T</i><sub>0</sub>/(2(<i>T</i> − <i>T</i><sub>0</sub>)) ≈ 8/<i>θ</i><sub>0</sub><sup>2</sup> swings.</p>
+        <p><b>Speed and rod force.</b> At the bottom <i>v</i> = 2√(<i>gℓ</i>) sin(<i>θ</i><sub>0</sub>/2). Along the rod <i>F</i> − <i>mg</i> cos <i>θ</i> = <i>mv</i><sup>2</sup>/<i>ℓ</i>, so <i>F</i>(<i>θ</i>) = <i>mg</i>(3 cos <i>θ</i> − 2 cos <i>θ</i><sub>0</sub>): 3<i>mg</i> at the bottom when released from the horizontal, almost 5<i>mg</i> from the top. At the turning point the rod pulls only <i>mg</i> cos <i>θ</i><sub>0</sub>, which is negative above 90°: a string would go slack there and the bob would leave the circle, only a rod can do this.</p>
+        <p><b>Real values.</b> A pendulum clock that swings 5° instead of a tiny amplitude runs slow by <i>θ</i><sub>0</sub><sup>2</sup>/16 ≈ 0.048 %, about 41 s per day; that is why clock pendulums swing only a few degrees and keep their amplitude constant. The seconds pendulum (each swing one second, <i>T</i><sub>0</sub> = 2 s) is <i>ℓ</i> = <i>g</i>/π<sup>2</sup> = 0.994 m long.</p>
+        <p><b>Where it comes back.</b> The Foucault pendulum, coupled pendulums, the double pendulum, parametric resonance (pumping at twice the frequency), the energy landscape (a ball in the valley −cos <i>θ</i>) and, in solid-state physics, the Josephson junction obey the same equation. A real body is a physical pendulum with <i>T</i><sub>0</sub> = 2π√(<i>I</i>/(<i>mgd</i>)).</p>
+        <p><b>The model.</b> A point mass on a massless rigid rod, no friction, no air, uniform <i>g</i>. The real pendulum is integrated with Runge–Kutta at a fixed step <i>T</i><sub>0</sub>/2000 (the playback rate only changes how many steps run per frame), the model is drawn from its exact solution.</p>
+      </div>
+    </details>
+    <details id="chkBox">
+      <summary id="chkSum">Check: numerical vs. analytical</summary>
+      <div class="panel" id="chk"></div>
+    </details>
+  </div>
+</div>
+<footer>Built with Claude (Anthropic) as coding assistant. Idea and physics checks: Lukas Schreyögg.</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const deg = x => x * 180 / Math.PI, rad = x => x * Math.PI / 180;
+const K = 8.9875517923e9, EPS0 = 8.8541878128e-12, MU0 = 1.25663706212e-6;
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+
+// canvas in CSS pixels; the CSS height is remembered once (cv.dataset.h), otherwise it grows on Retina
+function setupCanvas(cv, hCss) {
+  const dpr = window.devicePixelRatio || 1;
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute("height");
+  const w = cv.clientWidth, h = hCss || +cv.dataset.h;
+  cv.style.height = h + "px";
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+let pending = false;
+function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
+window.addEventListener("resize", () => schedule());
+
+// group of pills: one is "on"
+function pills(attr, onPick) {
+  const all = document.querySelectorAll(`[${attr}]`);
+  all.forEach(b => b.addEventListener("click", () => { all.forEach(x => x.classList.toggle("on", x === b)); onPick(b.getAttribute(attr)); schedule(); }));
+}
+function setPill(attr, val) { document.querySelectorAll(`[${attr}]`).forEach(x => x.classList.toggle("on", x.getAttribute(attr) === String(val))); }
+
+// numbers with SI prefixes
+function eng(v, unit, digits = 3) {
+  if (!isFinite(v)) return "–";
+  if (v === 0) return "0 " + unit;
+  const p = [[1e9, "G"], [1e6, "M"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "μ"], [1e-9, "n"], [1e-12, "p"], [1e-15, "f"]];
+  const a = Math.abs(v);
+  for (const [f, s] of p) if (a >= f * 0.9995) return String(parseFloat((v / f).toPrecision(digits))) + " " + s + unit;
+  return v.toExponential(2) + " " + unit;
+}
+const pct = v => (100 * v).toFixed(Math.abs(v) >= 0.0995 || v === 0 ? 1 : 2) + " %";
+
+// check tile: rows {name, num, ana, f (formatter), ref, tol (relative), abs (absolute tolerance)}
+function showChecks(rows, note) {
+  rows.forEach(r => { if (r.pass === undefined) r.pass = Math.abs(r.num - r.ana) <= Math.max(r.abs || 0, (r.tol ?? 1e-6) * Math.abs(r.ana)); });
+  $("chkSum").textContent = "Check: numerical vs. analytical " + (rows.every(r => r.pass) ? "✓" : "✗");
+  $("chk").innerHTML = rows.map(r => `<div class="crow"><span>${r.name}</span><span class="v"><b>${r.f(r.num)}</b> <span class="hint">vs ${r.f(r.ana)} (${r.ref})</span> ${r.pass ? "✓" : "✗"}</span></div>`).join("") +
+    (note ? `<div class="hint" style="margin-top:8px">${note}</div>` : "");
+  return rows;
+}
+
+// text with a halo in the background colour, so it stays readable on top of lines
+function label(ctx, text, x, y, opt = {}) {
+  ctx.font = `${opt.size || 12.5}px ${FONT}`; ctx.textAlign = opt.align || "left";
+  const cw = ctx.canvas.clientWidth, tw = ctx.measureText(text).width, al = opt.align || "left";   // keep the text inside the canvas
+  if (cw) { const x0 = al === "right" ? x - tw : al === "center" ? x - tw / 2 : x; if (x0 < 4) x += 4 - x0; else if (x0 + tw > cw - 4) x -= x0 + tw - (cw - 4); }
+  ctx.save(); ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = opt.bg || "#0E1626"; ctx.strokeText(text, x, y); ctx.restore();
+  ctx.fillStyle = opt.color || "#9a9a9a"; ctx.fillText(text, x, y); ctx.textAlign = "left";
+}
+// small open arrow head at (x, y) pointing along (ux, uy)
+function head(ctx, x, y, ux, uy, s = 5) {
+  const nx = -uy, ny = ux;
+  ctx.beginPath(); ctx.moveTo(x - ux * s + nx * s * 0.75, y - uy * s + ny * s * 0.75); ctx.lineTo(x, y); ctx.lineTo(x - ux * s - nx * s * 0.75, y - uy * s - ny * s * 0.75); ctx.stroke();
+}
+function arrow(ctx, x0, y0, x1, y1, s = 5) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  head(ctx, x1, y1, (x1 - x0) / L, (y1 - y0) / L, Math.min(s, L * 0.5));
+}
+// point charge: positive = white disc with a dark "+", negative = dark disc with a white ring and "−"
+function chargeDisc(ctx, x, y, q, r = 9, ghost = false) {
+  ctx.save();
+  if (ghost) { ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+  else if (q > 0) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); }
+  else { ctx.fillStyle = "#0E1626"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r - 0.8, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = ghost ? "rgba(255,255,255,0.6)" : q > 0 ? "#0E1626" : "#fff"; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+  const a = r * 0.45; ctx.beginPath(); ctx.moveTo(x - a, y); ctx.lineTo(x + a, y); if (q > 0) { ctx.moveTo(x, y - a); ctx.lineTo(x, y + a); } ctx.stroke();
+  ctx.restore();
+}
+// Gauss–Legendre nodes and weights on [-1, 1]
+function gaussLegendre(n) {
+  const x = new Float64Array(n), w = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 0;
+    for (let it = 0; it < 100; it++) {
+      let p1 = 1, p2 = 0;
+      for (let j = 1; j <= n; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; }
+      pp = n * (z * p1 - p2) / (z * z - 1);
+      const z1 = z; z = z1 - p1 / pp; if (Math.abs(z - z1) < 1e-15) break;
+    }
+    x[i] = z; w[i] = 2 / ((1 - z * z) * pp * pp);
+  }
+  return { x, w };
+}
+// integral of f over [a, b] with n Gauss–Legendre points
+const GL = {};
+function integrate(f, a, b, n = 64) {
+  const g = GL[n] || (GL[n] = gaussLegendre(n)); let s = 0;
+  for (let i = 0; i < n; i++) s += g.w[i] * f(0.5 * (b - a) * g.x[i] + 0.5 * (b + a));
+  return 0.5 * (b - a) * s;
+}
+
+
+// ======================================================================
+// Physics: θ̈ = −(g/ℓ) sin θ, exact period from the elliptic integral K(k)
+// ======================================================================
+const state = { th0: Math.PI / 3, l: 1, m: 1, g: 9.81, view: "overlay", arrows: true, rate: 1, t: 0, y: [Math.PI / 3, 0], hist: [], ups: 0, play: true, drag: false, E0: 0, dE: 0 };
+function agm(a, b) { for (let i = 0; i < 40; i++) { const a1 = (a + b) / 2, b1 = Math.sqrt(a * b); a = a1; b = b1; if (Math.abs(a - b) < 1e-16 * a) break; } return a; }
+const Kof = k => Math.PI / (2 * agm(1, Math.sqrt(1 - k * k)));
+const T0 = () => 2 * Math.PI * Math.sqrt(state.l / state.g), Tex = th => 4 * Math.sqrt(state.l / state.g) * Kof(Math.sin(th / 2));
+function rk(y, h, w2) { const f = z => [z[1], -w2 * Math.sin(z[0])]; const k1 = f(y), k2 = f([y[0] + h / 2 * k1[0], y[1] + h / 2 * k1[1]]), k3 = f([y[0] + h / 2 * k2[0], y[1] + h / 2 * k2[1]]), k4 = f([y[0] + h * k3[0], y[1] + h * k3[1]]);
+  return [y[0] + h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]), y[1] + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])]; }
+const energy = y => 0.5 * y[1] * y[1] - (state.g / state.l) * Math.cos(y[0]);
+function advance(dt) { const w2 = state.g / state.l, h0 = T0() / 2000, sim = dt * state.rate, n = Math.max(1, Math.ceil(sim / h0)), h = sim / n;
+  for (let i = 0; i < n; i++) { const y0 = state.y; state.y = rk(state.y, h, w2); if (y0[0] < 0 && state.y[0] >= 0) state.ups++; state.t += h; }
+  state.dE = Math.max(state.dE, Math.abs(energy(state.y) - state.E0) / (state.g / state.l));
+  state.hist.push([state.t, state.y[0]]); const keep = 3.2 * Tex(state.th0); while (state.hist.length && state.hist[0][0] < state.t - keep) state.hist.shift(); }
+const small = t => state.th0 * Math.cos(Math.sqrt(state.g / state.l) * t), smallW = t => -state.th0 * Math.sqrt(state.g / state.l) * Math.sin(Math.sqrt(state.g / state.l) * t);
+function restart() { state.t = 0; state.y = [state.th0, 0]; state.hist = [[0, state.th0]]; state.ups = 0; state.E0 = energy(state.y); state.dE = 0; }
+
+// ======================================================================
+// Drawing
+// ======================================================================
+let G = null;
+function layout(w) { const narrow = w < 640, H = narrow ? 680 : 460, sw = narrow ? w : Math.round(w * 0.5);
+  if (narrow) return { w, H, narrow, sc: { x: 0, y: 0, w, h: 360 }, ct: { x: 46, y: 402, w: w - 62, h: 110 }, cs: { x: 46, y: 556, w: w - 62, h: 90 } };
+  return { w, H, narrow, sc: { x: 0, y: 0, w: sw, h: H }, ct: { x: sw + 64, y: 34, w: w - sw - 84, h: 200 }, cs: { x: sw + 64, y: 290, w: w - sw - 84, h: 128 } }; }
+function geom() { const S = G.sc, side = state.view === "side", L = side ? Math.min(0.22 * S.w, 0.36 * S.h) : Math.min(0.4 * S.w, 0.4 * S.h), py = S.y + (G.narrow ? 0.46 : 0.44) * S.h;
+  return side ? { L, real: [S.x + 0.27 * S.w, py], model: [S.x + 0.73 * S.w, py] } : { L, real: [S.x + S.w / 2, py], model: [S.x + S.w / 2, py] }; }
+function drawScene() {
+  const cv = $("scene"); G = layout(cv.clientWidth); const { ctx } = setupCanvas(cv, G.H), g = G, S = g.sc, gm = geom(), L = gm.L;
+  const lab = (s, x, y, o = {}) => label(ctx, s, x, y, Object.assign({ size: 11, bg: "rgba(14,22,38,0.85)" }, o));
+  const th = state.drag ? state.th0 : state.y[0], ths = state.drag ? state.th0 : small(state.t), side = state.view === "side";
+  for (const p of side ? [gm.real, gm.model] : [gm.real]) { ctx.fillStyle = "#3A4A66"; ctx.fillRect(p[0] - 24, p[1] - 6, 48, 4);
+    ctx.save(); ctx.setLineDash([0, 8]); ctx.lineCap = "round"; ctx.lineWidth = 2.2; ctx.strokeStyle = "rgba(255,255,255,0.2)"; ctx.beginPath(); ctx.arc(p[0], p[1], L, Math.PI / 2 - state.th0, Math.PI / 2 + state.th0); ctx.stroke(); ctx.restore();
+    ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = "#3A4A66"; ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(p[0], p[1] + L + 16); ctx.stroke(); ctx.restore(); }
+  if (side) { ctx.strokeStyle = "#26324A"; ctx.beginPath(); ctx.moveTo(S.x + S.w / 2, S.y + 50); ctx.lineTo(S.x + S.w / 2, S.y + S.h - 30); ctx.stroke(); }
+  // the small-angle model (dashed)
+  const pm = gm.model, gx = pm[0] + L * Math.sin(ths), gy = pm[1] + L * Math.cos(ths); ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = "#6a6a70"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(pm[0], pm[1]); ctx.lineTo(gx, gy); ctx.stroke(); ctx.restore();
+  ctx.strokeStyle = "#9a9a9a"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(gx, gy, 11, 0, 2 * Math.PI); ctx.stroke();
+  // the real pendulum
+  const pr = gm.real, bx = pr[0] + L * Math.sin(th), by = pr[1] + L * Math.cos(th); ctx.strokeStyle = "#d6d6d6"; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(pr[0], pr[1]); ctx.lineTo(bx, by); ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(bx, by, 12, 0, 2 * Math.PI); ctx.fill();
+  if (state.arrows && !state.drag) { // velocity, weight and rod force on the real bob; forces to one scale (the largest rod force → 80 px)
+    const w = state.y[1], v = state.l * w, vmax = 2 * Math.sqrt(state.g * state.l) * Math.sin(state.th0 / 2) || 1, mg = state.m * state.g, F = mg * (3 * Math.cos(th) - 2 * Math.cos(state.th0)), fs = 80 / (mg * (3 - 2 * Math.cos(state.th0)));
+    const tx = Math.cos(th), ty = -Math.sin(th), lv = 55 * v / vmax; if (Math.abs(lv) > 4) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.8; arrow(ctx, bx, by, bx + lv * tx, by + lv * ty, 6); lab(`v = ${Math.abs(v).toFixed(2)} m/s`, bx + lv * tx + (tx * lv >= 0 ? 8 : -8), by + lv * ty - 6, { size: 10.5, align: tx * lv >= 0 ? "left" : "right" }); }
+    ctx.strokeStyle = "#9a9a9a"; ctx.lineWidth = 1.8; arrow(ctx, bx, by, bx, by + mg * fs, 6); lab(`mg = ${mg.toFixed(1)} N`, bx + 8, by + mg * fs + 4, { size: 10.5, color: "#9a9a9a" });
+    const ux = (pr[0] - bx) / L, uy = (pr[1] - by) / L, lf = F * fs; if (Math.abs(lf) > 4) { ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "#d6d6d6"; ctx.lineWidth = 1.8; arrow(ctx, bx, by, bx + lf * ux, by + lf * uy, 6); ctx.restore();
+      lab(`rod ${F.toFixed(1)} N${F < 0 ? " (pushes)" : ""}`, bx + lf * ux * 0.6 + 10, by + lf * uy * 0.6, { size: 10.5, color: "#d6d6d6" }); } }
+  const per = Math.floor(state.ups), perM = Math.floor(state.t / T0() + 1e-9);
+  if (side) { lab("real pendulum", pr[0], S.y + 22, { align: "center", color: "#fff" }); lab(`θ = ${(th * 180 / Math.PI).toFixed(1)}° · swings ${per}`, pr[0], S.y + 38, { align: "center", size: 10.5, color: "#9a9a9a" });
+    lab("small-angle model (sin θ ≈ θ)", pm[0], S.y + 22, { align: "center", color: "#9a9a9a" }); lab(`θ = ${(ths * 180 / Math.PI).toFixed(1)}° · swings ${perM}`, pm[0], S.y + 38, { align: "center", size: 10.5, color: "#9a9a9a" }); }
+  else { lab(`● real pendulum   θ = ${(th * 180 / Math.PI).toFixed(1)}°   swings ${per}`, S.x + 12, S.y + 20, { color: "#fff" }); lab(`○ dashed: small-angle model (sin θ ≈ θ)   swings ${perM}`, S.x + 12, S.y + 36, { color: "#9a9a9a", size: 10.5 }); }
+  lab(`t = ${state.t.toFixed(1)} s · ${state.rate === 1 ? "real time" : state.rate > 1 ? "played " + state.rate + "× faster" : (state.rate === 0.25 ? "¼" : "½") + " speed"}`, S.x + 12, S.y + S.h - 12, { color: "#6a6a70", size: 10.5 });
+  lab(`ℓ = ${state.l < 1 ? (state.l * 100).toFixed(0) + " cm" : state.l.toFixed(2) + " m"}`, S.x + S.w - 12, S.y + S.h - 12, { align: "right", color: "#6a6a70", size: 10.5 });
+  if (!g.narrow) { ctx.strokeStyle = "#26324A"; ctx.beginPath(); ctx.moveTo(S.x + S.w + 0.5, 0); ctx.lineTo(S.x + S.w + 0.5, g.H); ctx.stroke(); }
+  // period against amplitude (drag here to choose θ₀)
+  const C = g.ct, rmax = Math.max(2.2, Tex(state.th0) / T0() * 1.1), XA = d => C.x + d / 180 * C.w, YR = r => C.y + C.h - (r - 1) / (rmax - 1) * C.h;
+  ctx.strokeStyle = "#26324A"; ctx.lineWidth = 1; ctx.strokeRect(C.x, C.y, C.w, C.h); lab(g.narrow ? "T/T₀ against the release angle" : "period T/T₀ against the release angle: drag here to choose θ₀", C.x, C.y - 9, { color: "#d6d6d6", size: 11.5 });
+  for (let d = 0; d <= 180; d += 30) lab(d + "°", XA(d), C.y + C.h + 14, { align: "center", size: 10 }); lab("1", C.x - 5, C.y + C.h, { align: "right", size: 10 }); lab(rmax.toFixed(1), C.x - 5, C.y + 10, { align: "right", size: 10 });
+  ctx.save(); ctx.beginPath(); ctx.rect(C.x, C.y, C.w, C.h); ctx.clip();
+  ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = "#6a6a70"; ctx.lineWidth = 1.4; ctx.beginPath(); for (let i = 0; i <= 180; i++) { const a = i * Math.PI / 180, r = 1 + a * a / 16; i ? ctx.lineTo(XA(i), YR(r)) : ctx.moveTo(XA(i), YR(r)); } ctx.stroke(); ctx.restore();
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.8; ctx.beginPath(); for (let i = 0; i <= 359; i++) { const d = i / 2, r = Kof(Math.sin(d * Math.PI / 360)) * 2 / Math.PI; i ? ctx.lineTo(XA(d), YR(r)) : ctx.moveTo(XA(d), YR(r)); } ctx.stroke(); ctx.restore();
+  const d0 = state.th0 * 180 / Math.PI; ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(XA(d0), YR(Tex(state.th0) / T0()), 4.5, 0, 2 * Math.PI); ctx.fill();
+  lab("exact: (2/π) K(sin θ₀/2)", XA(g.narrow ? 70 : 118), YR(Kof(Math.sin((g.narrow ? 70 : 118) * Math.PI / 360)) * 2 / Math.PI) - 10, { align: "right", size: 10.5, color: "#fff" });
+  lab("1 + θ₀²/16", XA(150), YR(1 + (150 * Math.PI / 180) ** 2 / 16) + 16, { size: 10.5, color: "#6a6a70", align: "center" });
+  // θ(t) of both
+  const Cs = g.cs, TWn = 3.2 * Tex(state.th0), t0 = Math.max(0, state.t - TWn), XT = q => Cs.x + (q - t0) / TWn * Cs.w, YT = a => Cs.y + Cs.h / 2 - a / Math.PI * Cs.h / 2 / Math.max(0.35, state.th0 / Math.PI) * 0.95;
+  ctx.strokeStyle = "#26324A"; ctx.strokeRect(Cs.x, Cs.y, Cs.w, Cs.h); ctx.beginPath(); ctx.moveTo(Cs.x, Cs.y + Cs.h / 2); ctx.lineTo(Cs.x + Cs.w, Cs.y + Cs.h / 2); ctx.stroke();
+  lab("angle θ(t); dashed: small-angle model", Cs.x, Cs.y - 9, { color: "#d6d6d6", size: 11.5 }); lab(`${d0.toFixed(0)}°`, Cs.x - 5, YT(state.th0) + 4, { align: "right", size: 10 });
+  ctx.save(); ctx.beginPath(); ctx.rect(Cs.x, Cs.y, Cs.w, Cs.h); ctx.clip();
+  ctx.save(); ctx.setLineDash([5, 4]); ctx.strokeStyle = "#6a6a70"; ctx.lineWidth = 1.4; ctx.beginPath(); for (let i = 0; i <= 300; i++) { const q = t0 + (state.t - t0) * i / 300; i ? ctx.lineTo(XT(q), YT(small(q))) : ctx.moveTo(XT(q), YT(small(q))); } ctx.stroke(); ctx.restore();
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.8; ctx.beginPath(); state.hist.forEach(([q, a], i) => i ? ctx.lineTo(XT(q), YT(a)) : ctx.moveTo(XT(q), YT(a))); ctx.stroke(); ctx.restore();
+}
+function render() {
+  drawScene(); const T = Tex(state.th0), t0 = T0(), a = state.th0, d = (x, n = 3) => x.toFixed(n), ap = t0 * (1 + a * a / 16), mg = state.m * state.g, N = t0 / (2 * (T - t0));
+  $("av").textContent = (a * 180 / Math.PI).toFixed(1) + "°"; $("lv").textContent = state.l < 1 ? (state.l * 100).toFixed(1) + " cm" : d(state.l, 3) + " m"; $("mv").textContent = d(state.m, 1) + " kg";
+  $("T").textContent = d(T) + " s"; $("T0").textContent = d(t0) + " s"; $("r").textContent = `${d(T / t0, 4)}, ${((T / t0 - 1) * 100).toFixed(T / t0 - 1 < 0.01 ? 3 : 2)} %`;
+  $("ap").textContent = `${d(ap)} s, ${((ap / T - 1) * 100).toFixed(3)} %`; $("os").textContent = N < 1e5 ? `${N.toFixed(N < 10 ? 1 : 0)} swings, ${(N * T < 120 ? (N * T).toFixed(1) + " s" : (N * T / 60).toFixed(1) + " min")}` : "practically never";
+  $("vm").textContent = d(2 * Math.sqrt(state.g * state.l) * Math.sin(a / 2), 2) + " m/s"; $("fr").textContent = `${(mg * (3 - 2 * Math.cos(a))).toFixed(1)} N, ${(mg * Math.cos(a)).toFixed(1)} N`;
+  $("slack").textContent = Math.cos(a) < 0 ? "Above 90° a string would go slack at the turning points; only a rod holds the bob on the circle." : "";
+  $("say").textContent = `Released from ${(a * 180 / Math.PI).toFixed(0)}°, the pendulum needs ${d(T, 2)} s per swing, ${((T / t0 - 1) * 100).toFixed(1)} % longer than the small-angle formula 2π√(ℓ/g) says; ${N < 1 ? "the two are half a swing apart within the first swing." : `the two are half a swing apart after about ${N < 1e4 ? N.toFixed(0) : "many thousand"} swings.`}`;
+}
+let lastT = performance.now();
+function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; if (!document.hidden && state.play && !state.drag) advance(dt); render(); requestAnimationFrame(frame); }
+
+// ======================================================================
+// Checks
+// ======================================================================
+function checks() {
+  const g0 = 9.81, l0 = 1, w2 = g0 / l0, a = 120 * Math.PI / 180, h = 2 * Math.PI / Math.sqrt(w2) / 20000; let y = [a, 0], t = 0; const cr = [];
+  for (let i = 0; i < 200000 && cr.length < 3; i++) { const yn = rk(y, h, w2); if (y[0] < 0 && yn[0] >= 0) cr.push(t + h * (-y[0]) / (yn[0] - y[0])); y = yn; t += h; }
+  const Tn = cr[2] - cr[1], Ta = 4 * Math.sqrt(l0 / g0) * Kof(Math.sin(a / 2));
+  let z = [a, 0]; const E = q => 0.5 * q[1] * q[1] - w2 * Math.cos(q[0]), E0 = E(z); for (let i = 0; i < 10 * 20000 * Ta / (2 * Math.PI / Math.sqrt(w2)); i++) z = rk(z, h, w2);
+  const s = 10 * Math.PI / 180, ser = 1 + s * s / 16 + 11 * s ** 4 / 3072, b = 179.5 * Math.PI / 180;
+  showChecks([
+    { name: "Period, released from 120° (ℓ = 1 m): Runge–Kutta, time between two upward zero crossings", num: Tn, ana: Ta, f: x => x.toFixed(9) + " s", ref: "4√(ℓ/g) K(sin 60°)", tol: 1e-8 },
+    { name: "Energy E/(mℓ²) = ½θ̇² − (g/ℓ) cos θ after 10 swings, same pendulum", num: E(z), ana: E0, f: x => x.toFixed(10) + " 1/s²", ref: "start value", tol: 1e-10 },
+    { name: "T/T₀ at 10° from K(k)", num: Kof(Math.sin(s / 2)) * 2 / Math.PI, ana: ser, f: x => x.toFixed(10), ref: "1 + θ₀²/16 + 11θ₀⁴/3072", tol: 1e-8 },
+    { name: "T/T₀ at 179.5° from K(k)", num: Kof(Math.sin(b / 2)) * 2 / Math.PI, ana: (2 / Math.PI) * Math.log(8 / (Math.PI - b)), f: x => x.toFixed(6), ref: "(2/π) ln(8/(π − θ₀)) near the top", tol: 1e-5 },
+  ], "Line 1 measures the period of the simulated pendulum and compares with the elliptic integral computed by the arithmetic-geometric mean. Line 2 checks that the integration keeps the energy. Lines 3 and 4 compare K with its series for a small amplitude and with its logarithmic growth near the top.");
+}
+
+// ======================================================================
+// Interaction
+// ======================================================================
+const scene = $("scene");
+function local(ev) { const r = scene.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+const LOF = v => 0.1 * Math.pow(100, v / 1000), VOFL = l => Math.round(1000 * Math.log(l / 0.1) / Math.log(100));    // 10 cm … 10 m
+function setAngle(a) { a = Math.max(1, Math.min(179, Math.round(a * 2) / 2)); state.th0 = a * Math.PI / 180; $("a").value = a; setPill("data-pre", ""); restart(); }
+function aimAt(x, y) { const gm = geom(), p = Math.abs(x - gm.real[0]) < Math.abs(x - gm.model[0]) ? gm.real : gm.model; setAngle(Math.abs(Math.atan2(x - p[0], y - p[1]) * 180 / Math.PI)); }
+const inC = (x, y) => { const C = G.ct; return x >= C.x - 6 && x <= C.x + C.w + 6 && y >= C.y - 6 && y <= C.y + C.h + 6; };
+scene.addEventListener("pointerdown", ev => { const [x, y] = local(ev); if (inC(x, y)) { state.drag = "c"; setAngle((x - G.ct.x) / G.ct.w * 180); }
+  else if (x <= G.sc.x + G.sc.w && y <= G.sc.y + G.sc.h) { state.drag = "p"; aimAt(x, y); } else return; scene.setPointerCapture(ev.pointerId); });
+scene.addEventListener("pointermove", ev => { const [x, y] = local(ev); if (state.drag === "c") setAngle((x - G.ct.x) / G.ct.w * 180); else if (state.drag === "p") aimAt(x, y);
+  else scene.style.cursor = inC(x, y) ? "ew-resize" : x < G.sc.x + G.sc.w && y < G.sc.y + G.sc.h ? "grab" : "default"; });
+const end = () => { if (state.drag) { state.drag = false; restart(); } };
+scene.addEventListener("pointerup", end); scene.addEventListener("pointercancel", end);
+$("a").addEventListener("input", e => { state.th0 = +e.target.value * Math.PI / 180; setPill("data-pre", ""); restart(); });
+$("l").addEventListener("input", e => { state.l = LOF(+e.target.value); setPill("data-pre", ""); restart(); });
+$("m").addEventListener("input", e => { state.m = +e.target.value; });
+pills("data-g", v => { state.g = +v; restart(); });
+pills("data-view", v => { state.view = v; });
+pills("data-rate", v => { state.rate = +v; });
+pills("data-pre", k => { if (k === "clock") { state.th0 = 5 * Math.PI / 180; state.l = 0.994; } else if (k === "sec") { state.th0 = 2 * Math.PI / 180; state.l = state.g / Math.PI ** 2; } else state.th0 = +k * Math.PI / 180;
+  $("a").value = state.th0 * 180 / Math.PI; $("l").value = VOFL(state.l); restart(); });
+$("arrows").addEventListener("click", () => { state.arrows = !state.arrows; $("arrows").classList.toggle("on", state.arrows); });
+$("go").addEventListener("click", restart);
+$("pause").addEventListener("click", () => { state.play = !state.play; $("pause").textContent = state.play ? "⏸ Pause" : "▶ Play"; $("pause").classList.toggle("on", !state.play); });
+$("l").value = VOFL(state.l);
+checks(); restart(); G = layout(scene.clientWidth);
+requestAnimationFrame(frame);
+window.VIZ = { state, render, restart };
+
+</script>
+</body>
+</html>

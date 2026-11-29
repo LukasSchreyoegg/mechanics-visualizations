@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mechanics visualizations · Lukas Schreyögg</title>
+<style>
+  :root { --bg: #0E1626; --panel: #142035; --line: #26324A; --text: #d6d6d6; --dim: #9a9a9a; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 34px 24px 10px; }
+  h1 { font-size: 26px; font-weight: 500; color: #fff; margin: 0; }
+  .by { color: var(--dim); margin: 4px 0 14px; }
+  .intro { max-width: 720px; font-size: 15px; margin-bottom: 28px; }
+  h2 { font-size: 15px; font-weight: 500; color: #fff; margin: 34px 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { display: block; background: var(--panel); border-radius: 16px; padding: 10px 10px 14px; color: inherit; text-decoration: none; border: 1px solid transparent; }
+  a.card:hover { border-color: #e6e6e6; }
+  .thumb { width: 100%; aspect-ratio: 3 / 1; border-radius: 12px; background: #0E1626; object-fit: cover; display: block; }
+  .card .t { color: var(--dim); font-size: 12px; margin: 12px 4px 0; }
+  .card .q { color: #fff; font-size: 15px; margin: 2px 4px 2px; }
+  .card .d { color: var(--dim); font-size: 13px; margin: 0 4px; }
+  .tag { display: inline-block; border: 1px solid #e6e6e6; color: #fff; border-radius: 999px; padding: 2px 10px; font-size: 12px; margin: 10px 4px 0; }
+  footer { color: #7a7a7a; font-size: 12px; max-width: 1100px; margin: 0 auto; padding: 30px 24px 34px; }
+  footer a { color: #9a9a9a; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Mechanics visualizations</h1>
+  <div class="by">Lukas Schreyögg · Physics B.Sc., TU Munich</div>
+  <p class="intro">Interactive pages for classical mechanics, from Experimental Physics 1 and Theoretical Physics 1 at TU Munich. Each page is a scene to play with: set the parameters, read off the numbers, compare. The model and a check of the numerics against an exact result are on every page.</p>
+  <div class="grid">
+    <a class="card" href="motion/index.html">
+      <img class="thumb" src="motion/projectile/preview.png" alt="A ball thrown from a platform">
+      <div class="t">Group · 2 pages</div>
+      <div class="q">Motion</div>
+      <div class="d">Projectile motion with height, angle and speed; a block on a slope with friction and a pulley.</div>
+      <span class="tag">Open</span>
+    </a>
+    <a class="card" href="energy-momentum/index.html">
+      <img class="thumb" src="energy-momentum/energy-landscape/preview.png" alt="A ball on a track with its energies">
+      <div class="t">Group · 3 pages</div>
+      <div class="q">Energy and momentum</div>
+      <div class="d">A ball on a track with turning points and period; collisions on a track or a table; the rocket equation.</div>
+      <span class="tag">Open</span>
+    </a>
+    <a class="card" href="rotating-frames/index.html">
+      <img class="thumb" src="rotating-frames/circular-motion/preview.png" alt="A ball on a string seen from outside and from the turning hand">
+      <div class="t">Group · 2 pages</div>
+      <div class="q">Rotating frames</div>
+      <div class="d">A ball on a string and across a turntable seen from outside and turning along; the Foucault pendulum.</div>
+      <span class="tag">Open</span>
+    </a>
+    <a class="card" href="orbits/index.html">
+      <img class="thumb" src="orbits/kepler/preview.png" alt="An elliptic orbit around the Sun">
+      <div class="t">Group · 2 pages</div>
+      <div class="q">Orbits</div>
+      <div class="d">Kepler orbits from any start around the Sun or the Earth; scattering on a nucleus, the Sun and a billiard ball.</div>
+      <span class="tag">Open</span>
+    </a>
+    <a class="card" href="oscillations/index.html">
+      <img class="thumb" src="oscillations/oscillator/preview.png" alt="A driven oscillator with its resonance curve">
+      <div class="t">Group · 5 pages</div>
+      <div class="q">Oscillations</div>
+      <div class="d">Resonance and damping, the wide pendulum, coupled pendulums, the chaotic double pendulum, parametric resonance.</div>
+      <span class="tag">Open</span>
+    </a>
+    <a class="card" href="rigid-body/index.html">
+      <img class="thumb" src="rigid-body/rolling/preview.png" alt="Five bodies racing down a ramp">
+      <div class="t">Group · 1 page</div>
+      <div class="q">Rigid bodies</div>
+      <div class="d">A rolling race: sphere, cylinder, tube, ring and a sliding block; rolling or slipping, energy split.</div>
+      <span class="tag">Open</span>
+    </a>
+  </div>
+</div>
+<footer>Built with Claude (Anthropic) as coding assistant. Idea and physics checks: Lukas Schreyögg. · <a href="https://github.com/LukasSchreyoegg/mechanics-visualizations">Source on GitHub</a></footer>
+</body>
+</html>

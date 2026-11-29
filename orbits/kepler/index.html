@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Orbits: which path does a body take around the Sun or the Earth? · Kepler orbits</title>
+<style>
+  :root { --bg: #0E1626; --panel: #142035; --line: #26324A; --text: #d6d6d6; --dim: #9a9a9a; --track: #4F5D78; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 26px 24px 10px; }
+  h1 { font-size: 22px; font-weight: 500; color: #fff; margin: 0; }
+  .say { color: var(--dim); font-size: 14px; margin: 4px 0 14px; min-height: 42px; }
+  canvas { display: block; width: 100%; }
+  #scene { border-radius: 14px; cursor: grab; touch-action: none; background: #0E1626; }
+  #scene.drag { cursor: grabbing; }
+  .legend { font-size: 12.5px; color: var(--dim); margin-top: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1.25fr 1.1fr; gap: 28px; margin-top: 16px; align-items: start; }
+  @media (max-width: 720px) { .row { grid-template-columns: 1fr; gap: 16px; } }
+  .lab { color: var(--dim); font-size: 12.5px; }
+  .big { color: #fff; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .mid { color: #fff; font-size: 18px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; background: transparent; margin: 8px 0 10px; }
+  input[type=range]:focus { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; margin-top: -6px; box-shadow: none; }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; box-shadow: none; }
+  .pill { display: inline-block; background: transparent; color: var(--text); border: 1px solid var(--track); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; margin: 0 4px 6px 0; }
+  .pill:hover { background: #fff; color: #090E1A; }
+  .pill.on { border-color: #e6e6e6; color: #fff; }
+  .pill.on:hover { color: #090E1A; }
+  .vals { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .vals b { color: #fff; font-weight: 400; }
+  .bar { height: 8px; border-radius: 99px; background: #1A2740; overflow: hidden; margin: 4px 0 8px; }
+  .bar > div { height: 100%; border-radius: 99px; background: #e6e6e6; }
+  .more { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+  details { flex: 0 0 auto; }
+  details[open] { flex-basis: 100%; }
+  details > summary { list-style: none; display: inline-block; border: 1px solid #2E3B59; color: var(--dim); border-radius: 999px; padding: 5px 14px; font-size: 13px; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary:hover, details[open] > summary { border-color: #e6e6e6; color: #fff; }
+  .panel { background: var(--panel); border-radius: 14px; padding: 14px 18px; margin-top: 10px; }
+  .panel p { font-size: 13.5px; }
+  .eq { font-family: "Times New Roman", Times, serif; font-size: 16px; color: #fff; text-align: center; margin: 8px 0; }
+  .eq i, .panel i { font-family: "Times New Roman", Times, serif; font-size: 1.08em; }
+  .crow { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .crow:last-child { border-bottom: none; }
+  .crow .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .crow .v b { color: #fff; font-weight: 400; }
+  .hint { color: var(--dim); font-size: 12px; }
+  footer { color: #7a7a7a; font-size: 12px; max-width: 1100px; margin: 0 auto; padding: 18px 24px 30px; }
+
+  #scene { cursor: crosshair; touch-action: none; }
+  @media (max-width: 600px) { .crow { flex-wrap: wrap; } .crow .v { white-space: normal; text-align: right; margin-left: auto; } .panel { overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Orbits: which path does a body take around the Sun or the Earth?</h1>
+  <div class="say" id="say"></div>
+  <canvas id="scene" height="470"></canvas>
+  <div class="legend">Drag the body and the tip of its velocity arrow. The orbit with its closest and farthest point; the shaded slices are swept in equal times. Rings: distance from the centre.</div>
+
+  <div class="row">
+    <div>
+      <div class="lab">Start distance r₀ <b id="r0v" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="r0" min="0" max="1000" step="1" value="500" aria-label="Start distance">
+      <div class="lab" style="margin-top:6px">Start speed v₀ <b id="v0v" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="v0" min="0" max="1000" step="1" value="500" aria-label="Start speed">
+      <div class="lab" style="margin-top:6px">Direction γ (0°: perpendicular to r, + outwards) <b id="gv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="g" min="-180" max="180" step="1" value="20" aria-label="Flight path angle">
+      <div class="lab" style="margin-top:8px">Around</div>
+      <div style="margin-top:4px"><button class="pill on" data-body="sun">the Sun</button><button class="pill" data-body="earth">the Earth</button></div>
+      <div style="margin-top:4px" id="presets"></div>
+    </div>
+    <div>
+      <div class="lab">Orbit</div>
+      <div class="big" id="kind"></div>
+      <div class="vals"><span>semi-major axis a</span><b id="oa"></b></div>
+      <div class="vals"><span>period T</span><b id="oT"></b></div>
+      <div class="vals"><span>T²/a³ (Kepler's third law)</span><b id="k3"></b></div>
+      <div class="vals"><span id="lp">closest point: distance, speed</span><b id="op"></b></div>
+      <div class="vals"><span id="la">farthest point: distance, speed</span><b id="oq"></b></div>
+    </div>
+    <div>
+      <div class="lab">Per kilogram of the orbiting body</div>
+      <div class="vals"><span>energy E/m = v²/2 − GM/r</span><b id="en"></b></div>
+      <div class="vals"><span>angular momentum L/m = |r × v|</span><b id="am"></b></div>
+      <div class="vals"><span>circular, escape speed at r₀</span><b id="ce"></b></div>
+      <div class="vals"><span>now: distance, speed</span><b id="nw"></b></div>
+      <div class="lab" style="margin-top:8px">Show</div>
+      <div style="margin-top:4px"><button class="pill on" id="areas">equal areas</button><button class="pill" id="ueff">effective potential</button></div>
+      <div style="margin-top:4px"><button class="pill" id="go">▶ Start again</button><button class="pill" id="pause">⏸ Pause</button></div>
+    </div>
+  </div>
+
+  <div class="more">
+    <details id="how">
+      <summary>How it works</summary>
+      <div class="panel">
+        <p><b>How to use it.</b> Drag the body to place it and the tip of its arrow to give it a velocity, or use the sliders (distance, speed, and the angle between the velocity and the horizontal, i.e. the direction perpendicular to the line to the centre). The orbit follows at once; let go and the body moves along it, one full orbit in about 8 s. Presets give real orbits around the Sun or the Earth.</p>
+        <p><b>Which orbit?</b> Only the energy per kilogram decides the shape class. With <i>ε</i> = <i>v</i><sup>2</sup>/2 − <i>GM</i>/<i>r</i>: <i>ε</i> &lt; 0 gives an ellipse (bound), <i>ε</i> = 0 a parabola, <i>ε</i> &gt; 0 a hyperbola. So the escape speed √(2<i>GM</i>/<i>r</i>) does not depend on the direction. The semi-major axis follows from the energy alone, <i>a</i> = −<i>GM</i>/(2<i>ε</i>); the angular momentum per kilogram <i>h</i> = |<b><i>r</i></b> × <b><i>v</i></b>| sets how round it is, through <i>p</i> = <i>h</i><sup>2</sup>/(<i>GM</i>) and</p>
+        <div class="eq"><i>r</i>(<i>ν</i>) = <i>p</i>/(1 + <i>e</i> cos <i>ν</i>),&nbsp;&nbsp; <i>e</i> = √(1 + 2<i>εh</i><sup>2</sup>/(<i>GM</i>)<sup>2</sup>)</div>
+        <p>with the angle <i>ν</i> measured from the closest point. The central body sits in a focus, not in the middle.</p>
+        <p><b>Kepler's laws.</b> (1) Bound orbits are ellipses with the central body in a focus. (2) The line to the body sweeps equal areas in equal times, because d<i>A</i>/d<i>t</i> = <i>h</i>/2 and the angular momentum is conserved in a central force; the slices drawn all take the same time. (3) <i>T</i><sup>2</sup>/<i>a</i><sup>3</sup> = 4π<sup>2</sup>/(<i>GM</i>) is the same for every orbit around the same body: 1 yr²/AU³ around the Sun.</p>
+        <p><b>Where is the body when?</b> The position at time <i>t</i> follows from Kepler's equation <i>M</i> = <i>E</i> − <i>e</i> sin <i>E</i> with the mean anomaly <i>M</i> = 2π<i>t</i>/<i>T</i> (for a hyperbola <i>M</i> = <i>e</i> sinh <i>F</i> − <i>F</i>), solved by Newton's method. Near the closest point the body is fast, far away it is slow; the energy is shared between ½<i>v</i><sup>2</sup> and −<i>GM</i>/<i>r</i> all the time.</p>
+        <p><b>Effective potential.</b> Switched on, the small diagram shows the radial motion as a one-dimensional problem: <i>U</i><sub>eff</sub>(<i>r</i>) = −<i>GM</i>/<i>r</i> + <i>h</i><sup>2</sup>/(2<i>r</i><sup>2</sup>) per kilogram. The body can only be where the energy line lies above this curve; the turning points are the closest and the farthest point.</p>
+        <p><b>The model.</b> A small body around a much heavier one (the central body does not move), Newton's gravity, no other planets, no air. Around the Earth an orbit that comes closer than 6371 km hits the surface; the run stops there. Values: <i>GM</i> = 1.32712·10<sup>20</sup> m³/s² (Sun), 3.98600·10<sup>14</sup> m³/s² (Earth), 1 AU = 1.495979·10<sup>11</sup> m.</p>
+      </div>
+    </details>
+    <details id="chkBox">
+      <summary id="chkSum">Check: numerical vs. analytical</summary>
+      <div class="panel" id="chk"></div>
+    </details>
+  </div>
+</div>
+<footer>Built with Claude (Anthropic) as coding assistant. Idea and physics checks: Lukas Schreyögg.</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const deg = x => x * 180 / Math.PI, rad = x => x * Math.PI / 180;
+const K = 8.9875517923e9, EPS0 = 8.8541878128e-12, MU0 = 1.25663706212e-6;
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+
+// canvas in CSS pixels; the CSS height is remembered once (cv.dataset.h), otherwise it grows on Retina
+function setupCanvas(cv, hCss) {
+  const dpr = window.devicePixelRatio || 1;
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute("height");
+  const w = cv.clientWidth, h = hCss || +cv.dataset.h;
+  cv.style.height = h + "px";
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+let pending = false;
+function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
+window.addEventListener("resize", () => schedule());
+
+// group of pills: one is "on"
+function pills(attr, onPick) {
+  const all = document.querySelectorAll(`[${attr}]`);
+  all.forEach(b => b.addEventListener("click", () => { all.forEach(x => x.classList.toggle("on", x === b)); onPick(b.getAttribute(attr)); schedule(); }));
+}
+function setPill(attr, val) { document.querySelectorAll(`[${attr}]`).forEach(x => x.classList.toggle("on", x.getAttribute(attr) === String(val))); }
+
+// numbers with SI prefixes
+function eng(v, unit, digits = 3) {
+  if (!isFinite(v)) return "–";
+  if (v === 0) return "0 " + unit;
+  const p = [[1e9, "G"], [1e6, "M"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "μ"], [1e-9, "n"], [1e-12, "p"], [1e-15, "f"]];
+  const a = Math.abs(v);
+  for (const [f, s] of p) if (a >= f * 0.9995) return String(parseFloat((v / f).toPrecision(digits))) + " " + s + unit;
+  return v.toExponential(2) + " " + unit;
+}
+const pct = v => (100 * v).toFixed(Math.abs(v) >= 0.0995 || v === 0 ? 1 : 2) + " %";
+
+// check tile: rows {name, num, ana, f (formatter), ref, tol (relative), abs (absolute tolerance)}
+function showChecks(rows, note) {
+  rows.forEach(r => { if (r.pass === undefined) r.pass = Math.abs(r.num - r.ana) <= Math.max(r.abs || 0, (r.tol ?? 1e-6) * Math.abs(r.ana)); });
+  $("chkSum").textContent = "Check: numerical vs. analytical " + (rows.every(r => r.pass) ? "✓" : "✗");
+  $("chk").innerHTML = rows.map(r => `<div class="crow"><span>${r.name}</span><span class="v"><b>${r.f(r.num)}</b> <span class="hint">vs ${r.f(r.ana)} (${r.ref})</span> ${r.pass ? "✓" : "✗"}</span></div>`).join("") +
+    (note ? `<div class="hint" style="margin-top:8px">${note}</div>` : "");
+  return rows;
+}
+
+// text with a halo in the background colour, so it stays readable on top of lines
+function label(ctx, text, x, y, opt = {}) {
+  ctx.font = `${opt.size || 12.5}px ${FONT}`; ctx.textAlign = opt.align || "left";
+  const cw = ctx.canvas.clientWidth, tw = ctx.measureText(text).width, al = opt.align || "left";   // keep the text inside the canvas
+  if (cw) { const x0 = al === "right" ? x - tw : al === "center" ? x - tw / 2 : x; if (x0 < 4) x += 4 - x0; else if (x0 + tw > cw - 4) x -= x0 + tw - (cw - 4); }
+  ctx.save(); ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = opt.bg || "#0E1626"; ctx.strokeText(text, x, y); ctx.restore();
+  ctx.fillStyle = opt.color || "#9a9a9a"; ctx.fillText(text, x, y); ctx.textAlign = "left";
+}
+// small open arrow head at (x, y) pointing along (ux, uy)
+function head(ctx, x, y, ux, uy, s = 5) {
+  const nx = -uy, ny = ux;
+  ctx.beginPath(); ctx.moveTo(x - ux * s + nx * s * 0.75, y - uy * s + ny * s * 0.75); ctx.lineTo(x, y); ctx.lineTo(x - ux * s - nx * s * 0.75, y - uy * s - ny * s * 0.75); ctx.stroke();
+}
+function arrow(ctx, x0, y0, x1, y1, s = 5) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  head(ctx, x1, y1, (x1 - x0) / L, (y1 - y0) / L, Math.min(s, L * 0.5));
+}
+// point charge: positive = white disc with a dark "+", negative = dark disc with a white ring and "−"
+function chargeDisc(ctx, x, y, q, r = 9, ghost = false) {
+  ctx.save();
+  if (ghost) { ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+  else if (q > 0) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); }
+  else { ctx.fillStyle = "#0E1626"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r - 0.8, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = ghost ? "rgba(255,255,255,0.6)" : q > 0 ? "#0E1626" : "#fff"; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+  const a = r * 0.45; ctx.beginPath(); ctx.moveTo(x - a, y); ctx.lineTo(x + a, y); if (q > 0) { ctx.moveTo(x, y - a); ctx.lineTo(x, y + a); } ctx.stroke();
+  ctx.restore();
+}
+// Gauss–Legendre nodes and weights on [-1, 1]
+function gaussLegendre(n) {
+  const x = new Float64Array(n), w = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 0;
+    for (let it = 0; it < 100; it++) {
+      let p1 = 1, p2 = 0;
+      for (let j = 1; j <= n; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; }
+      pp = n * (z * p1 - p2) / (z * z - 1);
+      const z1 = z; z = z1 - p1 / pp; if (Math.abs(z - z1) < 1e-15) break;
+    }
+    x[i] = z; w[i] = 2 / ((1 - z * z) * pp * pp);
+  }
+  return { x, w };
+}
+// integral of f over [a, b] with n Gauss–Legendre points
+const GL = {};
+function integrate(f, a, b, n = 64) {
+  const g = GL[n] || (GL[n] = gaussLegendre(n)); let s = 0;
+  for (let i = 0; i < n; i++) s += g.w[i] * f(0.5 * (b - a) * g.x[i] + 0.5 * (b + a));
+  return 0.5 * (b - a) * s;
+}
+
+
+// ======================================================================
+// Physics (SI): the orbit from position and velocity, the position at time t from Kepler's equation
+// ======================================================================
+const AU = 1.495978707e11, DAY = 86400, YR = 365.25 * DAY;
+const BODY = {
+  sun: { mu: 1.32712440018e20, R: 6.957e8, draw: 7, peri: "perihelion", apo: "aphelion", rMin: 0.05 * AU, rMax: 6 * AU, vMax: 80e3,
+    presets: [["Earth", 1 * AU, 29.78e3, 0], ["Mars", 1.3814 * AU, 26.50e3, 0], ["Halley's comet", 0.586 * AU, 54.55e3, 0], ["escape", 1 * AU, 42.2e3, 0], ["fall inwards", 2 * AU, 9e3, 0]] },
+  earth: { mu: 3.986004418e14, R: 6.371e6, draw: 0, peri: "perigee", apo: "apogee", rMin: 6.6e6, rMax: 1.0e8, vMax: 14e3,
+    presets: [["ISS", 6.791e6, 7.66e3, 0], ["geostationary", 4.2164e7, 3.075e3, 0], ["transfer to GEO", 6.771e6, 10.07e3, 0], ["too slow", 6.771e6, 6.6e3, 0], ["escape", 6.771e6, 11.2e3, 0]] } };
+const state = { body: "sun", r0: 1 * AU, v0: 35e3, gam: 20 * Math.PI / 180, th0: 0, t: 0, run: true, play: true, areas: true, ueff: false, drag: null };
+const B = () => BODY[state.body];
+function orbitFrom(px, py, vx, vy, mu) {
+  let h = px * vy - py * vx; const r = Math.hypot(px, py), v2 = vx * vx + vy * vy, rv = px * vx + py * vy;
+  const ex = ((v2 - mu / r) * px - rv * vx) / mu, ey = ((v2 - mu / r) * py - rv * vy) / mu; let e = Math.hypot(ex, ey);
+  const eps = v2 / 2 - mu / r, sgn = h >= 0 ? 1 : -1; h = Math.abs(h);
+  const om = e > 1e-9 ? Math.atan2(ey, ex) : Math.atan2(py, px); if (e <= 1e-9) e = 0;
+  // to the orbit frame: rotate by −ω, mirror if the motion is clockwise
+  const c = Math.cos(om), s = Math.sin(om), ox = c * px + s * py, oy = sgn * (-s * px + c * py);
+  const O = { mu, h, e, eps, om, sgn, p: h * h / mu, a: -mu / (2 * eps), nu0: Math.atan2(oy, ox) };
+  O.rp = O.p / (1 + e); O.ra = e < 1 ? O.p / (1 - e) : Infinity;
+  if (e < 1) { O.n = Math.sqrt(mu / O.a ** 3); O.T = 2 * Math.PI / O.n; O.M0 = meanFromNu(O, O.nu0); }
+  else { O.n = Math.sqrt(mu / (-O.a) ** 3); O.nuInf = Math.acos(-1 / e); O.M0 = meanFromNu(O, O.nu0); }
+  return O;
+}
+function meanFromNu(O, nu) { const e = O.e;
+  if (e < 1) { const E = Math.atan2(Math.sqrt(1 - e * e) * Math.sin(nu), e + Math.cos(nu)); return E - e * Math.sin(E); }
+  const F = 2 * Math.atanh(Math.sqrt((e - 1) / (e + 1)) * Math.tan(nu / 2)); return e * Math.sinh(F) - F; }
+function nuFromMean(O, M) { const e = O.e;
+  if (e < 1) { M = ((M % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; let E = e < 0.8 ? M : Math.PI * Math.sign(M || 1);
+    for (let k = 0; k < 60; k++) { const d = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E)); E -= d; if (Math.abs(d) < 1e-15) break; }
+    return 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2), Math.sqrt(1 - e) * Math.cos(E / 2)); }
+  let F = Math.asinh(M / e); for (let k = 0; k < 80; k++) { const d = (e * Math.sinh(F) - F - M) / (e * Math.cosh(F) - 1); F -= d; if (Math.abs(d) < 1e-15) break; }
+  return 2 * Math.atan(Math.sqrt((e + 1) / (e - 1)) * Math.tanh(F / 2)); }
+// position and velocity at true anomaly ν, in world coordinates
+function stateAt(O, nu) { const r = O.p / (1 + O.e * Math.cos(nu)), vr = O.mu / O.h * O.e * Math.sin(nu), vt = O.mu / O.h * (1 + O.e * Math.cos(nu));
+  let x = r * Math.cos(nu), y = r * Math.sin(nu), vx = vr * Math.cos(nu) - vt * Math.sin(nu), vy = vr * Math.sin(nu) + vt * Math.cos(nu);
+  y *= O.sgn; vy *= O.sgn; const c = Math.cos(O.om), s = Math.sin(O.om);
+  return { x: c * x - s * y, y: s * x + c * y, vx: c * vx - s * vy, vy: s * vx + c * vy, r, v: Math.hypot(vr, vt) }; }
+function startVec() { const r = state.r0, th = state.th0, g = state.gam, v = state.v0;
+  // velocity: angle γ above the horizontal (perpendicular to r, counter-clockwise), positive = outwards
+  const rx = Math.cos(th), ry = Math.sin(th), tx = -ry, ty = rx; return { px: r * rx, py: r * ry, vx: v * (Math.cos(g) * tx + Math.sin(g) * rx), vy: v * (Math.cos(g) * ty + Math.sin(g) * ry) }; }
+let OB = null, RUN = null;
+function setup() { const s = startVec(); let vx = s.vx, vy = s.vy;
+  if (Math.abs(s.px * vy - s.py * vx) < 1e-6 * state.r0 * Math.max(1, state.v0)) { vx += 1e-4 * Math.cos(state.th0 + Math.PI / 2); vy += 1e-4 * Math.sin(state.th0 + Math.PI / 2); }
+  let O = orbitFrom(s.px, s.py, vx, vy, B().mu); if (Math.abs(O.e - 1) < 1e-7) O = orbitFrom(s.px, s.py, vx * (1 + 3e-7), vy * (1 + 3e-7), B().mu);
+  OB = O;
+  // how long the run is and how fast it is played: one orbit in 8 s; on an open orbit until it leaves the picture
+  const R = B().R; let tEnd = Infinity, hit = false;
+  if (O.rp < R) { const ci = (O.p / R - 1) / O.e, ni = Math.acos(Math.max(-1, Math.min(1, ci))), Mi = meanFromNu(O, -ni);
+    if (O.e < 1) { tEnd = (((Mi - O.M0) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) / O.n; hit = true; } else if (O.nu0 < -ni) { tEnd = (Mi - O.M0) / O.n; hit = true; } }
+  let rate; if (O.e < 1) rate = O.T / 8; else { const rOut = Math.max(4 * O.rp, 2.2 * state.r0), co = (O.p / rOut - 1) / O.e, nuO = Math.acos(Math.max(-1, Math.min(1, co))), tO = (meanFromNu(O, nuO) - O.M0) / O.n; if (!hit) tEnd = Math.max(tO, 0); rate = Math.max(tEnd, (meanFromNu(O, nuO) - meanFromNu(O, -nuO)) / O.n) / 7; }
+  RUN = { tEnd, hit, rate: Math.max(rate, 1) };
+}
+function bodyAt(t) { if (t === 0) { const s = startVec(); return { x: s.px, y: s.py, vx: s.vx, vy: s.vy }; } const nu = nuFromMean(OB, OB.M0 + OB.n * t); return stateAt(OB, nu); }
+
+// ======================================================================
+// Drawing; the view fits the orbit and moves smoothly (not while dragging)
+// ======================================================================
+let G = null, VIEW = null, VT = null;
+function layout(w) { const narrow = w < 640; return { w, H: narrow ? 460 : 470, narrow }; }
+function fitView() { const O = OB, s = startVec(); let x0, x1, y0, y1;
+  const pts = [[s.px, s.py], [0, 0]]; if (O.e < 1 && isFinite(O.ra)) for (let k = 0; k < 64; k++) { const q = stateAt(O, 2 * Math.PI * k / 64); pts.push([q.x, q.y]); }
+  else { const lim = Math.max(3 * O.rp, 1.6 * state.r0); for (let k = -40; k <= 40; k++) { const nu = O.nuInf * 0.999 * k / 40, q = stateAt(O, nu); if (q.r < lim) pts.push([q.x, q.y]); } }
+  x0 = Math.min(...pts.map(p => p[0])); x1 = Math.max(...pts.map(p => p[0])); y0 = Math.min(...pts.map(p => p[1])); y1 = Math.max(...pts.map(p => p[1]));
+  const W = G.w, H = G.H, sc = Math.min((W - 80) / Math.max(x1 - x0, 1e-9), (H - 90) / Math.max(y1 - y0, 1e-9));
+  VT = { cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, S: sc, kv: 70 / Math.sqrt(B().mu / state.r0) }; if (!VIEW) VIEW = Object.assign({}, VT); }
+const SX = x => G.w / 2 + (x - VIEW.cx) * VIEW.S, SY = y => G.H / 2 + 8 - (y - VIEW.cy) * VIEW.S;
+const fmtL = x => state.body === "sun" ? (x / AU).toFixed(x < 10 * AU ? 3 : 1) + " AU" : (x / 1000).toFixed(0) + " km";
+const fmtT = t => !isFinite(t) ? "–" : state.body === "sun" ? (t < 2 * YR ? (t / DAY).toFixed(1) + " days" : (t / YR).toFixed(2) + " years") : (t < 7200 ? (t / 60).toFixed(1) + " min" : (t / 3600).toFixed(2) + " h");
+function niceStep(x) { const p = Math.pow(10, Math.floor(Math.log10(x))), q = x / p; return (q < 1.5 ? 1 : q < 3.5 ? 2 : q < 7.5 ? 5 : 10) * p; }
+
+function drawScene() {
+  const cv = $("scene"); G = layout(cv.clientWidth); const { ctx } = setupCanvas(cv, G.H); if (!VT) fitView();
+  if (!state.drag) for (const k of ["cx", "cy", "S", "kv"]) VIEW[k] += (VT[k] - VIEW[k]) * 0.12;
+  const lab = (s, x, y, o = {}) => label(ctx, s, x, y, Object.assign({ size: 11, bg: "rgba(14,22,38,0.85)" }, o)), O = OB, b = B();
+  // distance rings around the centre
+  const unit = state.body === "sun" ? AU : 1000, st = niceStep(Math.max(G.w, G.H) / VIEW.S / 6 / unit) * unit, Rm = Math.hypot(G.w, G.H) / VIEW.S;
+  ctx.strokeStyle = "#162238"; ctx.lineWidth = 1; for (let r = st, k = 0; r < Rm && k < 40; r += st, k++) { ctx.beginPath(); ctx.arc(SX(0), SY(0), r * VIEW.S, 0, 2 * Math.PI); ctx.stroke(); }
+  lab(fmtL(st), SX(0) + st * VIEW.S + 3, SY(0) - 4, { size: 10, color: "#6a6a70" });
+  // equal-area slices: each takes the same time T/12
+  if (state.areas && O.e < 1) for (let k = 0; k < 12; k++) { ctx.fillStyle = k % 2 ? "rgba(255,255,255,0.035)" : "rgba(255,255,255,0.08)"; ctx.beginPath(); ctx.moveTo(SX(0), SY(0));
+    for (let j = 0; j <= 16; j++) { const q = stateAt(O, nuFromMean(O, 2 * Math.PI * (k + j / 16) / 12)); ctx.lineTo(SX(q.x), SY(q.y)); } ctx.closePath(); ctx.fill(); }
+  // the orbit
+  ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 1.6; ctx.beginPath();
+  if (O.e < 1) { for (let k = 0; k <= 360; k++) { const q = stateAt(O, 2 * Math.PI * k / 360); k ? ctx.lineTo(SX(q.x), SY(q.y)) : ctx.moveTo(SX(q.x), SY(q.y)); } }
+  else { let first = true; for (let k = -400; k <= 400; k++) { const q = stateAt(O, O.nuInf * 0.9995 * k / 400); if (q.r * VIEW.S > 3 * (G.w + G.H)) { first = true; continue; } first ? ctx.moveTo(SX(q.x), SY(q.y)) : ctx.lineTo(SX(q.x), SY(q.y)); first = false; } }
+  ctx.stroke();
+  // axis, centre and second focus of an ellipse; closest and farthest point
+  const P = stateAt(O, 0); ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = "#3A4A66"; ctx.beginPath();
+  if (O.e < 1 && O.e > 0.01) { const A = stateAt(O, Math.PI); ctx.moveTo(SX(P.x), SY(P.y)); ctx.lineTo(SX(A.x), SY(A.y)); ctx.stroke(); ctx.restore();
+    const f2x = P.x + A.x, f2y = P.y + A.y; ctx.strokeStyle = "#6a6a70"; ctx.beginPath(); ctx.moveTo(SX(f2x) - 4, SY(f2y) - 4); ctx.lineTo(SX(f2x) + 4, SY(f2y) + 4); ctx.moveTo(SX(f2x) + 4, SY(f2y) - 4); ctx.lineTo(SX(f2x) - 4, SY(f2y) + 4); ctx.stroke();
+    lab("empty focus", SX(f2x) + 7, SY(f2y) - 6, { size: 10, color: "#6a6a70" });
+    ctx.fillStyle = "#9a9a9a"; ctx.beginPath(); ctx.arc(SX(A.x), SY(A.y), 3, 0, 2 * Math.PI); ctx.fill(); lab(b.apo, SX(A.x) + (A.x >= 0 ? 8 : -8), SY(A.y) - 8, { size: 10.5, align: A.x >= 0 ? "left" : "right" }); }
+  else { ctx.moveTo(SX(0), SY(0)); ctx.lineTo(SX(P.x), SY(P.y)); ctx.stroke(); ctx.restore(); }
+  if (O.e > 0.01) { ctx.fillStyle = "#9a9a9a"; ctx.beginPath(); ctx.arc(SX(P.x), SY(P.y), 3, 0, 2 * Math.PI); ctx.fill(); lab(b.peri, SX(P.x) + (P.x >= 0 ? 8 : -8), SY(P.y) + 14, { size: 10.5, align: P.x >= 0 ? "left" : "right" }); }
+  // the central body (the Earth to scale)
+  const rb = Math.max(b.draw || 3, b.R * VIEW.S); ctx.fillStyle = state.body === "sun" ? "#fff" : "#18233A"; ctx.strokeStyle = "#9a9a9a"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(SX(0), SY(0), rb, 0, 2 * Math.PI); ctx.fill(); if (state.body === "earth") ctx.stroke();
+  lab(state.body === "sun" ? "Sun" : "Earth", SX(0), SY(0) + rb + 14, { align: "center", size: 10.5 });
+  // start: draggable body and velocity arrow
+  const s = startVec(), sx = SX(s.px), sy = SY(s.py), tx = sx + s.vx * VIEW.kv, ty = sy - s.vy * VIEW.kv;
+  ctx.strokeStyle = "#9a9a9a"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(sx, sy, 7, 0, 2 * Math.PI); ctx.stroke();
+  ctx.strokeStyle = state.t === 0 ? "#fff" : "#6a6a70"; ctx.lineWidth = 2; arrow(ctx, sx, sy, tx, ty, 7); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(tx, ty, 3.5, 0, 2 * Math.PI); ctx.fill();
+  lab(`v₀ = ${(state.v0 / 1000).toFixed(2)} km/s`, tx + 8, ty - 6, { color: "#d6d6d6", size: 10.5 });
+  // the body now
+  const q = bodyAt(state.t); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(SX(q.x), SY(q.y), 6, 0, 2 * Math.PI); ctx.fill();
+  if (state.t > 0) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; arrow(ctx, SX(q.x), SY(q.y), SX(q.x) + q.vx * VIEW.kv, SY(q.y) - q.vy * VIEW.kv, 6); }
+  const fin = state.t >= RUN.tEnd;
+  lab(`t = ${fmtT(state.t)}` + (O.e < 1 ? ` · one orbit (${fmtT(O.T)}) shown in 8 s` : ` · played ${(RUN.rate / 3600).toFixed(RUN.rate > 36000 ? 0 : 1)} h per s`), 12, 18, { color: "#d6d6d6" });
+  lab(RUN.hit ? (fin ? "it hits the surface" : "this orbit hits the surface") : "drag the body or the tip of its arrow", 12, 34, { color: RUN.hit ? "#fff" : "#6a6a70", size: 10.5 });
+  if (state.areas && O.e < 1 && !G.narrow) lab(`each slice: the same time T/12 and the same area`, G.w - 12, G.H - 10, { align: "right", size: 10.5 });
+  if (state.ueff) drawUeff(ctx, lab, q);
+}
+function drawUeff(ctx, lab, q) {
+  const O = OB, mu = O.mu, h = O.h, W = G.narrow ? G.w - 24 : 280, H = G.narrow ? 120 : 150, x0 = G.w - W - 12, y0 = G.narrow ? G.H - H - 14 : 44;
+  ctx.fillStyle = "rgba(14,22,38,0.92)"; ctx.strokeStyle = "#26324A"; ctx.lineWidth = 1; ctx.fillRect(x0, y0, W, H); ctx.strokeRect(x0, y0, W, H);
+  const Ue = r => -mu / r + h * h / (2 * r * r), Umin = -mu * mu / (2 * h * h), rMax = O.e < 1 ? Math.max(1.6 * O.ra, 3 * O.rp) : Math.max(5 * O.rp, 1.5 * state.r0), yTop = Math.max(-Umin, 1.3 * O.eps), yBot = 1.25 * Umin;
+  const X = r => x0 + 8 + r / rMax * (W - 16), Y = u => y0 + 18 + (yTop - u) / (yTop - yBot) * (H - 26);
+  ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, W, H); ctx.clip();
+  ctx.strokeStyle = "#3A4A66"; ctx.beginPath(); ctx.moveTo(x0 + 8, Y(0)); ctx.lineTo(x0 + W - 8, Y(0)); ctx.stroke();
+  const r1 = O.rp, r2 = Math.min(O.ra, rMax); ctx.fillStyle = "rgba(255,255,255,0.08)"; ctx.fillRect(X(r1), y0 + 18, X(r2) - X(r1), H - 26);
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.beginPath(); let st = false; for (let k = 1; k <= 300; k++) { const r = rMax * k / 300, y = Y(Ue(r)); if (y < y0 - 50) { st = false; continue; } st ? ctx.lineTo(X(r), y) : ctx.moveTo(X(r), y); st = true; } ctx.stroke();
+  ctx.save(); ctx.setLineDash([5, 3]); ctx.strokeStyle = "#d6d6d6"; ctx.beginPath(); ctx.moveTo(x0 + 8, Y(O.eps)); ctx.lineTo(x0 + W - 8, Y(O.eps)); ctx.stroke(); ctx.restore();
+  const r = Math.hypot(q.x, q.y); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(X(r), Y(O.eps), 4, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
+  lab("effective potential −GM/r + h²/(2r²)", x0 + 8, y0 + 12, { size: 10.5, color: "#d6d6d6", bg: "rgba(9,14,26,0)" }); lab("energy", x0 + W - 10, Y(O.eps) - 5, { align: "right", size: 10 }); lab("r", x0 + W - 10, Y(0) + 12, { align: "right", size: 10 });
+}
+function render() {
+  drawScene(); const O = OB, b = B(), d = (x, n = 2) => (x / 1000).toFixed(n), sun = state.body === "sun";
+  $("r0v").textContent = fmtL(state.r0); $("v0v").textContent = d(state.v0) + " km/s"; $("gv").textContent = (state.gam * 180 / Math.PI).toFixed(0) + "°";
+  $("kind").textContent = (O.e < 1e-3 ? "circle" : O.e < 1 ? "ellipse" : "hyperbola") + `, e = ${O.e.toFixed(3)}`;
+  $("oa").textContent = O.e < 1 ? fmtL(O.a) : "– (open orbit)"; $("oT").textContent = O.e < 1 ? fmtT(O.T) : "– (it never comes back)";
+  $("k3").textContent = O.e < 1 ? (sun ? ((O.T / YR) ** 2 / (O.a / AU) ** 3).toFixed(4) + " yr²/AU³" : ((O.T) ** 2 / (O.a / 1000) ** 3).toExponential(4) + " s²/km³") : "–";
+  $("lp").textContent = b.peri + ": distance, speed"; $("la").textContent = b.apo + ": distance, speed";
+  $("op").textContent = `${fmtL(O.rp)}, ${d(O.mu / O.h * (1 + O.e))} km/s`; $("oq").textContent = O.e < 1 ? `${fmtL(O.ra)}, ${d(O.mu / O.h * (1 - O.e))} km/s` : `none, ${d(Math.sqrt(2 * O.eps))} km/s far away`;
+  $("en").textContent = `${(O.eps / 1e6).toFixed(2)} MJ/kg`; $("am").textContent = `${(O.h / 1e6).toExponential(3)} km²/s`.replace("e+", "·10^");
+  $("ce").textContent = `${d(Math.sqrt(O.mu / state.r0))} km/s, ${d(Math.sqrt(2 * O.mu / state.r0))} km/s`;
+  const q = bodyAt(state.t); $("nw").textContent = `${fmtL(Math.hypot(q.x, q.y))}, ${d(Math.hypot(q.vx, q.vy))} km/s`;
+  $("say").textContent = O.e < 1 ? `An ${O.e < 1e-3 ? "orbit that is a circle" : "ellipse"} with the ${sun ? "Sun" : "Earth"} in a focus: closest ${fmtL(O.rp)}, farthest ${fmtL(O.ra)}, one orbit in ${fmtT(O.T)}.` + (RUN.hit ? " It comes too close and hits the surface." : "")
+    : `Faster than the escape speed: a hyperbola, it passes once at ${fmtL(O.rp)} and leaves for good.` + (RUN.hit ? " It comes too close and hits the surface." : "");
+}
+let lastT = performance.now();
+function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!document.hidden && state.play && state.run && !state.drag) { state.t += dt * RUN.rate; if (state.t >= RUN.tEnd) { state.t = RUN.tEnd; state.run = false; } }
+  render(); requestAnimationFrame(frame); }
+function restart(refit = true) { setup(); state.t = 0; state.run = true; if (refit && G) fitView(); }
+function syncSliders() { const b = B(); $("r0").value = Math.round(1000 * Math.log(state.r0 / b.rMin) / Math.log(b.rMax / b.rMin)); $("v0").value = Math.round(1000 * state.v0 / b.vMax); $("g").value = Math.round(state.gam * 180 / Math.PI); }
+function showPresets() { $("presets").innerHTML = B().presets.map((p, i) => `<button class="pill" data-pre="${i}">${p[0]}</button>`).join("");
+  document.querySelectorAll("[data-pre]").forEach(el => el.addEventListener("click", () => { const p = B().presets[+el.dataset.pre]; Object.assign(state, { r0: p[1], v0: p[2], gam: p[3], th0: 0 }); syncSliders(); restart(); })); }
+
+// ======================================================================
+// Checks: Runge–Kutta of r̈ = −GM r/r³ against the formulas used on the page
+// ======================================================================
+function checks() {
+  const mu = BODY.sun.mu, rk = (y, dt) => { const f = z => { const r3 = Math.hypot(z[0], z[1]) ** 3; return [z[2], z[3], -mu * z[0] / r3, -mu * z[1] / r3]; };
+    const k1 = f(y), k2 = f(y.map((q, i) => q + dt / 2 * k1[i])), k3 = f(y.map((q, i) => q + dt / 2 * k2[i])), k4 = f(y.map((q, i) => q + dt * k3[i])); return y.map((q, i) => q + dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i])); };
+  const keep = Object.assign({}, state); Object.assign(state, { body: "sun", r0: AU, v0: 35e3, gam: 20 * Math.PI / 180, th0: 0 }); setup(); const O = OB, s0 = startVec();
+  // 1) period: integrate until the polar angle has grown by 2π; 2) area swept in a quarter period; 3) position after 0.37 T
+  let y = [s0.px, s0.py, s0.vx, s0.vy], t = 0, ang = Math.atan2(y[1], y[0]), turned = 0, area = 0, Tnum = null, pos37 = null; const N = 40000, dt = O.T / N;
+  for (let i = 0; i < 1.2 * N && Tnum === null; i++) { const yn = rk(y, dt); if (i < N / 4) area += 0.5 * (y[0] * yn[1] - yn[0] * y[1]);
+    let da = Math.atan2(yn[1], yn[0]) - Math.atan2(y[1], y[0]); if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI;
+    if (turned + da >= 2 * Math.PI) Tnum = t + dt * (2 * Math.PI - turned) / da; turned += da; y = yn; t += dt; if (Math.abs(t - 0.37 * O.T) < dt / 2) pos37 = [y[0], y[1]]; }
+  const b37 = bodyAt(0.37 * O.T), ab = Math.PI * O.a * O.a * Math.sqrt(1 - O.e * O.e);
+  // 4) hyperbola: position after 200 days
+  Object.assign(state, { v0: 50e3, gam: 30 * Math.PI / 180 }); setup(); const H = OB, s1 = startVec(); let z = [s1.px, s1.py, s1.vx, s1.vy]; const th = 200 * DAY, M = 40000; for (let i = 0; i < M; i++) z = rk(z, th / M); const bh = bodyAt(th);
+  Object.assign(state, keep); setup();
+  showChecks([
+    { name: "Period: Runge–Kutta of r̈ = −GM r/r³ until one full turn (1 AU, 35 km/s, 20° outwards)", num: Tnum / DAY, ana: O.T / DAY, f: x => x.toFixed(6) + " days", ref: "Kepler 3: 2π√(a³/GM)", tol: 1e-8 },
+    { name: "Area swept in the first quarter of the period", num: area / AU ** 2, ana: ab / 4 / AU ** 2, f: x => x.toFixed(9) + " AU²", ref: "πab/4 (Kepler 2)", tol: 1e-8 },
+    { name: "Distance from the Sun after 0.37 T: Runge–Kutta against Kepler's equation", num: Math.hypot(...pos37) / AU, ana: Math.hypot(b37.x, b37.y) / AU, f: x => x.toFixed(9) + " AU", ref: "M = E − e sin E", tol: 1e-8 },
+    { name: "Hyperbola (50 km/s): position after 200 days, x coordinate", num: z[0] / AU, ana: bh.x / AU, f: x => x.toFixed(9) + " AU", ref: "M = e sinh F − F", tol: 1e-8 },
+  ], "The orbit on the page comes from formulas: the conic from energy and angular momentum, the position in time from Kepler's equation. Here the equation of motion is integrated numerically instead, and the results are compared.");
+}
+
+// ======================================================================
+// Interaction
+// ======================================================================
+const scene = $("scene");
+function local(ev) { const r = scene.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+const toWorld = (x, y) => [(x - G.w / 2) / VIEW.S + VIEW.cx, -(y - G.H / 2 - 8) / VIEW.S + VIEW.cy];
+function setVel(x, y) { const s = startVec(), vx = (x - SX(s.px)) / VIEW.kv, vy = -(y - SY(s.py)) / VIEW.kv, rx = Math.cos(state.th0), ry = Math.sin(state.th0);
+  state.v0 = Math.min(B().vMax, Math.hypot(vx, vy)); state.gam = Math.atan2(vx * rx + vy * ry, -vx * ry + vy * rx); }
+function setPos(x, y) { const [wx, wy] = toWorld(x, y), b = B(); state.r0 = Math.max(Math.max(b.rMin, 1.02 * b.R), Math.min(b.rMax, Math.hypot(wx, wy))); state.th0 = Math.atan2(wy, wx); }
+scene.addEventListener("pointerdown", ev => { const [x, y] = local(ev), s = startVec(), sx = SX(s.px), sy = SY(s.py), tx = sx + s.vx * VIEW.kv, ty = sy - s.vy * VIEW.kv;
+  if (Math.hypot(x - tx, y - ty) < 16) state.drag = "vel"; else if (Math.hypot(x - sx, y - sy) < 16) state.drag = "pos"; else { state.drag = "vel"; setVel(x, y); }
+  state.t = 0; setup(); scene.setPointerCapture(ev.pointerId); });
+scene.addEventListener("pointermove", ev => { const [x, y] = local(ev);
+  if (state.drag === "vel") { setVel(x, y); setup(); syncSliders(); } else if (state.drag === "pos") { setPos(x, y); setup(); syncSliders(); }
+  else { const s = startVec(), sx = SX(s.px), sy = SY(s.py); scene.style.cursor = Math.hypot(x - sx - s.vx * VIEW.kv, y - sy + s.vy * VIEW.kv) < 16 || Math.hypot(x - sx, y - sy) < 16 ? "grab" : "crosshair"; } });
+const end = () => { if (state.drag) { state.drag = null; restart(); } };
+scene.addEventListener("pointerup", end); scene.addEventListener("pointercancel", end);
+$("r0").addEventListener("input", e => { const b = B(); state.r0 = Math.max(1.02 * b.R, b.rMin * Math.pow(b.rMax / b.rMin, +e.target.value / 1000)); restart(false); state.run = false; });
+$("v0").addEventListener("input", e => { state.v0 = B().vMax * +e.target.value / 1000; restart(false); state.run = false; });
+$("g").addEventListener("input", e => { state.gam = +e.target.value * Math.PI / 180; restart(false); state.run = false; });
+for (const id of ["r0", "v0", "g"]) $(id).addEventListener("change", () => restart());
+pills("data-body", k => { state.body = k; const p = B().presets[0]; Object.assign(state, { r0: p[1], v0: p[2], gam: p[3], th0: 0 }); VIEW = null; VT = null; showPresets(); syncSliders(); restart(); });
+const toggle = (id, key) => $(id).addEventListener("click", () => { state[key] = !state[key]; $(id).classList.toggle("on", state[key]); });
+toggle("areas", "areas"); toggle("ueff", "ueff");
+$("go").addEventListener("click", () => restart());
+$("pause").addEventListener("click", () => { state.play = !state.play; $("pause").textContent = state.play ? "⏸ Pause" : "▶ Play"; $("pause").classList.toggle("on", !state.play); });
+checks(); showPresets(); syncSliders(); setup(); G = layout(scene.clientWidth); fitView();
+requestAnimationFrame(frame);
+window.VIZ = { state, render, restart, OB: () => OB };
+
+</script>
+</body>
+</html>

@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A Foucault pendulum: how fast does its swing plane turn? · Foucault pendulum</title>
+<style>
+  :root { --bg: #0E1626; --panel: #142035; --line: #26324A; --text: #d6d6d6; --dim: #9a9a9a; --track: #4F5D78; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 26px 24px 10px; }
+  h1 { font-size: 22px; font-weight: 500; color: #fff; margin: 0; }
+  .say { color: var(--dim); font-size: 14px; margin: 4px 0 14px; min-height: 42px; }
+  canvas { display: block; width: 100%; }
+  #scene { border-radius: 14px; cursor: grab; touch-action: none; background: #0E1626; }
+  #scene.drag { cursor: grabbing; }
+  .legend { font-size: 12.5px; color: var(--dim); margin-top: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1.25fr 1.1fr; gap: 28px; margin-top: 16px; align-items: start; }
+  @media (max-width: 720px) { .row { grid-template-columns: 1fr; gap: 16px; } }
+  .lab { color: var(--dim); font-size: 12.5px; }
+  .big { color: #fff; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .mid { color: #fff; font-size: 18px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; background: transparent; margin: 8px 0 10px; }
+  input[type=range]:focus { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; margin-top: -6px; box-shadow: none; }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; box-shadow: none; }
+  .pill { display: inline-block; background: transparent; color: var(--text); border: 1px solid var(--track); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; margin: 0 4px 6px 0; }
+  .pill:hover { background: #fff; color: #090E1A; }
+  .pill.on { border-color: #e6e6e6; color: #fff; }
+  .pill.on:hover { color: #090E1A; }
+  .vals { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .vals b { color: #fff; font-weight: 400; }
+  .bar { height: 8px; border-radius: 99px; background: #1A2740; overflow: hidden; margin: 4px 0 8px; }
+  .bar > div { height: 100%; border-radius: 99px; background: #e6e6e6; }
+  .more { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+  details { flex: 0 0 auto; }
+  details[open] { flex-basis: 100%; }
+  details > summary { list-style: none; display: inline-block; border: 1px solid #2E3B59; color: var(--dim); border-radius: 999px; padding: 5px 14px; font-size: 13px; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary:hover, details[open] > summary { border-color: #e6e6e6; color: #fff; }
+  .panel { background: var(--panel); border-radius: 14px; padding: 14px 18px; margin-top: 10px; }
+  .panel p { font-size: 13.5px; }
+  .eq { font-family: "Times New Roman", Times, serif; font-size: 16px; color: #fff; text-align: center; margin: 8px 0; }
+  .eq i, .panel i { font-family: "Times New Roman", Times, serif; font-size: 1.08em; }
+  .crow { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .crow:last-child { border-bottom: none; }
+  .crow .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .crow .v b { color: #fff; font-weight: 400; }
+  .hint { color: var(--dim); font-size: 12px; }
+  footer { color: #7a7a7a; font-size: 12px; max-width: 1100px; margin: 0 auto; padding: 18px 24px 30px; }
+
+  #scene { touch-action: none; }
+  @media (max-width: 600px) { .crow { flex-wrap: wrap; } .crow .v { white-space: normal; text-align: right; margin-left: auto; } .panel { overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>A Foucault pendulum: how fast does its swing plane turn?</h1>
+  <div class="say" id="say"></div>
+  <canvas id="scene" height="440"></canvas>
+  <div class="legend">Left: the Earth with its axis, the place of the pendulum at latitude φ (drag it) and the part of the Earth's turning about the local vertical. Right: the floor under the pendulum from above; white: the track of the bob, dashed: the plane it was released in.</div>
+
+  <div class="row">
+    <div>
+      <div class="lab">Latitude φ <b id="phv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="ph" min="-90" max="90" step="0.5" value="48.8" aria-label="Latitude">
+      <div class="lab" style="margin-top:6px">Length of the pendulum ℓ <b id="lv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="l" min="2" max="100" step="1" value="67" aria-label="Length">
+      <div class="lab" style="margin-top:6px">Swing amplitude A <b id="av" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="a" min="0.2" max="6" step="0.1" value="3" aria-label="Amplitude">
+      <div style="margin-top:6px"><button class="pill" data-place="paris">Paris (Panthéon)</button><button class="pill" data-place="munich">Munich</button><button class="pill" data-place="pole">North Pole</button><button class="pill" data-place="equator">equator</button></div>
+    </div>
+    <div>
+      <div class="lab">The swing plane turns by Ω sin φ</div>
+      <div class="big" id="rate"></div>
+      <div class="vals"><span>one full turn takes 23.93 h / |sin φ|</span><b id="full"></b></div>
+      <div class="vals"><span>period of one swing, 2π√(ℓ/g)</span><b id="per"></b></div>
+      <div class="vals"><span>swings in one hour</span><b id="sph"></b></div>
+      <div class="vals"><span>shift at the edge per back-and-forth swing</span><b id="shift"></b></div>
+      <div class="vals"><span>time passed, plane turned (simulation vs Ω sin φ · t)</span><b id="turned"></b></div>
+    </div>
+    <div>
+      <div class="lab">Speed of the clock</div>
+      <div style="margin-top:4px"><button class="pill on" data-play="1">real time</button><button class="pill" data-play="60">1 min per s</button><button class="pill" data-play="3600">1 hour per s</button></div>
+      <div class="lab" style="margin-top:6px">Earth's turning</div>
+      <div style="margin-top:4px"><button class="pill on" data-earth="1">real</button><button class="pill" data-earth="500">500× faster</button></div>
+      <div style="margin-top:4px"><button class="pill" id="pause">⏸ Pause</button><button class="pill" id="again">↻ Release again</button></div>
+      <div class="lab" id="hint"></div>
+    </div>
+  </div>
+
+  <div class="more">
+    <details id="how">
+      <summary>How it works</summary>
+      <div class="panel">
+        <p><b>How to use it.</b> Pick a place (or drag the pendulum on the globe, or use the latitude slider), the length and the amplitude. The big picture is the floor under the pendulum seen from above, with the compass fixed to the floor; the white track is the path of the bob, the dashed line the plane in which it was released. At real speed nothing seems to happen; switch the clock to "1 hour per s" to watch the plane turn, or make the Earth turn 500 times faster to see the curved swings (the rosette) in real time.</p>
+        <p><b>Why the plane turns.</b> Seen from the stars, nothing pushes the pendulum sideways: it keeps swinging in the same plane (at the pole exactly). The floor turns underneath it with the Earth. At latitude <i>φ</i> only the part of the Earth's rotation about the local vertical turns the floor, <i>Ω</i> sin <i>φ</i>, with <i>Ω</i> = 2π/(23.93 h) (one turn relative to the stars, a sidereal day). Seen from the floor the swing plane turns the other way:</p>
+        <div class="eq"><i>ω</i><sub>plane</sub> = <i>Ω</i> sin <i>φ</i> = 15.04°/h · sin <i>φ</i>, &nbsp; <i>T</i><sub>full</sub> = 23.93 h / |sin <i>φ</i>|</div>
+        <p>clockwise in the north, anticlockwise in the south, not at all on the equator. In Paris (48.85°) the plane needs 31.8 h for a full turn, in Munich 32.4 h, at the pole 23.9 h.</p>
+        <p><b>In the turning frame of the floor</b> the turning appears as the Coriolis force −2<i>m</i><b><i>Ω</i></b> × <b><i>v</i></b>. For small swings in the horizontal plane (x east, y north) only its vertical part counts:</p>
+        <div class="eq"><i>ẍ</i> = −<i>ω</i><sub>0</sub><sup>2</sup><i>x</i> + 2<i>Ω</i> sin <i>φ</i> <i>ẏ</i>, &nbsp; <i>ÿ</i> = −<i>ω</i><sub>0</sub><sup>2</sup><i>y</i> − 2<i>Ω</i> sin <i>φ</i> <i>ẋ</i>, &nbsp; <i>ω</i><sub>0</sub> = √(<i>g</i>/ℓ)</div>
+        <p>It pushes the bob a little to the right of its motion in the north (to the left in the south), every swing. A long pendulum is used because it swings slowly and keeps going for hours; Foucault's pendulum in the Panthéon (1851) was 67 m long with a period of 16.4 s.</p>
+        <p><b>The model.</b> The linear equations above (small swings, no damping, the centrifugal part included in <i>g</i>), integrated with Runge–Kutta at 1/200 of a period. The "500× faster" Earth only exaggerates <i>Ω</i> so that the rosette can be seen; all numbers in the panel are for the real Earth.</p>
+      </div>
+    </details>
+    <details id="chkBox">
+      <summary id="chkSum">Check: numerical vs. analytical</summary>
+      <div class="panel" id="chk"></div>
+    </details>
+  </div>
+</div>
+<footer>Built with Claude (Anthropic) as coding assistant. Idea and physics checks: Lukas Schreyögg.</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const deg = x => x * 180 / Math.PI, rad = x => x * Math.PI / 180;
+const K = 8.9875517923e9, EPS0 = 8.8541878128e-12, MU0 = 1.25663706212e-6;
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+
+// canvas in CSS pixels; the CSS height is remembered once (cv.dataset.h), otherwise it grows on Retina
+function setupCanvas(cv, hCss) {
+  const dpr = window.devicePixelRatio || 1;
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute("height");
+  const w = cv.clientWidth, h = hCss || +cv.dataset.h;
+  cv.style.height = h + "px";
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+let pending = false;
+function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
+window.addEventListener("resize", () => schedule());
+
+// group of pills: one is "on"
+function pills(attr, onPick) {
+  const all = document.querySelectorAll(`[${attr}]`);
+  all.forEach(b => b.addEventListener("click", () => { all.forEach(x => x.classList.toggle("on", x === b)); onPick(b.getAttribute(attr)); schedule(); }));
+}
+function setPill(attr, val) { document.querySelectorAll(`[${attr}]`).forEach(x => x.classList.toggle("on", x.getAttribute(attr) === String(val))); }
+
+// numbers with SI prefixes
+function eng(v, unit, digits = 3) {
+  if (!isFinite(v)) return "–";
+  if (v === 0) return "0 " + unit;
+  const p = [[1e9, "G"], [1e6, "M"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "μ"], [1e-9, "n"], [1e-12, "p"], [1e-15, "f"]];
+  const a = Math.abs(v);
+  for (const [f, s] of p) if (a >= f * 0.9995) return String(parseFloat((v / f).toPrecision(digits))) + " " + s + unit;
+  return v.toExponential(2) + " " + unit;
+}
+const pct = v => (100 * v).toFixed(Math.abs(v) >= 0.0995 || v === 0 ? 1 : 2) + " %";
+
+// check tile: rows {name, num, ana, f (formatter), ref, tol (relative), abs (absolute tolerance)}
+function showChecks(rows, note) {
+  rows.forEach(r => { if (r.pass === undefined) r.pass = Math.abs(r.num - r.ana) <= Math.max(r.abs || 0, (r.tol ?? 1e-6) * Math.abs(r.ana)); });
+  $("chkSum").textContent = "Check: numerical vs. analytical " + (rows.every(r => r.pass) ? "✓" : "✗");
+  $("chk").innerHTML = rows.map(r => `<div class="crow"><span>${r.name}</span><span class="v"><b>${r.f(r.num)}</b> <span class="hint">vs ${r.f(r.ana)} (${r.ref})</span> ${r.pass ? "✓" : "✗"}</span></div>`).join("") +
+    (note ? `<div class="hint" style="margin-top:8px">${note}</div>` : "");
+  return rows;
+}
+
+// text with a halo in the background colour, so it stays readable on top of lines
+function label(ctx, text, x, y, opt = {}) {
+  ctx.font = `${opt.size || 12.5}px ${FONT}`; ctx.textAlign = opt.align || "left";
+  const cw = ctx.canvas.clientWidth, tw = ctx.measureText(text).width, al = opt.align || "left";   // keep the text inside the canvas
+  if (cw) { const x0 = al === "right" ? x - tw : al === "center" ? x - tw / 2 : x; if (x0 < 4) x += 4 - x0; else if (x0 + tw > cw - 4) x -= x0 + tw - (cw - 4); }
+  ctx.save(); ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = opt.bg || "#0E1626"; ctx.strokeText(text, x, y); ctx.restore();
+  ctx.fillStyle = opt.color || "#9a9a9a"; ctx.fillText(text, x, y); ctx.textAlign = "left";
+}
+// small open arrow head at (x, y) pointing along (ux, uy)
+function head(ctx, x, y, ux, uy, s = 5) {
+  const nx = -uy, ny = ux;
+  ctx.beginPath(); ctx.moveTo(x - ux * s + nx * s * 0.75, y - uy * s + ny * s * 0.75); ctx.lineTo(x, y); ctx.lineTo(x - ux * s - nx * s * 0.75, y - uy * s - ny * s * 0.75); ctx.stroke();
+}
+function arrow(ctx, x0, y0, x1, y1, s = 5) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  head(ctx, x1, y1, (x1 - x0) / L, (y1 - y0) / L, Math.min(s, L * 0.5));
+}
+// point charge: positive = white disc with a dark "+", negative = dark disc with a white ring and "−"
+function chargeDisc(ctx, x, y, q, r = 9, ghost = false) {
+  ctx.save();
+  if (ghost) { ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+  else if (q > 0) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); }
+  else { ctx.fillStyle = "#0E1626"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r - 0.8, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = ghost ? "rgba(255,255,255,0.6)" : q > 0 ? "#0E1626" : "#fff"; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+  const a = r * 0.45; ctx.beginPath(); ctx.moveTo(x - a, y); ctx.lineTo(x + a, y); if (q > 0) { ctx.moveTo(x, y - a); ctx.lineTo(x, y + a); } ctx.stroke();
+  ctx.restore();
+}
+// Gauss–Legendre nodes and weights on [-1, 1]
+function gaussLegendre(n) {
+  const x = new Float64Array(n), w = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 0;
+    for (let it = 0; it < 100; it++) {
+      let p1 = 1, p2 = 0;
+      for (let j = 1; j <= n; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; }
+      pp = n * (z * p1 - p2) / (z * z - 1);
+      const z1 = z; z = z1 - p1 / pp; if (Math.abs(z - z1) < 1e-15) break;
+    }
+    x[i] = z; w[i] = 2 / ((1 - z * z) * pp * pp);
+  }
+  return { x, w };
+}
+// integral of f over [a, b] with n Gauss–Legendre points
+const GL = {};
+function integrate(f, a, b, n = 64) {
+  const g = GL[n] || (GL[n] = gaussLegendre(n)); let s = 0;
+  for (let i = 0; i < n; i++) s += g.w[i] * f(0.5 * (b - a) * g.x[i] + 0.5 * (b + a));
+  return 0.5 * (b - a) * s;
+}
+
+
+// ======================================================================
+// Foucault pendulum in the frame of the floor (x east, y north, m, s)
+// ======================================================================
+const G0 = 9.81, OM = 2 * Math.PI / 86164.1;
+const state = { ph: 48.8 * Math.PI / 180, l: 67, A: 3, play: 1, earth: 1, run: true, t: 0, x: 0, y: 3, vx: 0, vy: 0, trail: [], drag: false };
+const fmtT = T => T < 60 ? T.toFixed(0) + " s" : T < 3600 ? (T / 60).toFixed(1) + " min" : T < 172800 ? (T / 3600).toFixed(2) + " h" : (T / 86400).toFixed(2) + " days";
+const w0 = () => Math.sqrt(G0 / state.l), Oz = () => state.earth * OM * Math.sin(state.ph);
+function release() { state.t = 0; state.x = 0; state.y = state.A; state.vx = 0; state.vy = 0; state.trail = []; state.cov = null; }
+function step(dt) { const w2 = G0 / state.l, oz = Oz(), f = q => [q[2], q[3], -w2 * q[0] + 2 * oz * q[3], -w2 * q[1] - 2 * oz * q[2]];
+  const q = [state.x, state.y, state.vx, state.vy], add = (a, d, c) => a.map((x, i) => x + c * d[i]);
+  const k1 = f(q), k2 = f(add(q, k1, dt / 2)), k3 = f(add(q, k2, dt / 2)), k4 = f(add(q, k3, dt)); const n = q.map((x, i) => x + dt / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i]));
+  [state.x, state.y, state.vx, state.vy] = n; state.t += dt; }
+// direction of the swing plane from the positions of the last swing (main axis of the scatter)
+function planeAngle() { const T = 2 * Math.PI / w0(), pts = state.trail.filter(p => p[2] > state.t - T); if (pts.length < 8) return null;
+  let sxx = 0, syy = 0, sxy = 0; for (const [x, y] of pts) { sxx += x * x; syy += y * y; sxy += x * y; } return 0.5 * Math.atan2(2 * sxy, sxx - syy); }
+
+// ======================================================================
+// Drawing: globe on the left, the floor from above on the right
+// ======================================================================
+let G = null;
+function layout(w) { const narrow = w < 640, H = narrow ? 600 : 440, gw = narrow ? w : 270;
+  return { w, H, narrow, gl: narrow ? { x: 0, y: 0, w, h: 200 } : { x: 0, y: 0, w: gw, h: H }, fl: narrow ? { x: 0, y: 206, w, h: H - 206 } : { x: gw + 10, y: 0, w: w - gw - 10, h: H } }; }
+function drawScene() {
+  const cv = $("scene"); G = layout(cv.clientWidth); const g = G, { ctx } = setupCanvas(cv, g.H), lab = (s, x, y, o = {}) => label(ctx, s, x, y, Object.assign({ size: 11, bg: "rgba(14,22,38,0.85)" }, o));
+  // ---- globe: axis, equator, the place at latitude φ, Ω and its vertical part
+  const Gp = g.gl, R = Math.min(Gp.w, Gp.h) * (g.narrow ? 0.27 : 0.3), cx = Gp.x + Gp.w / 2 - (g.narrow ? 40 : 0), cy = Gp.y + Gp.h / 2 + (g.narrow ? 16 : 0);
+  ctx.fillStyle = "#162137"; ctx.strokeStyle = "#3A4A66"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  ctx.strokeStyle = "#303E5F"; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(cx, cy, R, R * 0.18, 0, 0, 2 * Math.PI); ctx.stroke();
+  ctx.strokeStyle = "#9a9a9a"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(cx, cy + R + 14); ctx.lineTo(cx, cy - R - 10); ctx.stroke(); ctx.strokeStyle = "#fff"; arrow(ctx, cx, cy - R - 10, cx, cy - R - 34, 6); lab("Ω (one turn per 23.93 h)", cx + 8, cy - R - 30, { color: "#d6d6d6" });
+  const ph = state.ph, px = cx + R * Math.cos(ph), py = cy - R * Math.sin(ph);
+  ctx.strokeStyle = "#4F5D78"; ctx.beginPath(); ctx.ellipse(cx, py, R * Math.cos(ph), R * Math.cos(ph) * 0.18, 0, 0, 2 * Math.PI); ctx.stroke();
+  ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = "#4F5D78"; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(px, py); ctx.moveTo(cx, cy); ctx.lineTo(cx + R, cy); ctx.stroke(); ctx.restore();
+  ctx.strokeStyle = "#9a9a9a"; ctx.beginPath(); ctx.arc(cx, cy, 24, -Math.max(0, ph), -Math.min(0, ph)); ctx.stroke(); lab(`φ = ${(ph * 180 / Math.PI).toFixed(1)}°`, cx + 30, cy - 12 * Math.sign(ph || 1) + 4, { size: 10.5 });
+  // local vertical part of Ω at the place
+  const L = 30 * Math.abs(Math.sin(ph)) + 0.01, ux = Math.cos(ph), uy = -Math.sin(ph), sg = Math.sign(Math.sin(ph)) || 1;
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; if (L > 4) arrow(ctx, px + 8 * ux * sg, py + 8 * uy * sg, px + (8 + L) * ux * sg, py + (8 + L) * uy * sg, 6);
+  lab("Ω sin φ", px + (16 + L) * ux * sg + (g.narrow ? 0 : 0), py + (16 + L) * uy * sg + 4, { color: "#fff", align: ux * sg > 0 ? "left" : "right" });
+  ctx.fillStyle = state.drag ? "#fff" : "#d6d6d6"; ctx.beginPath(); ctx.arc(px, py, 6, 0, 2 * Math.PI); ctx.fill();
+  if (!g.narrow) lab("drag the pendulum to another latitude", Gp.x + 12, Gp.y + Gp.h - 14, { size: 10.5 });
+  state.globe = { cx, cy, R };
+  // ---- floor from above
+  const F = g.fl, fx = F.x + F.w / 2, fy = F.y + F.h / 2 + 6, FR = Math.min(F.w, F.h) * 0.4, S = FR / (state.A * 1.12), X = x => fx + x * S, Y = y => fy - y * S;
+  ctx.strokeStyle = "#26324A"; ctx.lineWidth = 1; if (!g.narrow) { ctx.beginPath(); ctx.moveTo(F.x - 5, 0); ctx.lineTo(F.x - 5, g.H); ctx.stroke(); }
+  ctx.fillStyle = "#142035"; ctx.strokeStyle = "#3A4A66"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(fx, fy, FR * 1.08, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  for (let k = 0; k < 72; k++) { const a = k * Math.PI / 36, r1 = FR * 1.08, r2 = FR * (k % 6 ? 1.04 : 1.0); ctx.strokeStyle = "#3A4A66"; ctx.beginPath(); ctx.moveTo(fx + r1 * Math.cos(a), fy - r1 * Math.sin(a)); ctx.lineTo(fx + r2 * Math.cos(a), fy - r2 * Math.sin(a)); ctx.stroke(); }
+  for (const [txt, a] of [["N", Math.PI / 2], ["E", 0], ["S", -Math.PI / 2], ["W", Math.PI]]) lab(txt, fx + FR * 1.18 * Math.cos(a), fy - FR * 1.18 * Math.sin(a) + 4, { align: "center", color: "#d6d6d6", size: 12 });
+  // plane at release (dashed) and now (solid), angle between
+  ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = "rgba(255,255,255,0.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(fx, fy - FR); ctx.lineTo(fx, fy + FR); ctx.stroke(); ctx.restore();
+  const pa = planeAngle();
+  // track of the bob, fading
+  const n = state.trail.length; if (n > 1) { ctx.lineWidth = 1.2; for (let i = 1; i < n; i++) { const a = 0.08 + 0.75 * i / n; ctx.strokeStyle = `rgba(255,255,255,${a.toFixed(3)})`; ctx.beginPath(); ctx.moveTo(X(state.trail[i - 1][0]), Y(state.trail[i - 1][1])); ctx.lineTo(X(state.trail[i][0]), Y(state.trail[i][1])); ctx.stroke(); } }
+  if (pa !== null) { let turned = Math.PI / 2 - pa; while (turned > Math.PI / 2) turned -= Math.PI; while (turned < -Math.PI / 2) turned += Math.PI;
+    if (Math.abs(turned) > 0.004) { ctx.strokeStyle = "#9a9a9a"; ctx.lineWidth = 1; ctx.beginPath(); const a0 = -Math.PI / 2, a1 = -(pa); ctx.arc(fx, fy, FR * 0.35, Math.min(a0, a1 - Math.PI * 0), Math.max(a0, a1)); ctx.stroke();
+      const am = (a0 + a1) / 2; lab(`turned ${(turned * 180 / Math.PI).toFixed(1)}°`, fx + FR * 0.42 * Math.cos(am), fy + FR * 0.42 * Math.sin(am) + 4, { color: "#fff", size: 11.5, align: Math.cos(am) >= 0 ? "left" : "right" }); } }
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(X(state.x), Y(state.y), 7, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = "#6a6a70"; ctx.beginPath(); ctx.arc(fx, fy, 2.5, 0, 2 * Math.PI); ctx.fill();
+  lab("the floor from above (turns with the Earth)", F.x + 10, F.y + 18, { color: "#d6d6d6", size: 11.5 });
+  // with the 500× faster Earth, the clock shows Earth time: the plane has turned as far as on the real Earth after 500 t
+  lab(`time passed: ${fmtT(state.t * state.earth)}` + (state.earth > 1 ? " of Earth time" : ""), F.x + F.w - 10, F.y + (g.narrow ? 36 : 18), { align: "right", color: "#d6d6d6", size: 11.5 });
+  if (state.earth > 1) lab(`Earth turning 500× faster: ${fmtT(state.t)} of swinging = ${fmtT(state.t * state.earth)} on the real Earth`, F.x + F.w - 10, F.y + (g.narrow ? 52 : 34), { align: "right", size: 10.5 });
+  lab(`1 m`, F.x + 18 + S / 2, F.y + F.h - 18, { align: "center", size: 10.5 }); ctx.strokeStyle = "#6a6a70"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(F.x + 18, F.y + F.h - 30); ctx.lineTo(F.x + 18 + S, F.y + F.h - 30); ctx.stroke();
+}
+function render() {
+  drawScene();
+  const ph = state.ph, s = Math.sin(ph), T = 2 * Math.PI * Math.sqrt(state.l / G0), d = x => x.toFixed(2);
+  $("phv").textContent = (ph * 180 / Math.PI).toFixed(1) + "°" + (ph > 0 ? " N" : ph < 0 ? " S" : ""); $("lv").textContent = state.l.toFixed(0) + " m"; $("av").textContent = state.A.toFixed(1) + " m";
+  $("ph").value = (ph * 180 / Math.PI).toFixed(1);
+  $("rate").textContent = Math.abs(s) < 1e-6 ? "0°/h" : `${(OM * Math.abs(s) * 3600 * 180 / Math.PI).toFixed(2)}°/h ${s > 0 ? "clockwise" : "anticlockwise"}`;
+  $("full").textContent = Math.abs(s) < 1e-6 ? "never" : `${(86164.1 / 3600 / Math.abs(s)).toFixed(1)} h`;
+  $("per").textContent = d(T) + " s"; $("sph").textContent = (3600 / T).toFixed(0);
+  $("shift").textContent = `${(state.A * OM * Math.abs(s) * T * 1000).toFixed(2)} mm`;   // angle per period × amplitude
+  const pa = planeAngle(); let turned = pa === null ? 0 : Math.PI / 2 - pa; while (turned > Math.PI / 2) turned -= Math.PI; while (turned < -Math.PI / 2) turned += Math.PI;
+  const expect = Oz() * Math.max(0, state.t - Math.PI / w0()), wrap = a => { while (a > Math.PI / 2) a -= Math.PI; while (a < -Math.PI / 2) a += Math.PI; return a; };
+  $("turned").textContent = `${fmtT(state.t * state.earth)}${state.earth > 1 ? " Earth time" : ""}, ${(turned * 180 / Math.PI).toFixed(1)}° vs ${(wrap(expect) * 180 / Math.PI).toFixed(1)}°`;
+  $("hint").textContent = state.play === 1 && state.earth === 1 ? "At real speed the plane turns too slowly to see: try 1 hour per s." : "";
+  $("say").textContent = "The floor under the pendulum turns with the Earth, the pendulum does not. Pick a place and a length; speed up the clock to watch the swing plane turn against the compass on the floor.";
+}
+let lastT = performance.now();
+function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!document.hidden && state.run && !state.drag) { const T = 2 * Math.PI / w0(), h = T / 200, total = dt * state.play, n = Math.max(1, Math.round(total / h)), every = Math.max(1, Math.round(n / 60));
+    for (let i = 0; i < n; i++) { step(total / n); if (i % every === 0) state.trail.push([state.x, state.y, state.t]); }
+    const keep = Math.max(1.6 * T, 1.2 * state.play); while (state.trail.length && state.trail[0][2] < state.t - keep) state.trail.shift(); if (state.trail.length > 4000) state.trail.splice(0, state.trail.length - 4000); }
+  render(); requestAnimationFrame(frame); }
+
+// ======================================================================
+// Checks
+// ======================================================================
+function checks() {
+  const keep = Object.assign({}, state); const simTurn = (ph, l, earth, hours) => { Object.assign(state, { ph, l, A: 3, earth }); release(); const T = 2 * Math.PI / w0(), h = T / 200, n = Math.round(hours * 3600 / h);
+    let E0 = null, dE = 0; for (let i = 0; i < n; i++) { step(h); if (i > n - 400) state.trail.push([state.x, state.y, state.t]); const E = 0.5 * (state.vx ** 2 + state.vy ** 2) + 0.5 * G0 / state.l * (state.x ** 2 + state.y ** 2); if (E0 === null) E0 = E; dE = Math.max(dE, Math.abs(E - E0) / E0); }
+    let pa = planeAngle(), tr = Math.PI / 2 - pa; return { tr, dE, T }; };
+  // 1) Paris, 67 m, 1 hour of real Earth: turned angle vs Ω sin φ · t
+  const r1 = simTurn(48.85 * Math.PI / 180, 67, 1, 1), e1 = OM * Math.sin(48.85 * Math.PI / 180) * (3600 - r1.T / 2);   // the plane is read off the last swing, i.e. half a period ago on average
+  // 2) pole, 20 m, 3 hours
+  const r2 = simTurn(Math.PI / 2, 20, 1, 3), e2 = OM * (3 * 3600 - r2.T / 2);
+  Object.assign(state, keep); release();
+  showChecks([
+    { name: "Paris, 67 m, after 1 h: angle of the swing plane from the simulation", num: r1.tr * 180 / Math.PI, ana: e1 * 180 / Math.PI, f: x => x.toFixed(4) + "°", ref: "Ω sin φ · (t − T/2)", tol: 2e-4 },
+    { name: "North Pole, 20 m, after 3 h", num: r2.tr * 180 / Math.PI, ana: e2 * 180 / Math.PI, f: x => x.toFixed(4) + "°", ref: "Ω · (t − T/2)", tol: 2e-4 },
+    { name: "Energy over those 3 h (the Coriolis force does no work)", num: r2.dE, ana: 0, f: x => x.toExponential(1), ref: "0", abs: 1e-5 },
+  ], "The simulation integrates the two coupled equations with the Coriolis terms (Runge–Kutta, 1/200 of a period) for 1 h and 3 h of real time and reads off the direction of the swing plane from the last swing; that direction belongs to the middle of the swing, half a period earlier. Line 3 is the drift of the energy in the numerical integration.");
+}
+
+// ======================================================================
+// Interaction
+// ======================================================================
+const scene = $("scene");
+function local(ev) { const r = scene.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+scene.addEventListener("pointerdown", ev => { const [x, y] = local(ev), gb = state.globe; if (!gb) return; const px = gb.cx + gb.R * Math.cos(state.ph), py = gb.cy - gb.R * Math.sin(state.ph);
+  if (Math.hypot(x - px, y - py) < 18 || Math.hypot(x - gb.cx, y - gb.cy) < gb.R) { state.drag = true; scene.setPointerCapture(ev.pointerId); move(x, y); } });
+function move(x, y) { const gb = state.globe, a = Math.atan2(gb.cy - y, Math.max(1, x - gb.cx)); state.ph = Math.round(Math.max(-90, Math.min(90, a * 180 / Math.PI)) * 2) / 2 * Math.PI / 180; release(); }
+scene.addEventListener("pointermove", ev => { if (state.drag) { const [x, y] = local(ev); move(x, y); } });
+const end = () => { state.drag = false; }; scene.addEventListener("pointerup", end); scene.addEventListener("pointercancel", end);
+$("ph").addEventListener("input", e => { state.ph = +e.target.value * Math.PI / 180; release(); });
+$("l").addEventListener("input", e => { state.l = +e.target.value; release(); });
+$("a").addEventListener("input", e => { state.A = +e.target.value; release(); });
+const PLACES = { paris: [48.85, 67], munich: [48.14, 30], pole: [90, 30], equator: [0, 30] };
+pills("data-place", k => { const [p, l] = PLACES[k]; state.ph = p * Math.PI / 180; state.l = l; $("l").value = l; release(); document.querySelectorAll("[data-place]").forEach(b => b.classList.remove("on")); });
+pills("data-play", v => { state.play = +v; state.trail = []; });
+pills("data-earth", v => { state.earth = +v; release(); });
+$("pause").addEventListener("click", () => { state.run = !state.run; $("pause").textContent = state.run ? "⏸ Pause" : "▶ Play"; $("pause").classList.toggle("on", !state.run); });
+$("again").addEventListener("click", release);
+checks(); release();
+requestAnimationFrame(frame);
+window.VIZ = { state, render, release, step, planeAngle };
+
+</script>
+</body>
+</html>

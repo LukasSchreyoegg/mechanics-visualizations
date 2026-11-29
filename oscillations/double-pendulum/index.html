@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A double pendulum: why can't you predict it? · Double pendulum</title>
+<style>
+  :root { --bg: #0E1626; --panel: #142035; --line: #26324A; --text: #d6d6d6; --dim: #9a9a9a; --track: #4F5D78; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 26px 24px 10px; }
+  h1 { font-size: 22px; font-weight: 500; color: #fff; margin: 0; }
+  .say { color: var(--dim); font-size: 14px; margin: 4px 0 14px; min-height: 42px; }
+  canvas { display: block; width: 100%; }
+  #scene { border-radius: 14px; cursor: grab; touch-action: none; background: #0E1626; }
+  #scene.drag { cursor: grabbing; }
+  .legend { font-size: 12.5px; color: var(--dim); margin-top: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1.25fr 1.1fr; gap: 28px; margin-top: 16px; align-items: start; }
+  @media (max-width: 720px) { .row { grid-template-columns: 1fr; gap: 16px; } }
+  .lab { color: var(--dim); font-size: 12.5px; }
+  .big { color: #fff; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .mid { color: #fff; font-size: 18px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; background: transparent; margin: 8px 0 10px; }
+  input[type=range]:focus { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; margin-top: -6px; box-shadow: none; }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; box-shadow: none; }
+  .pill { display: inline-block; background: transparent; color: var(--text); border: 1px solid var(--track); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; margin: 0 4px 6px 0; }
+  .pill:hover { background: #fff; color: #090E1A; }
+  .pill.on { border-color: #e6e6e6; color: #fff; }
+  .pill.on:hover { color: #090E1A; }
+  .vals { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .vals b { color: #fff; font-weight: 400; }
+  .bar { height: 8px; border-radius: 99px; background: #1A2740; overflow: hidden; margin: 4px 0 8px; }
+  .bar > div { height: 100%; border-radius: 99px; background: #e6e6e6; }
+  .more { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+  details { flex: 0 0 auto; }
+  details[open] { flex-basis: 100%; }
+  details > summary { list-style: none; display: inline-block; border: 1px solid #2E3B59; color: var(--dim); border-radius: 999px; padding: 5px 14px; font-size: 13px; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary:hover, details[open] > summary { border-color: #e6e6e6; color: #fff; }
+  .panel { background: var(--panel); border-radius: 14px; padding: 14px 18px; margin-top: 10px; }
+  .panel p { font-size: 13.5px; }
+  .eq { font-family: "Times New Roman", Times, serif; font-size: 16px; color: #fff; text-align: center; margin: 8px 0; }
+  .eq i, .panel i { font-family: "Times New Roman", Times, serif; font-size: 1.08em; }
+  .crow { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .crow:last-child { border-bottom: none; }
+  .crow .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .crow .v b { color: #fff; font-weight: 400; }
+  .hint { color: var(--dim); font-size: 12px; }
+  footer { color: #7a7a7a; font-size: 12px; max-width: 1100px; margin: 0 auto; padding: 18px 24px 30px; }
+
+  #scene { touch-action: none; }
+  @media (max-width: 600px) { .crow { flex-wrap: wrap; } .crow .v { white-space: normal; text-align: right; margin-left: auto; } .panel { overflow-wrap: anywhere; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>A double pendulum: why can't you predict it?</h1>
+  <div class="say" id="say"></div>
+  <canvas id="scene" height="460"></canvas>
+  <div class="legend">Two double pendulums A (white) and B (grey) start a tiny angle δ apart; drag the bobs of A to set the start. Right: their difference on a logarithmic scale with the measured exponential growth, and the horizontal position of both lower bobs.</div>
+
+  <div class="row">
+    <div>
+      <div class="lab">Start angles θ₁(0), θ₂(0) <b id="av" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="a1" min="-180" max="180" step="0.5" value="120" aria-label="Start angle upper rod">
+      <input type="range" id="a2" min="-180" max="180" step="0.5" value="-20" aria-label="Start angle lower rod">
+      <div class="lab" style="margin-top:6px">Start difference δ (B: θ₂ larger by δ) <b id="dv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="d" min="-9" max="-1" step="1" value="-6" aria-label="Start difference">
+      <div class="lab" style="margin-top:6px">Upper length ℓ₁ <b id="l1v" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="l1" min="0.2" max="2" step="0.01" value="1" aria-label="Upper length">
+      <div class="lab" style="margin-top:6px">Ratios ℓ₂/ℓ₁ and m₂/m₁ (m₁ = 1 kg) <b id="rv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="lr" min="0.25" max="3" step="0.05" value="1" aria-label="Length ratio">
+      <input type="range" id="mr" min="0" max="1000" step="1" value="500" aria-label="Mass ratio">
+      <div style="margin-top:6px"><button class="pill" data-pre="small">small swing</button><button class="pill" data-pre="mode1">normal mode 1</button><button class="pill" data-pre="mode2">normal mode 2</button><button class="pill on" data-pre="wild">wild (120°, −20°)</button><button class="pill" data-pre="horiz">both horizontal</button><button class="pill" data-pre="high">high (150°, 150°)</button></div>
+    </div>
+    <div>
+      <div class="lab">They look different after</div>
+      <div class="big" id="ts"></div>
+      <div class="vals"><span>predicted ln(0.1/δ)/λ</span><b id="tp"></b></div>
+      <div class="vals"><span>Lyapunov exponent λ (measured), difference ×2 every</span><b id="ly"></b></div>
+      <div class="vals"><span>difference now</span><b id="sep"></b></div>
+      <div class="vals"><span>small swings: ω of the two normal modes</span><b id="w"></b></div>
+      <div class="vals"><span>can the lower / upper rod flip over?</span><b id="fl"></b></div>
+      <div class="vals"><span>energy kept by the integration</span><b id="en"></b></div>
+    </div>
+    <div>
+      <div class="lab">View</div>
+      <div style="margin-top:4px"><button class="pill on" data-view="overlay">overlaid</button><button class="pill" data-view="side">side by side</button><button class="pill on" id="tr">traces</button></div>
+      <div class="lab" style="margin-top:8px">Playback</div>
+      <div style="margin-top:4px"><button class="pill" data-rate="0.25">¼×</button><button class="pill" data-rate="0.5">½×</button><button class="pill on" data-rate="1">1×</button><button class="pill" data-rate="2">2×</button></div>
+      <div style="margin-top:4px"><button class="pill" id="go">▶ Start again</button><button class="pill" id="pause">⏸ Pause</button></div>
+    </div>
+  </div>
+
+  <div class="more">
+    <details id="how">
+      <summary>How it works</summary>
+      <div class="panel">
+        <p><b>How to use it.</b> Two double pendulums A (white) and B (grey) start at rest; B's lower rod is turned by the tiny angle δ more. Drag the upper or lower bob of A to set the start angles (each measured against the vertical), or use the sliders and presets; overlaid, B is drawn under A, so you see the moment they split. The diagrams show the difference between them on a logarithmic scale and the horizontal position of both lower bobs. The playback rate stays the same during a run.</p>
+        <p><b>Lagrangian.</b> Point masses <i>m</i><sub>1</sub>, <i>m</i><sub>2</sub> on massless rods <i>ℓ</i><sub>1</sub>, <i>ℓ</i><sub>2</sub>:</p>
+        <div class="eq"><i>T</i> = ½(<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub>)<i>ℓ</i><sub>1</sub><sup>2</sup><i>θ̇</i><sub>1</sub><sup>2</sup> + ½<i>m</i><sub>2</sub><i>ℓ</i><sub>2</sub><sup>2</sup><i>θ̇</i><sub>2</sub><sup>2</sup> + <i>m</i><sub>2</sub><i>ℓ</i><sub>1</sub><i>ℓ</i><sub>2</sub><i>θ̇</i><sub>1</sub><i>θ̇</i><sub>2</sub> cos(<i>θ</i><sub>1</sub> − <i>θ</i><sub>2</sub>),&nbsp;&nbsp; <i>V</i> = (<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub>)<i>gℓ</i><sub>1</sub>(1 − cos <i>θ</i><sub>1</sub>) + <i>m</i><sub>2</sub><i>gℓ</i><sub>2</sub>(1 − cos <i>θ</i><sub>2</sub>)</div>
+        <p>The Euler–Lagrange equations give a linear 2 × 2 system for <i>θ̈</i><sub>1</sub>, <i>θ̈</i><sub>2</sub> with the determinant <i>ℓ</i><sub>1</sub><i>ℓ</i><sub>2</sub>(<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub> sin<sup>2</sup>(<i>θ</i><sub>1</sub> − <i>θ</i><sub>2</sub>)) &gt; 0, solved in every step. <i>L</i> does not depend on time, so the energy <i>E</i> = <i>T</i> + <i>V</i> is conserved. Everything is deterministic: the same start gives the same motion.</p>
+        <p><b>Small swings.</b> Linearised, <i>θ</i><sub>i</sub> = <i>a</i><sub>i</sub> cos <i>ωt</i> has a solution only if <i>m</i><sub>1</sub><i>ℓ</i><sub>1</sub><i>ℓ</i><sub>2</sub><i>ω</i><sup>4</sup> − (<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub>)<i>g</i>(<i>ℓ</i><sub>1</sub> + <i>ℓ</i><sub>2</sub>)<i>ω</i><sup>2</sup> + (<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub>)<i>g</i><sup>2</sup> = 0, with <i>a</i><sub>2</sub>/<i>a</i><sub>1</sub> = (<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub>)(<i>g</i> − <i>ω</i><sup>2</sup><i>ℓ</i><sub>1</sub>)/(<i>m</i><sub>2</sub><i>ω</i><sup>2</sup><i>ℓ</i><sub>2</sub>). For equal masses and lengths <i>ω</i><sup>2</sup> = (<i>g</i>/<i>ℓ</i>)(2 ∓ √2) with <i>a</i><sub>2</sub>/<i>a</i><sub>1</sub> = ±√2. The presets "normal mode 1/2" start exactly in these shapes; then A and B stay together.</p>
+        <p><b>Chaos.</b> At larger energy neighbouring motions separate on average like δ e<sup><i>λt</i></sup>; <i>λ</i> is the largest Lyapunov exponent. The page measures it while you watch (Benettin's method): a third, invisible copy runs 10⁻⁸ away from A, every 0.05 s its distance is measured, ln(distance/10⁻⁸) is added up and the copy is pulled back to 10⁻⁸ along the same direction; <i>λ</i> is the sum divided by the time (angles in rad, angular velocities divided by √(<i>g</i>/<i>ℓ</i><sub>1</sub>)). B looks different once the difference reaches about 0.1 rad, after <i>t</i> ≈ ln(0.1/δ)/<i>λ</i>: ten times more precise starting values buy only ln 10/<i>λ</i> more time. That is why the motion, and the weather, cannot be predicted for long although nothing in it is random.</p>
+        <p><b>Flipping over.</b> The lower rod can only pass over the top if the energy is at least 2<i>m</i><sub>2</sub><i>gℓ</i><sub>2</sub>, the upper one needs 2(<i>m</i><sub>1</sub> + <i>m</i><sub>2</sub>)<i>gℓ</i><sub>1</sub>. Below these energies a flip is impossible, above them possible, not certain.</p>
+        <p><b>Where it comes back.</b> The single pendulum (one degree of freedom, never chaotic), coupled pendulums (the same normal-mode method), the least-action principle, phase space (a small cloud keeps its area but is stretched and folded), the three-body problem and the long-term orbits of the planets.</p>
+        <p><b>The model.</b> Point masses on massless rigid rods, no friction. Runge–Kutta with a fixed step (at most 1/2000 s) for A, B and the Lyapunov copy, with the same steps for all of them, so the difference between A and B is physics, not rounding, until it reaches about 10⁻¹³.</p>
+      </div>
+    </details>
+    <details id="chkBox">
+      <summary id="chkSum">Check: numerical vs. analytical</summary>
+      <div class="panel" id="chk"></div>
+    </details>
+  </div>
+</div>
+<footer>Built with Claude (Anthropic) as coding assistant. Idea and physics checks: Lukas Schreyögg.</footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const deg = x => x * 180 / Math.PI, rad = x => x * Math.PI / 180;
+const K = 8.9875517923e9, EPS0 = 8.8541878128e-12, MU0 = 1.25663706212e-6;
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+
+// canvas in CSS pixels; the CSS height is remembered once (cv.dataset.h), otherwise it grows on Retina
+function setupCanvas(cv, hCss) {
+  const dpr = window.devicePixelRatio || 1;
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute("height");
+  const w = cv.clientWidth, h = hCss || +cv.dataset.h;
+  cv.style.height = h + "px";
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+let pending = false;
+function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
+window.addEventListener("resize", () => schedule());
+
+// group of pills: one is "on"
+function pills(attr, onPick) {
+  const all = document.querySelectorAll(`[${attr}]`);
+  all.forEach(b => b.addEventListener("click", () => { all.forEach(x => x.classList.toggle("on", x === b)); onPick(b.getAttribute(attr)); schedule(); }));
+}
+function setPill(attr, val) { document.querySelectorAll(`[${attr}]`).forEach(x => x.classList.toggle("on", x.getAttribute(attr) === String(val))); }
+
+// numbers with SI prefixes
+function eng(v, unit, digits = 3) {
+  if (!isFinite(v)) return "–";
+  if (v === 0) return "0 " + unit;
+  const p = [[1e9, "G"], [1e6, "M"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "μ"], [1e-9, "n"], [1e-12, "p"], [1e-15, "f"]];
+  const a = Math.abs(v);
+  for (const [f, s] of p) if (a >= f * 0.9995) return String(parseFloat((v / f).toPrecision(digits))) + " " + s + unit;
+  return v.toExponential(2) + " " + unit;
+}
+const pct = v => (100 * v).toFixed(Math.abs(v) >= 0.0995 || v === 0 ? 1 : 2) + " %";
+
+// check tile: rows {name, num, ana, f (formatter), ref, tol (relative), abs (absolute tolerance)}
+function showChecks(rows, note) {
+  rows.forEach(r => { if (r.pass === undefined) r.pass = Math.abs(r.num - r.ana) <= Math.max(r.abs || 0, (r.tol ?? 1e-6) * Math.abs(r.ana)); });
+  $("chkSum").textContent = "Check: numerical vs. analytical " + (rows.every(r => r.pass) ? "✓" : "✗");
+  $("chk").innerHTML = rows.map(r => `<div class="crow"><span>${r.name}</span><span class="v"><b>${r.f(r.num)}</b> <span class="hint">vs ${r.f(r.ana)} (${r.ref})</span> ${r.pass ? "✓" : "✗"}</span></div>`).join("") +
+    (note ? `<div class="hint" style="margin-top:8px">${note}</div>` : "");
+  return rows;
+}
+
+// text with a halo in the background colour, so it stays readable on top of lines
+function label(ctx, text, x, y, opt = {}) {
+  ctx.font = `${opt.size || 12.5}px ${FONT}`; ctx.textAlign = opt.align || "left";
+  const cw = ctx.canvas.clientWidth, tw = ctx.measureText(text).width, al = opt.align || "left";   // keep the text inside the canvas
+  if (cw) { const x0 = al === "right" ? x - tw : al === "center" ? x - tw / 2 : x; if (x0 < 4) x += 4 - x0; else if (x0 + tw > cw - 4) x -= x0 + tw - (cw - 4); }
+  ctx.save(); ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = opt.bg || "#0E1626"; ctx.strokeText(text, x, y); ctx.restore();
+  ctx.fillStyle = opt.color || "#9a9a9a"; ctx.fillText(text, x, y); ctx.textAlign = "left";
+}
+// small open arrow head at (x, y) pointing along (ux, uy)
+function head(ctx, x, y, ux, uy, s = 5) {
+  const nx = -uy, ny = ux;
+  ctx.beginPath(); ctx.moveTo(x - ux * s + nx * s * 0.75, y - uy * s + ny * s * 0.75); ctx.lineTo(x, y); ctx.lineTo(x - ux * s - nx * s * 0.75, y - uy * s - ny * s * 0.75); ctx.stroke();
+}
+function arrow(ctx, x0, y0, x1, y1, s = 5) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  head(ctx, x1, y1, (x1 - x0) / L, (y1 - y0) / L, Math.min(s, L * 0.5));
+}
+// point charge: positive = white disc with a dark "+", negative = dark disc with a white ring and "−"
+function chargeDisc(ctx, x, y, q, r = 9, ghost = false) {
+  ctx.save();
+  if (ghost) { ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+  else if (q > 0) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); }
+  else { ctx.fillStyle = "#0E1626"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r - 0.8, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = ghost ? "rgba(255,255,255,0.6)" : q > 0 ? "#0E1626" : "#fff"; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+  const a = r * 0.45; ctx.beginPath(); ctx.moveTo(x - a, y); ctx.lineTo(x + a, y); if (q > 0) { ctx.moveTo(x, y - a); ctx.lineTo(x, y + a); } ctx.stroke();
+  ctx.restore();
+}
+// Gauss–Legendre nodes and weights on [-1, 1]
+function gaussLegendre(n) {
+  const x = new Float64Array(n), w = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 0;
+    for (let it = 0; it < 100; it++) {
+      let p1 = 1, p2 = 0;
+      for (let j = 1; j <= n; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; }
+      pp = n * (z * p1 - p2) / (z * z - 1);
+      const z1 = z; z = z1 - p1 / pp; if (Math.abs(z - z1) < 1e-15) break;
+    }
+    x[i] = z; w[i] = 2 / ((1 - z * z) * pp * pp);
+  }
+  return { x, w };
+}
+// integral of f over [a, b] with n Gauss–Legendre points
+const GL = {};
+function integrate(f, a, b, n = 64) {
+  const g = GL[n] || (GL[n] = gaussLegendre(n)); let s = 0;
+  for (let i = 0; i < n; i++) s += g.w[i] * f(0.5 * (b - a) * g.x[i] + 0.5 * (b + a));
+  return 0.5 * (b - a) * s;
+}
+
+
+// ======================================================================
+// Physics: the double pendulum; copies A, B (δ apart) and a Lyapunov copy C
+// ======================================================================
+const G0 = 9.81, DEG = Math.PI / 180;
+const MOF = v => 0.05 * Math.pow(400, v / 1000), VOFM = m => Math.round(1000 * Math.log(m / 0.05) / Math.log(400));   // m₂/m₁ 0.05 … 20
+const state = { th1: 120 * DEG, th2: -20 * DEG, d: 1e-6, l1: 1, lr: 1, mr: 1, view: "overlay", traces: true, rate: 1, A: null, B: null, C: null, t: 0, hist: [], trA: [], trB: [], tSep: null, lsum: 0, lt: 0, nextR: 0.05, play: true, drag: 0 };
+const prm = () => ({ m1: 1, m2: state.mr, l1: state.l1, l2: state.l1 * state.lr });
+function der(y, p) { const [a1, a2, w1, w2] = y, { m1, m2, l1, l2 } = p, d = a1 - a2, den = 2 * m1 + m2 - m2 * Math.cos(2 * d);
+  const e1 = (-G0 * (2 * m1 + m2) * Math.sin(a1) - m2 * G0 * Math.sin(a1 - 2 * a2) - 2 * Math.sin(d) * m2 * (w2 * w2 * l2 + w1 * w1 * l1 * Math.cos(d))) / (l1 * den);
+  const e2 = (2 * Math.sin(d) * (w1 * w1 * l1 * (m1 + m2) + G0 * (m1 + m2) * Math.cos(a1) + w2 * w2 * l2 * m2 * Math.cos(d))) / (l2 * den); return [w1, w2, e1, e2]; }
+function rk(y, h, p) { const k1 = der(y, p), k2 = der(y.map((q, i) => q + h / 2 * k1[i]), p), k3 = der(y.map((q, i) => q + h / 2 * k2[i]), p), k4 = der(y.map((q, i) => q + h * k3[i]), p); return y.map((q, i) => q + h / 6 * (k1[i] + 2 * k2[i] + 2 * k3[i] + k4[i])); }
+function energy(y, p) { const [a1, a2, w1, w2] = y, { m1, m2, l1, l2 } = p; return 0.5 * (m1 + m2) * l1 * l1 * w1 * w1 + 0.5 * m2 * l2 * l2 * w2 * w2 + m2 * l1 * l2 * w1 * w2 * Math.cos(a1 - a2) + (m1 + m2) * G0 * l1 * (1 - Math.cos(a1)) + m2 * G0 * l2 * (1 - Math.cos(a2)); }
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const sepAB = () => Math.hypot(wrap(state.A[0] - state.B[0]), wrap(state.A[1] - state.B[1]));
+function modes(p) { const { m1, m2, l1, l2 } = p, M = m1 + m2, a = m1 * l1 * l2, b = -M * G0 * (l1 + l2), c = M * G0 * G0, D = Math.sqrt(b * b - 4 * a * c), o2 = [(-b - D) / (2 * a), (-b + D) / (2 * a)];
+  return o2.map(w2 => ({ w: Math.sqrt(w2), r: M * (G0 - w2 * l1) / (m2 * w2 * l2) })); }
+const stepH = () => Math.min(1 / 2000, Math.sqrt(Math.min(state.l1, state.l1 * state.lr) / G0) / 400);
+function restart() { state.A = [state.th1, state.th2, 0, 0]; state.B = [state.th1, state.th2 + state.d, 0, 0]; state.C = [state.th1 + 1e-8, state.th2, 0, 0]; state.t = 0; state.hist = [[0, state.d, Math.sin(state.th1) * prm().l1 + Math.sin(state.th2) * prm().l2, Math.sin(state.th1) * prm().l1 + Math.sin(state.th2 + state.d) * prm().l2]];
+  state.trA = []; state.trB = []; state.tSep = null; state.lsum = 0; state.lt = 0; state.nextR = 0.05; state.E0 = energy(state.A, prm()); }
+function advance(dt) { const p = prm(), h = stepH(), sim = dt * state.rate, n = Math.max(1, Math.round(sim / h)), w0 = Math.sqrt(G0 / p.l1);
+  for (let i = 0; i < n; i++) { state.A = rk(state.A, h, p); state.B = rk(state.B, h, p); state.C = rk(state.C, h, p); state.t += h;
+    if (state.t >= state.nextR) { const dv = [state.C[0] - state.A[0], state.C[1] - state.A[1], (state.C[2] - state.A[2]) / w0, (state.C[3] - state.A[3]) / w0], dist = Math.hypot(...dv) || 1e-30;
+      state.lsum += Math.log(dist / 1e-8); state.lt = state.t; const f = 1e-8 / dist; state.C = [state.A[0] + dv[0] * f, state.A[1] + dv[1] * f, state.A[2] + dv[2] * f * w0, state.A[3] + dv[3] * f * w0]; state.nextR += 0.05; } }
+  const s = sepAB(); if (state.tSep === null && s > 0.1) state.tSep = state.t;
+  state.hist.push([state.t, s, p.l1 * Math.sin(state.A[0]) + p.l2 * Math.sin(state.A[1]), p.l1 * Math.sin(state.B[0]) + p.l2 * Math.sin(state.B[1])]); while (state.hist.length && state.hist[0][0] < state.t - 30) state.hist.shift(); }
+const lambda = () => state.lt > 2 ? state.lsum / state.lt : null;
+
+// ======================================================================
+// Drawing
+// ======================================================================
+let G = null;
+function layout(w) { const narrow = w < 640, H = narrow ? 700 : 460, sw = narrow ? w : Math.round(w * 0.5);
+  if (narrow) return { w, H, narrow, sc: { x: 0, y: 0, w, h: 380 }, c1: { x: 46, y: 420, w: w - 62, h: 110 }, c2: { x: 46, y: 574, w: w - 62, h: 90 } };
+  return { w, H, narrow, sc: { x: 0, y: 0, w: sw, h: H }, c1: { x: sw + 64, y: 34, w: w - sw - 84, h: 190 }, c2: { x: sw + 64, y: 282, w: w - sw - 84, h: 136 } }; }
+function geom() { const S = G.sc, p = prm(), side = state.view === "side", span = side ? Math.min(0.22 * S.w, 0.42 * S.h) : 0.42 * Math.min(S.w, S.h), R = span / (p.l1 + p.l2), py = S.y + S.h * 0.48;
+  return side ? { R, pA: [S.x + 0.26 * S.w, py], pB: [S.x + 0.74 * S.w, py] } : { R, pA: [S.x + S.w / 2, py], pB: [S.x + S.w / 2, py] }; }
+function pos(y, pv, R) { const p = prm(), x1 = pv[0] + R * p.l1 * Math.sin(y[0]), y1 = pv[1] + R * p.l1 * Math.cos(y[0]); return [x1, y1, x1 + R * p.l2 * Math.sin(y[1]), y1 + R * p.l2 * Math.cos(y[1])]; }
+function drawScene() {
+  const cv = $("scene"); G = layout(cv.clientWidth); const { ctx } = setupCanvas(cv, G.H), g = G, S = g.sc, gm = geom(), p = prm(), side = state.view === "side";
+  const lab = (s, x, y, o = {}) => label(ctx, s, x, y, Object.assign({ size: 11, bg: "rgba(14,22,38,0.85)" }, o));
+  const A = pos(state.A, gm.pA, gm.R), B = pos(state.B, gm.pB, gm.R);
+  if (state.traces && !state.drag) { state.trA.push([A[2], A[3]]); state.trB.push([B[2], B[3]]); while (state.trA.length > 180) { state.trA.shift(); state.trB.shift(); }
+    for (const [tr, col] of [[state.trB, "154,154,154"], [state.trA, "255,255,255"]]) for (let i = 1; i < tr.length; i++) { ctx.strokeStyle = `rgba(${col},${(0.5 * i / tr.length).toFixed(3)})`; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(tr[i - 1][0], tr[i - 1][1]); ctx.lineTo(tr[i][0], tr[i][1]); ctx.stroke(); } }
+  const r1 = 7 + 3 * Math.cbrt(p.m1), r2 = 4 + 5 * Math.cbrt(Math.min(p.m2, 8));
+  for (const pv of side ? [gm.pA, gm.pB] : [gm.pA]) { ctx.fillStyle = "#3A4A66"; ctx.beginPath(); ctx.arc(pv[0], pv[1], 4, 0, 2 * Math.PI); ctx.fill(); }
+  for (const [P, line, fill, out] of [[B, "#6a6a70", "#9a9a9a", !side], [A, "#d6d6d6", "#fff", false]]) { ctx.strokeStyle = line; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(P === A ? gm.pA[0] : gm.pB[0], P === A ? gm.pA[1] : gm.pB[1]); ctx.lineTo(P[0], P[1]); ctx.lineTo(P[2], P[3]); ctx.stroke();
+    for (const [x, y, r] of [[P[0], P[1], r1], [P[2], P[3], r2]]) { ctx.beginPath(); ctx.arc(x, y, r + (out ? 2 : 0), 0, 2 * Math.PI); if (out) { ctx.strokeStyle = fill; ctx.lineWidth = 1.5; ctx.stroke(); } else { ctx.fillStyle = fill; ctx.fill(); } } }
+  if (side) { lab("A", gm.pA[0], S.y + 22, { align: "center", color: "#fff" }); lab(`B (θ₂ + δ)`, gm.pB[0], S.y + 22, { align: "center", color: "#9a9a9a" }); ctx.strokeStyle = "#26324A"; ctx.beginPath(); ctx.moveTo(S.x + S.w / 2, S.y + 36); ctx.lineTo(S.x + S.w / 2, S.y + S.h - 30); ctx.stroke(); }
+  else lab("A white, B grey outline (started δ apart)", S.x + 12, S.y + 18, { color: "#d6d6d6" });
+  lab(`Δθ₁ = ${wrap(state.B[0] - state.A[0]).toExponential(1)} rad, Δθ₂ = ${wrap(state.B[1] - state.A[1]).toExponential(1)} rad`, S.x + 12, S.y + (side ? 40 : 34), { color: "#9a9a9a", size: 10.5 });
+  lab(state.t < 0.05 ? "drag the bobs of A to set the start" : `t = ${state.t.toFixed(1)} s · ${state.rate === 1 ? "real time" : state.rate > 1 ? "played 2× faster" : (state.rate === 0.25 ? "¼" : "½") + " speed"}`, S.x + 12, S.y + S.h - 12, { color: "#6a6a70", size: 10.5 });
+  if (!g.narrow) { ctx.strokeStyle = "#26324A"; ctx.beginPath(); ctx.moveTo(S.x + S.w + 0.5, 0); ctx.lineTo(S.x + S.w + 0.5, g.H); ctx.stroke(); }
+  // the difference on a log scale, with δ e^(λt) once λ is measured
+  const H = state.hist, TW = 30, t0 = Math.max(0, state.t - TW), C = g.c1, lo = -10, hi = 1, Y = s => C.y + C.h - (Math.log10(Math.max(s, 1e-12)) - lo) / (hi - lo) * C.h, X = q => C.x + (q - t0) / TW * C.w;
+  ctx.strokeStyle = "#26324A"; ctx.lineWidth = 1; ctx.strokeRect(C.x, C.y, C.w, C.h); lab("difference between A and B (log scale); dashed: δ e^(λt)", C.x, C.y - 9, { color: "#d6d6d6", size: 11.5 });
+  const sup = e => "10" + String(e).split("").map(c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c] || "⁻").join("");
+  for (let e = lo; e <= hi; e += 2) { const y = Y(10 ** e); ctx.strokeStyle = "#162238"; ctx.beginPath(); ctx.moveTo(C.x, y); ctx.lineTo(C.x + C.w, y); ctx.stroke(); lab(sup(e), C.x - 4, y + 4, { align: "right", size: 10 }); }
+  ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#6a6a70"; ctx.beginPath(); ctx.moveTo(C.x, Y(0.1)); ctx.lineTo(C.x + C.w, Y(0.1)); ctx.stroke(); ctx.restore(); lab("0.1 rad: visibly different", C.x + C.w - 4, Y(0.1) - 5, { align: "right", size: 10 });
+  ctx.save(); ctx.beginPath(); ctx.rect(C.x, C.y, C.w, C.h); ctx.clip(); const lam = lambda();
+  if (lam && lam > 0.05) { ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = "#9a9a9a"; ctx.lineWidth = 1.2; ctx.beginPath(); for (let i = 0; i <= 60; i++) { const q = t0 + TW * i / 60, v = state.d * Math.exp(lam * q); i ? ctx.lineTo(X(q), Y(v)) : ctx.moveTo(X(q), Y(v)); } ctx.stroke(); ctx.restore(); }
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.beginPath(); H.forEach((h, i) => i ? ctx.lineTo(X(h[0]), Y(h[1])) : ctx.moveTo(X(h[0]), Y(h[1]))); ctx.stroke(); ctx.restore();
+  lab(`${t0.toFixed(0)} s`, C.x, C.y + C.h + 13, { size: 10 }); lab(`${(t0 + TW).toFixed(0)} s`, C.x + C.w, C.y + C.h + 13, { align: "right", size: 10 });
+  // horizontal position of both lower bobs
+  const C2 = g.c2, Lt = p.l1 + p.l2, X2 = q => C2.x + (q - t0) / TW * C2.w, Y2 = v => C2.y + C2.h / 2 - v / Lt * C2.h / 2 * 0.95;
+  ctx.strokeStyle = "#26324A"; ctx.strokeRect(C2.x, C2.y, C2.w, C2.h); ctx.beginPath(); ctx.moveTo(C2.x, C2.y + C2.h / 2); ctx.lineTo(C2.x + C2.w, C2.y + C2.h / 2); ctx.stroke();
+  lab("horizontal position of the lower bob: A white, B grey", C2.x, C2.y - 9, { color: "#d6d6d6", size: 11.5 }); lab(`${Lt.toFixed(1)} m`, C2.x - 4, C2.y + 10, { align: "right", size: 10 });
+  ctx.save(); ctx.beginPath(); ctx.rect(C2.x, C2.y, C2.w, C2.h); ctx.clip();
+  for (const [k, col, wd] of [[3, "#9a9a9a", 1.3], [2, "#fff", 1.5]]) { ctx.strokeStyle = col; ctx.lineWidth = wd; ctx.beginPath(); H.forEach((h, i) => i ? ctx.lineTo(X2(h[0]), Y2(h[k])) : ctx.moveTo(X2(h[0]), Y2(h[k]))); ctx.stroke(); }
+  ctx.restore();
+}
+function render() {
+  drawScene(); const p = prm(), E = energy(state.A, p), lam = lambda(), md = modes(p), sup = e => "10" + String(e).split("").map(c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c] || "⁻").join("");
+  $("av").textContent = `${(state.th1 / DEG).toFixed(1)}°, ${(state.th2 / DEG).toFixed(1)}°`; $("dv").textContent = sup(Math.round(Math.log10(state.d))) + " rad";
+  $("l1v").textContent = p.l1.toFixed(2) + " m"; $("rv").textContent = `${state.lr.toFixed(2)}, ${state.mr.toFixed(state.mr < 1 ? 2 : 1)}`;
+  $("ts").textContent = state.tSep !== null ? state.tSep.toFixed(1) + " s" : `not yet (${state.t.toFixed(0)} s)`;
+  $("tp").textContent = lam && lam > 0.05 ? (Math.log(0.1 / state.d) / lam).toFixed(1) + " s" : "– (λ not measured yet or ≈ 0)";
+  $("ly").textContent = lam !== null ? `${lam.toFixed(2)} 1/s` + (lam > 0.05 ? `, ${(Math.LN2 / lam).toFixed(2)} s` : ", no exponential growth") : "measuring …";
+  $("sep").textContent = sepAB().toExponential(1) + " rad"; $("w").textContent = `${md[0].w.toFixed(3)}, ${md[1].w.toFixed(3)} 1/s (θ₂/θ₁ = ${md[0].r.toFixed(2)}, ${md[1].r.toFixed(2)})`;
+  const e2 = 2 * p.m2 * G0 * p.l2, e1 = 2 * (p.m1 + p.m2) * G0 * p.l1; $("fl").textContent = `${E >= e2 ? "possible" : "no"} / ${E >= e1 ? "possible" : "no"}`;
+  $("en").textContent = `${(Math.abs(E - state.E0) / Math.max(Math.abs(state.E0), 1e-9)).toExponential(1)} (relative change)`;
+  $("say").textContent = `Two double pendulums, started ${sup(Math.round(Math.log10(state.d)))} rad apart. Gentle swings stay together; wild ones grow apart exponentially and look completely different after a few seconds, although the motion follows exact equations.`;
+}
+let lastT = performance.now();
+function frame(now) { const dt = Math.min(0.04, (now - lastT) / 1000); lastT = now; if (!document.hidden && state.play && !state.drag) advance(dt); render(); requestAnimationFrame(frame); }
+
+// ======================================================================
+// Checks
+// ======================================================================
+function checks() {
+  const p = { m1: 1, m2: 1, l1: 1, l2: 1 }, h = 1 / 2000;
+  let y = [120 * DEG, -20 * DEG, 0, 0]; const E0 = energy(y, p); for (let i = 0; i < 40000; i++) y = rk(y, h, p); const E1 = energy(y, p);
+  const per = (q, sh) => { let z = [1e-4, sh * 1e-4, 0, 0], t = 0; const cr = []; for (let i = 0; i < 200000 && cr.length < 3; i++) { const zn = rk(z, h, q); if (z[0] < 0 && zn[0] >= 0) cr.push(t + h * (-z[0]) / (zn[0] - z[0])); z = zn; t += h; } return cr[2] - cr[1]; };
+  const q2 = { m1: 1, m2: 0.5, l1: 1, l2: 1.5 }, md = modes(q2);
+  showChecks([
+    { name: "Energy after 20 s, wild start (120°, −20°), equal masses and lengths", num: E1, ana: E0, f: x => x.toFixed(9) + " J", ref: "start value", tol: 1e-8 },
+    { name: "Tiny swing in the shape θ₂ = √2 θ₁ (equal masses and lengths): period", num: per(p, Math.SQRT2), ana: 2 * Math.PI / Math.sqrt(G0 * (2 - Math.SQRT2)), f: x => x.toFixed(7) + " s", ref: "2π/√(g/ℓ (2 − √2))", tol: 2e-7 },
+    { name: "Tiny swing in the shape θ₂ = −√2 θ₁: period", num: per(p, -Math.SQRT2), ana: 2 * Math.PI / Math.sqrt(G0 * (2 + Math.SQRT2)), f: x => x.toFixed(7) + " s", ref: "2π/√(g/ℓ (2 + √2))", tol: 2e-7 },
+    { name: "Unequal pendulum (m₂/m₁ = 0.5, ℓ₂/ℓ₁ = 1.5): faster normal mode, period", num: per(q2, md[1].r), ana: 2 * Math.PI / md[1].w, f: x => x.toFixed(7) + " s", ref: "quartic equation for ω", tol: 2e-7 },
+  ], "Line 1 checks that the integration keeps the energy even in the chaotic regime. Lines 2 to 4 start tiny swings in the shape of a normal mode and compare the measured period with the linear theory (the difference is of the order of the amplitude squared, here 10⁻⁸).");
+}
+
+// ======================================================================
+// Interaction
+// ======================================================================
+const scene = $("scene");
+function local(ev) { const r = scene.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+function syncSliders() { $("a1").value = state.th1 / DEG; $("a2").value = state.th2 / DEG; $("l1").value = state.l1; $("lr").value = state.lr; $("mr").value = VOFM(state.mr); $("d").value = Math.round(Math.log10(state.d)); }
+scene.addEventListener("pointerdown", ev => { const [x, y] = local(ev); if (x > G.sc.x + G.sc.w || y > G.sc.y + G.sc.h) return; const gm = geom(), P = pos(state.A, gm.pA, gm.R);
+  state.drag = Math.hypot(x - P[0], y - P[1]) < Math.hypot(x - P[2], y - P[3]) ? 1 : 2; state.th1 = state.A[0]; state.th2 = state.A[1]; move(x, y); setPill("data-pre", ""); scene.setPointerCapture(ev.pointerId); });
+function move(x, y) { const gm = geom(); if (state.drag === 1) state.th1 = Math.round(Math.atan2(x - gm.pA[0], y - gm.pA[1]) / DEG * 2) / 2 * DEG; else { const P = pos([state.th1, state.th2], gm.pA, gm.R); state.th2 = Math.round(Math.atan2(x - P[0], y - P[1]) / DEG * 2) / 2 * DEG; } syncSliders(); restart(); }
+scene.addEventListener("pointermove", ev => { const [x, y] = local(ev); if (state.drag) move(x, y); else scene.style.cursor = x < G.sc.x + G.sc.w && y < G.sc.y + G.sc.h ? "grab" : "default"; });
+const end = () => { if (state.drag) { state.drag = 0; restart(); } };
+scene.addEventListener("pointerup", end); scene.addEventListener("pointercancel", end);
+$("a1").addEventListener("input", e => { state.th1 = +e.target.value * DEG; setPill("data-pre", ""); restart(); });
+$("a2").addEventListener("input", e => { state.th2 = +e.target.value * DEG; setPill("data-pre", ""); restart(); });
+$("d").addEventListener("input", e => { state.d = Math.pow(10, +e.target.value); restart(); });
+$("l1").addEventListener("input", e => { state.l1 = +e.target.value; restart(); });
+$("lr").addEventListener("input", e => { state.lr = +e.target.value; restart(); });
+$("mr").addEventListener("input", e => { state.mr = MOF(+e.target.value); restart(); });
+pills("data-pre", k => { const md = modes(prm()), a = 5 * DEG; const P = { small: [10 * DEG, 10 * DEG], mode1: [a, md[0].r * a], mode2: [a, md[1].r * a], wild: [120 * DEG, -20 * DEG], horiz: [90 * DEG, 90 * DEG], high: [150 * DEG, 150 * DEG] }[k]; state.th1 = P[0]; state.th2 = P[1]; syncSliders(); restart(); });
+pills("data-view", v => { state.view = v; state.trA = []; state.trB = []; });
+pills("data-rate", v => { state.rate = +v; });
+$("tr").addEventListener("click", () => { state.traces = !state.traces; $("tr").classList.toggle("on", state.traces); state.trA = []; state.trB = []; });
+$("go").addEventListener("click", restart);
+$("pause").addEventListener("click", () => { state.play = !state.play; $("pause").textContent = state.play ? "⏸ Pause" : "▶ Play"; $("pause").classList.toggle("on", !state.play); });
+checks(); syncSliders(); restart(); G = layout(scene.clientWidth);
+requestAnimationFrame(frame);
+window.VIZ = { state, render, restart };
+
+</script>
+</body>
+</html>
