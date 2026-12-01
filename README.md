@@ -15,9 +15,10 @@ The pages are grouped by topic. Each group has its own overview page and its own
 - **[Rotating frames](rotating-frames/README.md)**: a ball on a string and a ball across a turntable, seen from outside and turning along; the Foucault pendulum
 - **[Orbits](orbits/README.md)**: Kepler orbits around the Sun or the Earth from any start; scattering of α particles on a nucleus, of comets at the Sun and of a billiard ball, with Rutherford's formula
 - **[Oscillations](oscillations/README.md)**: a driven or free oscillator with its resonance and all damping cases; the pendulum at large amplitudes; coupled pendulums; the chaotic double pendulum; parametric resonance
-- **[Rigid bodies](rigid-body/README.md)**: a rolling race of a sphere, a cylinder, a tube, a ring and a sliding block, with rolling and slipping
-
-More pages and groups will follow: free rotation and the gyroscope, waves, fluids and analytical mechanics.
+- **[Rigid bodies](rigid-body/README.md)**: a rolling race of a sphere, a cylinder, a tube, a ring and a sliding block, with rolling and slipping; free rotation about the principal axes (tennis racket theorem); the gyroscope with precession and nutation
+- **[Waves](waves/README.md)**: pulses, plucks and standing waves on a string; a wave packet with group and phase velocity; the Doppler effect and the Mach cone
+- **[Fluids](fluids/README.md)**: Bernoulli in a Venturi tube; viscous flow in a pipe and a ball at its Stokes terminal velocity; buoyancy
+- **[Analytical mechanics](analytical-mechanics/README.md)**: the principle of least action; a bead on a rotating hoop; phase space and Liouville's theorem
 
 ## Running it
 

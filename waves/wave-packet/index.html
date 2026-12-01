@@ -1,0 +1,586 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#090E1A}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Wave packet</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="A wave packet built from many waves: the envelope moves at the group velocity dω/dk, the crests at the phase velocity ω/k, and with dispersion the packet spreads. Sound, deep water, free electron.">
+<style>
+/* Layout: question title + one sentence, full-width scene (5 component waves above, packet with envelope, centre and crest below), two plots (dispersion ω(k) | width Δx(t)), control row sliders | results | options, folded details, footer. Fixed dark design (Lukas' palette). */
+:root{
+  color-scheme:dark;
+  --bg:#0E1626; --panel:#142035; --line:#26324A; --text:#d6d6d6;
+  --muted:#8e8e94; --strong:#f4f4f4; --radius:14px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html,body{background:var(--bg);color:var(--text)}
+body{font:15px/1.55 var(--font)}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 36px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:1.65rem;line-height:1.25;font-weight:600;margin:0 0 6px;color:var(--strong);text-wrap:balance}
+.lead{margin:0 0 16px;color:var(--muted);max-width:76ch}
+canvas{display:block;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);user-select:none;-webkit-user-select:none}
+#scene{height:410px;touch-action:pan-y}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.plots canvas{height:260px;touch-action:pan-y}
+@media (max-width:760px){.plots{grid-template-columns:1fr}}
+.controls{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:900px){.controls{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px 16px;min-width:0}
+.box h2{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:600}
+.slider{margin-bottom:14px}
+.slider .row{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.slider .row span:last-child{color:var(--strong);text-align:right}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:#d6d6d6}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;font-variant-numeric:tabular-nums;margin:0}
+.kv dt{color:var(--muted);min-width:0}
+.kv dd{margin:0;text-align:right;color:var(--strong)}
+.kv .sep{grid-column:1/-1;border-top:1px solid var(--line);margin:3px 0}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pill,.btn{border:1px solid #36456A;background:transparent;color:var(--text);border-radius:999px;padding:6px 13px;font:inherit;font-size:.9rem;cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.primary{background:var(--strong);color:var(--bg);border-color:var(--strong)}
+.pill:hover,.btn:hover{border-color:#5C6B88}
+.pill:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible,a:focus-visible{outline:2px solid #f4f4f4;outline-offset:2px}
+.sub{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:4px 0 8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.note{font-size:.85rem;color:var(--muted);margin:8px 0 0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-top:14px;padding:0 16px}
+summary{cursor:pointer;padding:13px 0;font-weight:600;color:var(--strong)}
+details[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+details .inner{padding-bottom:14px;max-width:80ch;min-width:0}
+.f{font-family:var(--mono);font-size:.9rem;color:var(--strong);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:block;overflow-x:auto;white-space:nowrap;margin:8px 0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:8px 0;min-width:480px}
+th,td{padding:5px 12px 5px 0;text-align:right;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+a{color:var(--strong)}
+footer{margin-top:26px;color:var(--muted);font-size:.85rem}
+</style>
+
+<div class="wrap">
+  <h1>Why do the crests run through a wave packet?</h1>
+  <p class="lead">Pick a medium and press Start: the envelope moves at the group velocity dω/dk, the crests at the phase velocity ω/k, and wherever these differ the packet spreads.</p>
+
+  <canvas id="scene" tabindex="0" aria-label="A wave packet: five of its component waves at the top, below them the packet with its envelope, the centre line and one marked crest. Drag the packet sideways to move it, drag the ends of the Δx bracket to change its width."></canvas>
+
+  <div class="plots">
+    <canvas id="plotW" aria-label="Dispersion relation omega of k with the spectrum of the packet; the slope of the line from the origin is the phase velocity, the slope of the tangent is the group velocity. Drag to change the mean wavenumber."></canvas>
+    <canvas id="plotX" aria-label="Width of the packet over time, simulation and exact formula"></canvas>
+  </div>
+
+  <div class="controls">
+    <section class="box" aria-labelledby="h-sl">
+      <h2 id="h-sl">Set up</h2>
+      <div class="slider"><div class="row"><span>Mean wavelength λ₀</span><span id="v-lam"></span></div>
+        <input type="range" id="s-lam" min="0.5" max="2" step="0.01" value="1"></div>
+      <div class="slider"><div class="row"><span>Packet width Δx₀ (at t = 0)</span><span id="v-sig"></span></div>
+        <input type="range" id="s-sig" min="0.7" max="5" step="0.01" value="1.5"></div>
+      <p class="note" id="sig-note"></p>
+      <div class="sub">Medium</div>
+      <div class="pills" role="group" aria-label="Medium">
+        <button class="pill" type="button" data-med="sound">Sound in air · linear</button>
+        <button class="pill" type="button" data-med="water">Deep water</button>
+        <button class="pill" type="button" data-med="electron">Free electron</button>
+      </div>
+    </section>
+
+    <section class="box" aria-labelledby="h-res">
+      <h2 id="h-res">Results</h2>
+      <dl class="kv" id="results"></dl>
+    </section>
+
+    <section class="box" aria-labelledby="h-op">
+      <h2 id="h-op">Options</h2>
+      <div class="btns">
+        <button class="btn primary" type="button" id="b-start">▶ Start again</button>
+        <button class="btn" type="button" id="b-pause">⏸ Pause</button>
+      </div>
+      <div class="sub">Playback: the packet crosses the scene in</div>
+      <div class="pills" role="group" aria-label="Playback">
+        <button class="pill" type="button" data-trip="5">about 5 s</button>
+        <button class="pill" type="button" data-trip="10">about 10 s</button>
+        <button class="pill" type="button" data-trip="20">about 20 s</button>
+      </div>
+      <div class="sub">Show</div>
+      <div class="pills" role="group" aria-label="Show">
+        <button class="pill" type="button" id="b-comp">5 component waves</button>
+        <button class="pill" type="button" id="b-env">Envelope</button>
+        <button class="pill" type="button" id="b-mark">Centre and crest</button>
+      </div>
+    </section>
+  </div>
+
+  <details id="how">
+    <summary>How it works</summary>
+    <div class="inner">
+      <p><b>Controls.</b> Drag the packet sideways to choose where it starts. Drag either end of the Δx bracket to make it narrower or wider. Drag in the ω(k) chart to choose the mean wavenumber k₀ = 2π/λ₀. Every change starts the run again at t = 0. The playback factor is fixed for the whole run and shown in the scene; it is chosen so that the packet crosses the scene in about 5, 10 or 20 s.</p>
+      <p><b>A packet is a sum of waves.</b> The page adds up M plane waves (M is shown in the results) with wavenumbers k close to k₀ and Gaussian weights:</p>
+      <span class="f">ψ(x, t) = Σⱼ a(kⱼ) · e^{i(kⱼ x − ω(kⱼ) t)},   a(k) ∝ exp(−Δx₀² (k − k₀)²)</span>
+      <p>At t = 0 this is ψ = exp(−(x − x₀)²/(4Δx₀²)) e^{ik₀x}: a carrier wave of wavelength λ₀ under a Gaussian envelope. The drawn curve is the real part (pressure, water height, or Re ψ); the dashed envelope is |ψ|. Each component wave travels at its own speed ω(k)/k, and nothing else happens: no differential equation is integrated, every frame is the exact superposition at time t. The five waves in the top strip are k₀ − 2Δk … k₀ + 2Δk, drawn with their relative weight.</p>
+      <p><b>Two waves already show it.</b> Add two waves with k₀ ± δk and ω₀ ± δω:</p>
+      <span class="f">cos((k₀−δk)x − (ω₀−δω)t) + cos((k₀+δk)x − (ω₀+δω)t) = 2 cos(δk·x − δω·t) · cos(k₀x − ω₀t)</span>
+      <p>The second factor is the carrier; its crests move at v_p = ω₀/k₀. The first factor is the envelope (beats); it moves at δω/δk. For a narrow spectrum this becomes the group velocity:</p>
+      <span class="f">v_p = ω/k,    v_g = dω/dk</span>
+      <p>In the ω(k) chart, v_p is the slope of the dashed line from the origin to the point (k₀, ω₀), v_g is the slope of the tangent there. Only for a straight line through the origin (ω = ck) are both equal.</p>
+      <p><b>The three media.</b></p>
+      <span class="f">sound:  ω = ck,  c = 343 m/s   ⇒   v_g = v_p = c</span>
+      <span class="f">deep water:  ω = √(gk)   ⇒   v_p = √(g/k),  v_g = ½√(g/k) = v_p/2</span>
+      <span class="f">electron:  ħω = ħ²k²/(2m)   ⇒   v_p = ħk/(2m),  v_g = ħk/m = p/m = 2v_p</span>
+      <p>On water, crests appear at the back of the packet, run through it at twice its speed and die out at the front (watch a boat's wake, or a stone dropped in a pond). For the electron the crests move backwards through the packet; the group velocity is the classical velocity p/m, and only |ψ|² (the probability density) can be measured, not the crests.</p>
+      <p><b>Where the packet is, and how wide.</b> With |a(k)|² as weight, two results hold exactly for any ω(k):</p>
+      <span class="f">⟨x⟩(t) = x₀ + ⟨ω′(k)⟩ t,     Δx(t)² = Δx₀² + Var(ω′(k)) · t²</span>
+      <p>(Write ψ in k space; x acts as i d/dk, so ⟨x⟩ and ⟨x²⟩ are integrals over a(k) and its derivative.) The centre moves at the mean group velocity, which is ω′(k₀) for a narrow spectrum. The width grows because the components have different group velocities. With Δk = 1/(2Δx₀) and ω″ = d²ω/dk², the quadratic approximation is</p>
+      <span class="f">Δx(t) = Δx₀ · √(1 + (ω″ t / (2Δx₀²))²),   spreading time τ = 2Δx₀²/|ω″|</span>
+      <p>It is exact for the electron (ω″ = ħ/m), zero spreading for sound (ω″ = 0) and an approximation for water (ω″ = −¼√g k^(−3/2)). A narrow packet contains a wide range of k and spreads fast: the narrower you make it, the sooner it falls apart.</p>
+      <p><b>Uncertainty.</b> Width in space and width in k are linked by the Fourier transform: Δx · Δk ≥ ½, with equality for a Gaussian without chirp, i.e. at t = 0. Later the packet is chirped: the faster components run ahead (on water the long waves, for the electron the short ones). Δk stays the same and Δx grows, so the product grows. With p = ħk this is Heisenberg's Δx · Δp ≥ ħ/2.</p>
+      <p><b>The marked crest.</b> The dot sits on one crest, the point where the phase of ψ is a multiple of 2π (there Re ψ touches the envelope). It is tracked from frame to frame. When it has left the middle of the packet (|x − ⟨x⟩| &gt; 2Δx), the crest nearest the centre is marked instead.</p>
+      <p><b>Model and limits.</b> Linear waves only: small amplitude (sound 1 Pa ≈ 94 dB, water 0.1 m, so the steepness k₀·η stays below 0.13). Deep water means depth &gt; λ/2; surface tension is ignored, which is fine for λ well above 2 cm. No damping, no wind, no viscosity. Air has practically no dispersion at audible frequencies. The electron is non-relativistic and free (no potential); the amplitude is normalised to 1. The sum uses a finite number of waves, so the pattern repeats with period 2π/(k-spacing); M is chosen so that the copies stay at least three scene lengths away.</p>
+      <p><b>Where it comes back.</b> The weights a(k) are the Fourier transform of the packet: see the <a href="https://lukasschreyoegg.github.io/analysis-visualizations/vector-calculus/fourier/index.html">Fourier series</a> page (in the limit of a continuous spectrum it becomes the Fourier integral). Waves without dispersion are on the <a href="../string/index.html">string</a> page. In a waveguide ω = √(ω_c² + c²k²) gives v_p &gt; c &gt; v_g with v_p·v_g = c² (ExPhy 2). Light pulses in glass and optical fibres spread by the same mechanism (chromatic dispersion, ExPhy 3). The free Gaussian packet and the uncertainty relation are standard exercises in quantum mechanics (Theo 3).</p>
+    </div>
+  </details>
+
+  <details id="check">
+    <summary>Check: numerical vs. analytical</summary>
+    <div class="inner" id="check-body"></div>
+  </details>
+
+  <footer>Built with Claude (Anthropic) as coding assistant. Idea and physics checks: Lukas Schreyögg.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const PI=Math.PI,TAU=2*PI;
+const COL={panel:'#142035',line:'#26324A',text:'#d6d6d6',muted:'#8e8e94',strong:'#f4f4f4',faint:'rgba(214,214,214,0.22)',grid:'rgba(214,214,214,0.07)'};
+const FONT='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+const $=id=>document.getElementById(id);
+const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- constants and media ---------- */
+const HBAR=1.054571817e-34, ME=9.1093837015e-31, HM=HBAR/ME, GR=9.81, CS=343, EV=1.602176634e-19;
+const MED={
+  sound:{label:'Sound in air',disp:'ω = c·k,  c = 343 m/s',lamRef:0.5,amp:1,yLab:'p in Pa',env:'envelope',
+    lu:1,lun:'m',ku:1,kun:'1/m',w:k=>CS*k,w1:k=>CS,w2:k=>0},
+  water:{label:'Deep water',disp:'ω = √(g·k),  g = 9.81 m/s²',lamRef:10,amp:0.1,yLab:'η in m',env:'envelope',
+    lu:1,lun:'m',ku:1,kun:'1/m',w:k=>Math.sqrt(GR*k),w1:k=>0.5*Math.sqrt(GR/k),w2:k=>-0.25*Math.sqrt(GR)*Math.pow(k,-1.5)},
+  electron:{label:'Free electron',disp:'ħω = ħ²k²/(2m),  m = mₑ',lamRef:1e-9,amp:1,yLab:'Re ψ / ψ₀',env:'|ψ|',
+    lu:1e9,lun:'nm',ku:1e-9,kun:'1/nm',w:k=>0.5*HM*k*k,w1:k=>HM*k,w2:k=>HM}
+};
+const DREF=30; // scene length in units of the reference wavelength
+
+/* ---------- state ---------- */
+const S={med:'water',lamF:1,sigF:1.5,x0F:0.2,trip:10,comp:true,env:true,mark:true,
+  running:!reduce,ended:false,t:0,dragging:null,hist:[],crest:null,crestT:0,crestPrev:null,cHist:[]};
+let P=null;
+
+function nice125(x){const e=Math.floor(Math.log10(x));const m=x/Math.pow(10,e);let best=1,bd=1e9;for(const o of [1,2,5,10]){const d=Math.abs(Math.log(m/o));if(d<bd){bd=d;best=o;}}return best*Math.pow(10,e);}
+
+function build(){
+  const m=MED[S.med],lr=m.lamRef,D=DREF*lr;
+  const lam=S.lamF*lr,k0=TAU/lam,sig=S.sigF*lr,sk=1/(2*sig),x0=S.x0F*D;
+  // amplitude a(κ) = exp(−σ²κ²) is cut at σκ = 4.3 (a < 10⁻⁸); the k spacing keeps the periodic copies ≥ 3 scene lengths away
+  let M=Math.ceil(3*D/(PI*sig/4.3))+1;M=Math.max(81,Math.min(401,M));if(M%2===0)M++;
+  const kmax=4.3/sig,dk=2*kmax/(M-1);
+  const K=new Float64Array(M),W=new Float64Array(M),A=new Float64Array(M),KAP=new Float64Array(M),WT=new Float64Array(M);
+  const pre=sig/Math.sqrt(PI)*dk*m.amp;
+  for(let j=0;j<M;j++){const kap=-kmax+j*dk;KAP[j]=kap;K[j]=k0+kap;W[j]=m.w(K[j]);const g=Math.exp(-sig*sig*kap*kap);A[j]=pre*g;WT[j]=g*g;}
+  const w0=m.w(k0),vp=w0/k0,vg=m.w1(k0),b2=m.w2(k0);
+  // exact <ω'> and Var(ω') with weight |a(k)|² = exp(-2σ²κ²): closed form for sound and electron, fine quadrature for water
+  let mw1,vw1;
+  if(S.med==='sound'){mw1=CS;vw1=0;}
+  else if(S.med==='electron'){mw1=HM*k0;vw1=HM*HM*sk*sk;}
+  else{const n=8001;let s0=0,s1=0,s2=0;const h=2*kmax/(n-1);
+    for(let i=0;i<n;i++){const kap=-kmax+i*h,wt=(i===0||i===n-1?0.5:1)*Math.exp(-2*sig*sig*kap*kap),v=m.w1(k0+kap);s0+=wt;s1+=wt*v;s2+=wt*v*v;}
+    mw1=s1/s0;vw1=s2/s0-mw1*mw1;}
+  const Tref=D/vg;const speed=nice125(Tref/S.trip);
+  return {m,D,lam,k0,sig,sk,x0,M,dk,K,W,A,KAP,WT,w0,vp,vg,b2,mw1,vw1,Tref,speed,tau:b2===0?Infinity:2*sig*sig/Math.abs(b2),rotDx:0,RC:new Float64Array(M),RS:new Float64Array(M)};
+}
+
+/* ---------- superposition ---------- */
+// ψ on a uniform grid xa + s·dx, s = 0..n-1, at time t (the phase factor e^{-iκx0} puts the packet at x0)
+function evalGrid(xa,dx,n,t,re,im,Pp){
+  Pp=Pp||P;re.fill(0,0,n);im.fill(0,0,n);
+  const {K,W,A,KAP,M,x0}=Pp;
+  if(Pp.rotDx!==dx){for(let j=0;j<M;j++){Pp.RC[j]=Math.cos(K[j]*dx);Pp.RS[j]=Math.sin(K[j]*dx);}Pp.rotDx=dx;}
+  const RC=Pp.RC,RS=Pp.RS;
+  for(let j=0;j<M;j++){const ph=K[j]*xa-W[j]*t-KAP[j]*x0;let cr=A[j]*Math.cos(ph),ci=A[j]*Math.sin(ph);const rc=RC[j],rs=RS[j];
+    for(let s=0;s<n;s++){re[s]+=cr;im[s]+=ci;const t1=cr*rc-ci*rs;ci=cr*rs+ci*rc;cr=t1;}}
+}
+function evalPt(x,t,Pp){ // ψ and dψ/dx at one point
+  Pp=Pp||P;const {K,W,A,KAP,M,x0}=Pp;let r=0,i=0,dr=0,di=0;
+  for(let j=0;j<M;j++){const ph=K[j]*x-W[j]*t-KAP[j]*x0;const c=A[j]*Math.cos(ph),s=A[j]*Math.sin(ph);r+=c;i+=s;dr-=K[j]*s;di+=K[j]*c;}
+  return {r,i,dr,di};}
+function phaseAt(x,t,Pp){const q=evalPt(x,t,Pp);return {th:Math.atan2(q.i,q.r),thx:(q.r*q.di-q.i*q.dr)/(q.r*q.r+q.i*q.i),mag:Math.hypot(q.r,q.i)};}
+function exactWidth(t){return Math.sqrt(P.sig*P.sig+P.vw1*t*t);}
+function quadWidth(t,Pp){Pp=Pp||P;const u=Pp.b2*t/(2*Pp.sig*Pp.sig);return Pp.sig*Math.sqrt(1+u*u);}
+function exactCentre(t){return P.x0+P.mw1*t;}
+// closed form for ω quadratic in κ (exact for sound and electron, approximation for water)
+function closedForm(x,t,Pp){Pp=Pp||P;const s2=Pp.sig*Pp.sig,u=Pp.b2*t/(2*s2),b=x-Pp.x0-Pp.vg*t;
+  // 1/(1+iu) = (1-iu)/(1+u²); exponent -b²/(4σ²(1+iu))
+  const d=1+u*u,er=-b*b/(4*s2)/d,ei=b*b/(4*s2)*u/d;
+  const mod=Math.pow(d,-0.25)*Math.exp(er)*Pp.m.amp,arg=-0.5*Math.atan(u)+ei+Pp.k0*x-Pp.w0*t;
+  return {r:mod*Math.cos(arg),i:mod*Math.sin(arg)};}
+// moments of |ψ|² on a window around the expected centre
+const MR=new Float64Array(400),MI=new Float64Array(400);
+function moments(t,Pp){Pp=Pp||P;const c=Pp.x0+Pp.mw1*t,w=Math.sqrt(Pp.sig*Pp.sig+Pp.vw1*t*t);const n=400,xa=c-8*w,dx=16*w/(n-1);
+  evalGrid(xa,dx,n,t,MR,MI,Pp);let s0=0,s1=0,s2=0;
+  for(let s=0;s<n;s++){const wt=(s===0||s===n-1?0.5:1)*(MR[s]*MR[s]+MI[s]*MI[s]);const x=xa+s*dx;s0+=wt;s1+=wt*x;}
+  const mx=s1/s0;for(let s=0;s<n;s++){const wt=(s===0||s===n-1?0.5:1)*(MR[s]*MR[s]+MI[s]*MI[s]);const x=xa+s*dx-mx;s2+=wt*x*x;}
+  return {c:mx,w:Math.sqrt(s2/s0)};}
+function dkNumeric(Pp){Pp=Pp||P;let s0=0,s1=0,s2=0;for(let j=0;j<Pp.M;j++){s0+=Pp.WT[j];s1+=Pp.WT[j]*Pp.KAP[j];}const mk=s1/s0;for(let j=0;j<Pp.M;j++)s2+=Pp.WT[j]*(Pp.KAP[j]-mk)*(Pp.KAP[j]-mk);return Math.sqrt(s2/s0);}
+
+/* ---------- crest tracking ---------- */
+function newton(x,t){for(let it=0;it<6;it++){const q=phaseAt(x,t);if(!(q.thx>0))break;const d=q.th/q.thx;x-=d;if(Math.abs(d)<1e-9*P.lam)break;}return x;}
+function pickCrest(t){const c=exactCentre(t);const q=phaseAt(c,t);return newton(c-q.th/q.thx,t);}
+function updateCrest(dtSim){
+  const t=S.t;const w=exactWidth(t),c=exactCentre(t);
+  if(S.crest===null){S.crest=pickCrest(t);S.crestT=0;return;}
+  let x=newton(S.crest+P.vp*dtSim,t);
+  const q=phaseAt(x,t);
+  if(!isFinite(x)||Math.abs(x-c)>2*w||q.mag<0.05*P.m.amp){x=pickCrest(t);S.crestT=0;}
+  else S.crestT+=dtSim;
+  S.crest=x;}
+
+/* ---------- run control ---------- */
+function restart(keepPaused){
+  P=build();S.t=0;S.ended=false;S.hist=[];S.crest=null;S.cHist=[];
+  updateCrest(0);record();
+  if(!keepPaused)S.running=true;
+  checkCache=null;renderPanel();renderCheck();}
+function record(){const mo=moments(S.t);S.hist.push([S.t,mo.w,mo.c]);if(S.hist.length>4000)S.hist.splice(0,S.hist.length-4000);}
+function advance(dtReal){
+  const dts=dtReal*P.speed;S.t+=dts;updateCrest(dts);record();
+  S.cHist.push([S.t,S.crest]);if(S.cHist.length>200)S.cHist.shift();
+  if(exactCentre(S.t)-3*exactWidth(S.t)>P.D||S.t>4*P.Tref){S.running=false;S.ended=true;}}
+
+/* ---------- formatting ---------- */
+function f(x,n){if(!isFinite(x))return '—';return x.toFixed(n).replace('-','−');}
+function sig(x,s){if(!isFinite(x))return '—';if(Math.abs(x)<1e-300)return '0';const a=Math.abs(x);const dd=Math.max(0,s-1-Math.floor(Math.log10(a)));return x.toFixed(Math.min(dd,12)).replace('-','−');}
+function supr(n){const M={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};return String(n).split('').map(c=>M[c]).join('');}
+function sci(x,d){if(!isFinite(x))return '—';if(x===0)return '0';d=d||2;const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2&&e<4)return sig(x,d+1);const m=x/Math.pow(10,e);return m.toFixed(d-1).replace('-','−')+'·10'+supr(e);}
+function big(x){const e=Math.floor(Math.log10(x)+1e-9);if(e<4)return String(+x.toPrecision(3));const m=x/Math.pow(10,e);return (Math.abs(m-1)<1e-6?'':String(+m.toPrecision(2))+'·')+'10'+supr(e);}
+function tm(s){const a=Math.abs(s);if(a===0)return '0 s';if(a<1e-12)return sig(s*1e15,3)+' fs';if(a<1e-9)return sig(s*1e12,3)+' ps';if(a<1e-6)return sig(s*1e9,3)+' ns';if(a<1e-3)return sig(s*1e6,3)+' µs';if(a<1)return sig(s*1e3,3)+' ms';return sig(s,3)+' s';}
+function len(x,s){return sig(x*P.m.lu,s||3)+' '+P.m.lun;}
+function vel(v){const a=Math.abs(v);return a>=1e4?sci(v,3)+' m/s':sig(v,3)+' m/s';}
+function hz(x){return x>=1e6?sig(x/1e6,3)+' MHz':x>=1000?sig(x/1000,3)+' kHz':sig(x,3)+' Hz';}
+function niceStep(span,n){const raw=span/n;const p=Math.pow(10,Math.floor(Math.log10(raw)));const m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;}
+function fmtTick(v,st){const dd=Math.max(0,-Math.floor(Math.log10(st)+1e-9));return v.toFixed(dd).replace('-','−');}
+function ticks(r0,r1,toP,n,st){st=st||niceStep(r1-r0,n);const out=[];for(let v=Math.ceil(r0/st-1e-9)*st;v<=r1+1e-9;v+=st){const vv=Math.abs(v)<st*1e-6?0:v;out.push({p:toP(vv),l:fmtTick(vv,st)});}return out;}
+function rateText(){const s=P.speed;if(Math.abs(s-1)<1e-9)return 'real time';if(s>1)return 'played '+big(s)+'× faster';return 'slowed down '+big(1/s)+'×';}
+function tUnit(T){const a=Math.abs(T);return a<1e-12?[1e15,'fs']:a<1e-9?[1e12,'ps']:a<1e-6?[1e9,'ns']:a<1e-3?[1e6,'µs']:a<1?[1e3,'ms']:[1,'s'];}
+
+/* ---------- canvas helpers ---------- */
+function setup(cv,h){const w=cv.clientWidth||cv.parentElement.clientWidth,dpr=window.devicePixelRatio||1;
+  cv.style.height=h+'px';const bw=Math.round(w*dpr),bh=Math.round(h*dpr);if(cv.width!==bw)cv.width=bw;if(cv.height!==bh)cv.height=bh;
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);c.fillStyle=COL.panel;c.fillRect(0,0,w,h);return {c,w,h,dpr};}
+function txt(c,t,x,y,o){o=o||{};const size=o.size||12;c.font=(o.w||'400')+' '+size+'px '+FONT;c.fillStyle=o.c||COL.text;
+  c.textAlign=o.al||'left';c.textBaseline=o.bl||'alphabetic';
+  if(o.max){let sz=size;while(c.measureText(t).width>o.max&&sz>9.5){sz-=0.5;c.font=(o.w||'400')+' '+sz+'px '+FONT;}}
+  {const cw=c.canvas.clientWidth;if(cw){const wd=c.measureText(t).width;const al=c.textAlign;const left=al==='center'?x-wd/2:al==='right'?x-wd:x;
+    x+=Math.max(0,4-left)-Math.max(0,left+wd-(cw-4));}}
+  if(o.bg){const wd=c.measureText(t).width,hh=size+5;let bx=x;if(c.textAlign==='center')bx-=wd/2;else if(c.textAlign==='right')bx-=wd;
+    const by=c.textBaseline==='middle'?y-hh/2:c.textBaseline==='top'?y-2:y-size;c.save();c.fillStyle='rgba(20,32,53,0.88)';c.fillRect(bx-3,by-1,wd+6,hh);c.restore();c.fillStyle=o.c||COL.text;}
+  c.fillText(t,x,y);}
+function ln(c,x1,y1,x2,y2,col,w,dash){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=col;c.lineWidth=w||1;c.setLineDash(dash||[]);c.stroke();c.setLineDash([]);}
+function arrow(c,x1,y1,x2,y2,col,w){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,hl=Math.min(8,L*0.45);
+  ln(c,x1,y1,x2-ux*hl*0.6,y2-uy*hl*0.6,col,w);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-ux*hl-uy*hl*0.45,y2-uy*hl+ux*hl*0.45);c.lineTo(x2-ux*hl+uy*hl*0.45,y2-uy*hl-ux*hl*0.45);c.closePath();c.fillStyle=col;c.fill();}
+function axes(c,A,xt,yt){
+  for(const t of xt)ln(c,t.p,A.y,t.p,A.y+A.h,COL.grid,1);
+  for(const t of yt)ln(c,A.x,t.p,A.x+A.w,t.p,COL.grid,1);
+  c.strokeStyle='#303E5F';c.lineWidth=1;c.strokeRect(A.x+0.5,A.y+0.5,A.w-1,A.h-1);
+  for(const t of xt){ln(c,t.p,A.y+A.h,t.p,A.y+A.h+4,COL.muted,1);txt(c,t.l,t.p,A.y+A.h+16,{size:11,c:COL.muted,al:'center'});}
+  for(const t of yt){ln(c,A.x-4,t.p,A.x,t.p,COL.muted,1);txt(c,t.l,A.x-7,t.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}}
+
+/* ---------- scene ---------- */
+const scene=$('scene');let G=null;let RE=new Float64Array(2),IM=new Float64Array(2);
+function geom(){
+  const w=scene.clientWidth||scene.parentElement.clientWidth;const narrow=w<560;
+  const xl=narrow?50:66,xr=w-16;
+  const compTop=58,laneH=13,compH=S.comp?5*laneH+14:0;
+  const top=(S.comp?compTop+compH:52)+22;const half=narrow?100:112;
+  const bot=top+2*half;const h=bot+44;
+  return {w,h,narrow,xl,xr,compTop,laneH,top,bot,half,yc:top+half,
+    X:x=>xl+x/P.D*(xr-xl),xOf:px=>(px-xl)/(xr-xl)*P.D,Y:v=>top+half-v/(1.3*P.m.amp)*half};}
+function drawScene(){
+  G=geom();const {c,w,h,dpr}=setup(scene,G.h);const {xl,xr,top,bot,X,Y,narrow}=G;const m=P.m;
+  // header
+  txt(c,m.label+' · '+m.disp,16,22,{size:13,w:'600',c:COL.strong,max:w*0.62});
+  txt(c,'λ₀ = '+len(P.lam)+'   Δx₀ = '+len(P.sig)+(narrow?'':'   M = '+P.M+' waves'),16,41,{size:12,c:COL.muted,max:w*0.58});
+  txt(c,'t = '+tm(S.t),w-16,22,{size:13,w:'600',c:COL.strong,al:'right'});
+  txt(c,rateText()+(S.ended?'  ·  left the scene':S.running||S.dragging?'':'  ·  paused'),w-16,41,{size:12,c:COL.muted,al:'right',max:w*0.36});
+  // component waves
+  if(S.comp){
+    txt(c,(narrow?'5 of the '+P.M+' waves, each at its own ω/k':'5 of the '+P.M+' waves that add up to the packet, each moving at its own ω/k'),xl,G.compTop,{size:11,c:COL.muted,max:xr-xl});
+    const n=Math.max(2,Math.round((xr-xl)*Math.min(2,dpr)));
+    for(let q=0;q<5;q++){const kap=(q-2)*P.sk,k=P.k0+kap,om=m.w(k),wt=Math.exp(-P.sig*P.sig*kap*kap);
+      const yy=G.compTop+12+q*G.laneH+G.laneH/2;
+      c.beginPath();for(let s=0;s<=n;s++){const px=xl+(xr-xl)*s/n,x=G.xOf(px);const v=Math.cos(k*x-om*S.t-kap*P.x0);const py=yy-v*4.6*wt;s?c.lineTo(px,py):c.moveTo(px,py);}
+      c.strokeStyle='rgba(214,214,214,'+(0.25+0.6*wt).toFixed(2)+')';c.lineWidth=1.1;c.stroke();
+      txt(c,len(TAU/k,3),xl-6,yy,{size:10,c:COL.muted,al:'right',bl:'middle'});}
+  }
+  // axes
+  const yt=ticks(-1.2*m.amp,1.2*m.amp,Y,4);
+  for(const tk of yt){ln(c,xl,tk.p,xr,tk.p,COL.grid,1);txt(c,tk.l,xl-6,tk.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}
+  txt(c,m.yLab,xl-6,top-8,{size:11,c:COL.muted,al:'right'});
+  ln(c,xl,Y(0),xr,Y(0),COL.faint,1,[4,4]);
+  const xt=ticks(0,P.D*m.lu,v=>X(v/m.lu),narrow?5:10);
+  for(const tk of xt){ln(c,tk.p,bot+4,tk.p,bot+8,COL.muted,1);txt(c,tk.l,tk.p,bot+21,{size:11,c:COL.muted,al:'center'});}
+  ln(c,xl,bot+4,xr,bot+4,'#303E5F',1);
+  txt(c,'x in '+m.lun,xr,bot+38,{size:11,c:COL.muted,al:'right'});
+  // the packet
+  const n=Math.max(2,Math.min(2400,Math.round((xr-xl)*Math.min(2,dpr))));
+  if(RE.length<n+1){RE=new Float64Array(n+1);IM=new Float64Array(n+1);}
+  evalGrid(0,P.D/n,n+1,S.t,RE,IM);
+  c.save();c.beginPath();c.rect(xl,top-2,xr-xl,bot-top+4);c.clip();
+  if(S.env){for(const sg of [1,-1]){c.beginPath();for(let s=0;s<=n;s++){const px=xl+(xr-xl)*s/n,py=Y(sg*Math.hypot(RE[s],IM[s]));s?c.lineTo(px,py):c.moveTo(px,py);}
+    c.strokeStyle=COL.muted;c.lineWidth=1.3;c.setLineDash([6,4]);c.stroke();c.setLineDash([]);}}
+  c.beginPath();for(let s=0;s<=n;s++){const px=xl+(xr-xl)*s/n,py=Y(RE[s]);s?c.lineTo(px,py):c.moveTo(px,py);}
+  c.strokeStyle=COL.strong;c.lineWidth=1.8;c.stroke();
+  c.restore();
+  const cen=exactCentre(S.t),wid=exactWidth(S.t);
+  if(S.env){ // envelope label at the front
+    const xe=cen+1.3*wid;if(xe<P.D){const qe=evalPt(xe,S.t),ye=Math.hypot(qe.r,qe.i);
+      txt(c,m.env,X(xe)+6,Y(ye)-6,{size:11,c:COL.muted,bg:true});}}
+  // Δx bracket (draggable ends)
+  const yb=Y(-1.13*m.amp),xa=X(cen-wid),xb=X(cen+wid);
+  ln(c,xa,yb,xb,yb,COL.text,1.2);ln(c,xa,yb-6,xa,yb+6,COL.text,1.4);ln(c,xb,yb-6,xb,yb+6,COL.text,1.4);
+  for(const xx of [xa,xb]){c.beginPath();c.arc(xx,yb,4.5,0,TAU);c.fillStyle=S.dragging==='width'?COL.strong:COL.text;c.fill();}
+  txt(c,'Δx = '+len(wid),xb+10,yb,{size:11.5,c:COL.strong,bl:'middle',bg:true});
+  // centre and crest
+  if(S.mark){
+    const xc=X(cen);ln(c,xc,top+4,xc,bot,COL.faint,1.2,[3,4]);
+    const lab=(narrow?'centre: v_g = ':'centre ⟨x⟩ moves at v_g = ')+vel(P.vg)+(P.vg>=0?' →':' ←');
+    txt(c,lab,xc,top-8,{size:11.5,c:COL.strong,al:'center',bg:true,w:'600'});
+    if(S.crest!==null&&S.crest>0&&S.crest<P.D){const q=evalPt(S.crest,S.t);const px=X(S.crest),py=Y(q.r);
+      c.beginPath();c.arc(px,py,5.5,0,TAU);c.fillStyle=COL.strong;c.fill();c.strokeStyle=COL.panel;c.lineWidth=1.5;c.stroke();
+      const right=px<(xl+xr)/2;const dir=P.vp>=0?1:-1;
+      const t1=(narrow?'crest: v_p = ':'crest moves at v_p = ')+vel(P.vp)+(dir>0?' →':' ←');
+      const lx=right?px+10:px-10;txt(c,t1,lx,py-12,{size:11.5,c:COL.strong,al:right?'left':'right',bg:true});}
+  }
+}
+
+/* ---------- dispersion plot ---------- */
+const plotW=$('plotW'),plotX=$('plotX');let GW=null;
+function drawPlotW(){
+  const {c,w,h}=setup(plotW,260);const m=P.m;
+  txt(c,'Dispersion ω(k) and the spectrum of the packet',16,22,{size:13,w:'600',c:COL.strong,max:w-32});
+  const A={x:52,y:40,w:w-52-16,h:h-40-46};
+  const kr=TAU/m.lamRef,kM=2.2*kr,wM=m.w(kM)*1.05;
+  const we=Math.floor(Math.log10(wM)/3)*3,ws=Math.pow(10,we);
+  const X=k=>A.x+k/kM*A.w,Y=om=>A.y+A.h-om/wM*A.h;GW={A,kM,wM,X,kOf:px=>(px-A.x)/A.w*kM};
+  axes(c,A,ticks(0,kM*m.ku,v=>X(v/m.ku),Math.max(3,Math.floor(A.w/70))),ticks(0,wM/ws,v=>Y(v*ws),4));
+  txt(c,'k in '+m.kun,A.x+A.w,h-8,{size:11,c:COL.muted,al:'right'});
+  txt(c,'ω in '+(we?'10'+supr(we)+' ':'')+'s⁻¹',A.x+4,A.y+12,{size:11,c:COL.muted});
+  c.save();c.beginPath();c.rect(A.x,A.y,A.w,A.h);c.clip();
+  // spectrum |a(k)|²
+  c.beginPath();const nS=200;for(let s=0;s<=nS;s++){const k=P.k0-5*P.sk+10*P.sk*s/nS;const g=Math.exp(-2*P.sig*P.sig*(k-P.k0)*(k-P.k0));const px=X(k),py=A.y+A.h-g*A.h*0.22;s?c.lineTo(px,py):c.moveTo(px,py);}
+  c.lineTo(X(P.k0+5*P.sk),A.y+A.h);c.lineTo(X(P.k0-5*P.sk),A.y+A.h);c.closePath();c.fillStyle='rgba(214,214,214,0.14)';c.fill();
+  // ω(k)
+  c.beginPath();for(let s=0;s<=300;s++){const k=kM*s/300;const px=X(k),py=Y(m.w(k));s?c.lineTo(px,py):c.moveTo(px,py);}c.strokeStyle=COL.strong;c.lineWidth=2;c.stroke();
+  // secant (v_p) and tangent (v_g)
+  const k0=P.k0,w0=P.w0;
+  ln(c,X(0),Y(0),X(kM),Y(P.vp*kM),COL.text,1.3,[6,4]);
+  const kt0=Math.max(0,k0-0.9*kr),kt1=Math.min(kM,k0+0.9*kr);
+  ln(c,X(kt0),Y(w0+P.vg*(kt0-k0)),X(kt1),Y(w0+P.vg*(kt1-k0)),COL.text,1.4);
+  c.restore();
+  ln(c,X(k0),Y(w0),X(k0),A.y+A.h,COL.faint,1,[3,3]);
+  c.beginPath();c.arc(X(k0),Y(w0),5,0,TAU);c.fillStyle=COL.strong;c.fill();
+  txt(c,'  k₀ = '+sig(k0*m.ku,3)+'  ',X(k0),A.y+A.h+16,{size:11,c:COL.strong,al:'center',bg:true,w:'600'});
+  const same=Math.abs(P.vg-P.vp)<1e-9*Math.abs(P.vp);
+  if(same)txt(c,'slope = v_p = v_g',X(k0)-10,Y(w0)-12,{size:11.5,c:COL.strong,al:'right',bg:true});
+  else{
+    const convex=P.b2>0;
+    // tangent label at its right end: below the tangent if the curve bends up (it lies below the curve), above otherwise
+    const ktr=Math.min(kt1,kM*0.98),ytr=Math.max(A.y+14,Y(w0+P.vg*(ktr-k0)));
+    txt(c,'tangent: slope v_g',X(ktr),ytr-7,{size:11,c:COL.text,al:'right',bg:true});
+    // chord label: concave curve → halfway to the point, below the chord; convex curve → at the right edge, below the chord
+    if(convex)txt(c,'chord: slope ω₀/k₀ = v_p',X(kM)-4,Y(P.vp*kM)+15,{size:11,c:COL.text,al:'right',bg:true});
+    else{const ks=0.5*k0;txt(c,'chord: slope ω₀/k₀ = v_p',X(ks)-4,Y(P.vp*ks)+15,{size:11,c:COL.text,bg:true});}
+  }
+  txt(c,'spectrum |a(k)|²',X(P.k0+2.5*P.sk)+4,A.y+A.h-6,{size:10.5,c:COL.muted});
+}
+
+/* ---------- width plot ---------- */
+function drawPlotX(){
+  const {c,w,h}=setup(plotX,260);const m=P.m;
+  txt(c,'Width Δx(t) of the packet',16,22,{size:13,w:'600',c:COL.strong,max:w*0.55});
+  const A={x:52,y:40,w:w-52-16,h:h-40-46};
+  const T=1.25*P.Tref;const [ts,tu]=tUnit(T);
+  const wTop=Math.max(exactWidth(T),quadWidth(T)),span=Math.max(wTop-P.sig,0.2*P.sig);
+  const w0=Math.max(0,P.sig-0.15*span),wM=wTop+0.12*span;
+  const X=t=>A.x+t/T*A.w,Y=v=>A.y+A.h-(v-w0)/(wM-w0)*A.h;
+  axes(c,A,ticks(0,T*ts,v=>X(v/ts),Math.max(3,Math.floor(A.w/70))),ticks(w0*m.lu,wM*m.lu,v=>Y(v/m.lu),4));
+  txt(c,'t in '+tu+'    Δx in '+m.lun,A.x+A.w,h-8,{size:11,c:COL.muted,al:'right'});
+  c.save();c.beginPath();c.rect(A.x,A.y,A.w,A.h);c.clip();
+  if(S.med==='water'){c.beginPath();for(let s=0;s<=200;s++){const t=T*s/200;const px=X(t),py=Y(quadWidth(t));s?c.lineTo(px,py):c.moveTo(px,py);}c.strokeStyle=COL.muted;c.lineWidth=1.2;c.setLineDash([2,3]);c.stroke();c.setLineDash([]);}
+  c.beginPath();for(let s=0;s<=200;s++){const t=T*s/200;const px=X(t),py=Y(exactWidth(t));s?c.lineTo(px,py):c.moveTo(px,py);}c.strokeStyle=COL.text;c.lineWidth=1.3;c.setLineDash([7,4]);c.stroke();c.setLineDash([]);
+  c.beginPath();let first=true;for(const q of S.hist){const px=X(q[0]),py=Y(q[1]);first?c.moveTo(px,py):c.lineTo(px,py);first=false;}c.strokeStyle=COL.strong;c.lineWidth=2.2;c.stroke();
+  c.restore();
+  const nl=S.med==='water'?3:2,ly=A.y+A.h-8-15*(nl-1),lx=A.x+A.w-8;
+  txt(c,'— simulation',lx,ly,{size:11,c:COL.strong,bg:true,al:'right'});
+  txt(c,'- - exact √(Δx₀² + Var(ω′) t²)',lx,ly+15,{size:11,c:COL.text,bg:true,al:'right',max:A.w-16});
+  if(S.med==='water')txt(c,'··· quadratic approx. Δx₀√(1+(ω″t/2Δx₀²)²)',lx,ly+30,{size:11,c:COL.muted,bg:true,al:'right',max:A.w-16});
+  if(isFinite(P.tau)&&P.tau<T){const xt=X(P.tau);ln(c,xt,A.y,xt,A.y+10,COL.muted,1);txt(c,'τ',xt,A.y+22,{size:11,c:COL.muted,al:'center'});}
+}
+
+/* ---------- panel ---------- */
+function tauOf(Pp){return Pp.b2===0?Infinity:2*Pp.sig*Pp.sig/Math.abs(Pp.b2);}
+function renderPanel(){
+  const m=MED[S.med],lr=m.lamRef;
+  const minSig=0.7*S.lamF;
+  $('s-sig').min=minSig.toFixed(2);if(S.sigF<minSig){S.sigF=minSig;}
+  const setv=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v;};
+  setv('s-lam',S.lamF);setv('s-sig',S.sigF);
+  $('v-lam').textContent=sig(S.lamF*lr*m.lu,3)+' '+m.lun;$('v-sig').textContent=sig(S.sigF*lr*m.lu,3)+' '+m.lun;
+  $('sig-note').textContent='At least 0.7 λ₀, so that the spectrum stays at k > 0.';
+  document.querySelectorAll('[data-med]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.med===S.med)));
+  document.querySelectorAll('[data-trip]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.trip===S.trip)));
+  $('b-comp').setAttribute('aria-pressed',String(S.comp));$('b-env').setAttribute('aria-pressed',String(S.env));$('b-mark').setAttribute('aria-pressed',String(S.mark));
+  $('b-pause').textContent=S.running?'⏸ Pause':'▶ Resume';
+  if(!P)return;
+  const kv=[];const add=(k,v)=>kv.push('<dt>'+k+'</dt><dd>'+v+'</dd>');
+  add('mean wavenumber k₀ = 2π/λ₀',sig(P.k0*P.m.ku,4)+' '+P.m.kun);
+  if(S.med==='sound')add('frequency f₀ = ω₀/2π',hz(P.w0/TAU));
+  if(S.med==='water')add('wave period T₀ = 2π/ω₀',tm(TAU/P.w0));
+  if(S.med==='electron'){add('kinetic energy ħω₀',sig(HBAR*P.w0/EV,4)+' eV');}
+  add('phase velocity v_p = ω₀/k₀',vel(P.vp));
+  add('group velocity v_g = dω/dk',vel(P.vg));
+  add('v_g / v_p',f(P.vg/P.vp,3));
+  kv.push('<div class="sep"></div>');
+  const last=S.hist[S.hist.length-1];
+  add('Δk = 1/(2Δx₀)',sig(P.sk*P.m.ku,3)+' '+P.m.kun);
+  add('Δx now (simulation)',len(last[1],4));
+  add('Δx · Δk now (≥ ½)',f(last[1]*P.sk,4));
+  add('spreading time τ = 2Δx₀²/|ω″|',isFinite(tauOf(P))?tm(tauOf(P)):'∞ (no dispersion)');
+  kv.push('<div class="sep"></div>');
+  add('centre ⟨x⟩ now (simulation)',len(last[2],4));
+  let vm='—';if(S.hist.length>8){const a=S.hist[Math.max(0,S.hist.length-30)],b=last;if(b[0]>a[0])vm=vel((b[2]-a[2])/(b[0]-a[0]));}
+  add('centre speed, measured',vm);
+  let vc='—';if(S.cHist.length>6&&S.crestT>0){const n=S.cHist.length,b=S.cHist[n-1];let a=null;for(let i=n-2;i>=0;i--){if(b[0]-S.cHist[i][0]>S.crestT+1e-30)break;a=S.cHist[i];}if(a&&b[0]>a[0])vc=vel((b[1]-a[1])/(b[0]-a[0]));}
+  add('crest speed, measured',vc);
+  $('results').innerHTML=kv.join('');
+}
+
+/* ---------- check ---------- */
+let checkCache=null;
+function computeOffline(){
+  const out={};const T=P.Tref;
+  // 1 centre speed
+  const m0=moments(0),m1=moments(0.5*T);out.vNum=(m1.c-m0.c)/(0.5*T);
+  // 2 width at several times
+  out.wid=[0,0.25,0.5,1].map(fr=>{const t=fr*T;return {t,num:moments(t).w,ex:exactWidth(t),qd:quadWidth(t)};});
+  // 3 crest speed at the centre at t = 0 from the phase: v = −θ_t/θ_x
+  {const x=P.x0,dt=1e-4*P.lam/Math.abs(P.vp),h=1e-4*P.lam;
+    const th=(xx,tt)=>{const q=evalPt(xx,tt);return Math.atan2(q.i,q.r);};
+    const wrap=a=>a-TAU*Math.round(a/TAU);
+    const tht=wrap(th(x,dt)-th(x,-dt))/(2*dt),thx=wrap(th(x+h,0)-th(x-h,0))/(2*h);
+    out.vcNum=-tht/thx;out.vcCorr=(P.w0+P.b2/(4*P.sig*P.sig))/P.k0;}
+  // 4 superposition against closed form / finer grid
+  {const t=0.5*T,c=exactCentre(t),w=exactWidth(t);let e=0,mx=0;const n=600;
+    for(let s=0;s<n;s++){const x=c-5*w+10*w*s/(n-1);const q=evalPt(x,t),r=closedForm(x,t);e=Math.max(e,Math.hypot(q.r-r.r,q.i-r.i));mx=Math.max(mx,Math.hypot(r.r,r.i));}
+    out.cfErr=e/mx;
+    // finer k grid: twice as many waves with half the spacing
+    const save={K:P.K,W:P.W,A:P.A,KAP:P.KAP,M:P.M};const M2=2*P.M-1,dk2=P.dk/2;const K2=new Float64Array(M2),W2=new Float64Array(M2),A2=new Float64Array(M2),KAP2=new Float64Array(M2);
+    const pre=P.sig/Math.sqrt(PI)*dk2*P.m.amp;for(let j=0;j<M2;j++){const kap=-4.3/P.sig+j*dk2;KAP2[j]=kap;K2[j]=P.k0+kap;W2[j]=P.m.w(K2[j]);A2[j]=pre*Math.exp(-P.sig*P.sig*kap*kap);}
+    const P2=Object.assign({},P,{K:K2,W:W2,A:A2,KAP:KAP2,M:M2});let e2=0;
+    for(let s=0;s<n;s++){const x=c-5*w+10*w*s/(n-1);const q=evalPt(x,t),r=evalPt(x,t,P2);e2=Math.max(e2,Math.hypot(q.r-r.r,q.i-r.i));}
+    out.fineErr=e2/mx;out.M2=M2;void save;}
+  // 5 uncertainty at t = 0
+  out.dxdk=moments(0).w*dkNumeric();
+  return out;
+}
+function renderCheck(){
+  const el=$('check-body');if(!$('check').open){el.innerHTML='';return;}
+  if(!checkCache)checkCache=computeOffline();const C=checkCache;const T=P.Tref;
+  const rel=(a,b)=>sci(Math.abs(a-b)/Math.abs(b));
+  let h='<p>All numbers use the current settings: '+P.m.label.toLowerCase()+', λ₀ = '+len(P.lam)+', Δx₀ = '+len(P.sig)+', M = '+P.M+' waves. “Simulation” means: add up the M waves, then integrate |ψ|² on a grid of 400 points. T = '+tm(T)+' is the time to cross the scene at v_g.</p>';
+  h+='<p><b>1. Speed of the centre</b>, ⟨x⟩ measured at t = 0 and t = T/2.</p><div class="tablewrap"><table><tr><th>method</th><th>speed</th><th>relative difference to exact</th></tr>';
+  h+='<tr><td>simulation</td><td>'+vel(C.vNum)+'</td><td>'+rel(C.vNum,P.mw1)+'</td></tr>';
+  h+='<tr><td>exact ⟨ω′(k)⟩ over |a(k)|²'+(S.med==='water'?' (integral, 8001 points)':'')+'</td><td>'+vel(P.mw1)+'</td><td></td></tr>';
+  h+='<tr><td>v_g = ω′(k₀)</td><td>'+vel(P.vg)+'</td><td>'+rel(P.vg,P.mw1)+'</td></tr></table></div>';
+  if(S.med==='water')h+='<p class="note">On deep water ω′ is curved, so the mean over the spectrum is slightly larger than ω′(k₀); the difference shrinks like (Δk/k₀)².</p>';
+  h+='<p><b>2. Width</b> Δx(t), simulation against the exact law Δx² = Δx₀² + Var(ω′) t²'+(S.med==='water'?' and the quadratic approximation':'')+'.</p><div class="tablewrap"><table><tr><th>t</th><th>simulation</th><th>exact</th><th>rel. difference</th>'+(S.med==='water'?'<th>quadratic approx.</th>':'')+'</tr>';
+  for(const q of C.wid)h+='<tr><td>'+tm(q.t)+'</td><td>'+len(q.num,6)+'</td><td>'+len(q.ex,6)+'</td><td>'+rel(q.num,q.ex)+'</td>'+(S.med==='water'?'<td>'+len(q.qd,6)+'</td>':'')+'</tr>';
+  h+='</table></div>';
+  h+='<p><b>3. Crest speed</b> at the centre at t = 0, from the phase of the simulated ψ: v = −(∂θ/∂t)/(∂θ/∂x).</p><div class="tablewrap"><table><tr><th>method</th><th>speed</th><th>relative difference to simulation</th></tr>';
+  h+='<tr><td>simulation</td><td>'+vel(C.vcNum)+'</td><td></td></tr>';
+  h+='<tr><td>v_p = ω₀/k₀</td><td>'+vel(P.vp)+'</td><td>'+rel(P.vp,C.vcNum)+'</td></tr>';
+  h+='<tr><td>(ω₀ + ω″/(4Δx₀²))/k₀</td><td>'+vel(C.vcCorr)+'</td><td>'+rel(C.vcCorr,C.vcNum)+'</td></tr></table></div>';
+  h+='<p class="note">A packet of finite width picks up an extra phase −½·arctan(ω″t/(2Δx₀²)) as it spreads, which makes the crest in the middle move slightly faster or slower than ω₀/k₀. For wide packets the correction vanishes; for sound it is zero.</p>';
+  h+='<p><b>4. The sum itself</b> at t = T/2, largest |ψ − ψ_ref| over the packet, relative to the peak.</p><div class="tablewrap"><table><tr><th>reference</th><th>relative difference</th></tr>';
+  h+='<tr><td>closed form √(1/(1+iu)) · exp(−b²/(4Δx₀²(1+iu))) · e^{i(k₀x−ω₀t)}, u = ω″t/(2Δx₀²)'+(S.med==='water'?' (only an approximation on water)':' (exact here)')+'</td><td>'+sci(C.cfErr)+'</td></tr>';
+  h+='<tr><td>same sum with '+C.M2+' waves at half the k spacing</td><td>'+sci(C.fineErr)+'</td></tr></table></div>';
+  h+='<p><b>5. Uncertainty</b> at t = 0: Δx (simulation) · Δk (from the weights) = '+f(C.dxdk,6)+' (Gaussian minimum: 0.5).</p>';
+  h+='<div id="check-live"></div>';
+  el.innerHTML=h;renderCheckLive();
+}
+function renderCheckLive(){
+  const el=$('check-live');if(!el)return;const q=S.hist[S.hist.length-1];
+  el.innerHTML='<p><b>6. The live run</b> at t = '+tm(S.t)+': centre '+len(q[2],6)+' (exact '+len(exactCentre(S.t),6)+'), width '+len(q[1],6)+' (exact '+len(exactWidth(S.t),6)+').</p>';
+}
+
+/* ---------- loop ---------- */
+let lastT=null,lastPanel=0;
+function frame(ts){
+  if(lastT===null)lastT=ts;let dt=(ts-lastT)/1000;lastT=ts;if(dt>0.05)dt=0.05;
+  if(S.running&&!S.dragging&&dt>0)advance(dt);
+  drawScene();drawPlotW();drawPlotX();
+  if(ts-lastPanel>250){lastPanel=ts;renderPanel();if($('check').open)renderCheckLive();}
+  requestAnimationFrame(frame);
+}
+
+/* ---------- interaction ---------- */
+function pos(cv,e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
+function hitScene(x,y){if(!G)return null;
+  const cen=exactCentre(S.t),wid=exactWidth(S.t),yb=G.Y(-1.13*P.m.amp);
+  for(const xe of [cen-wid,cen+wid])if(Math.abs(x-G.X(xe))<14&&Math.abs(y-yb)<14)return 'width';
+  if(y>G.top-14&&y<G.bot&&Math.abs(G.xOf(x)-cen)<Math.max(2.2*wid,0.04*P.D))return 'packet';
+  return null;}
+let wasRunning=false,dragOff=0;
+scene.addEventListener('pointerdown',e=>{const [x,y]=pos(scene,e);const what=hitScene(x,y);if(!what)return;e.preventDefault();scene.setPointerCapture(e.pointerId);
+  wasRunning=S.running||S.ended;S.dragging=what;
+  if(what==='packet'){dragOff=G.xOf(x)-exactCentre(S.t);}
+  S.t=0;restart(true);S.running=false;S.dragging=what;
+  if(what==='packet'){dragOff=Math.max(-3*P.sig,Math.min(3*P.sig,dragOff));}
+});
+scene.addEventListener('pointermove',e=>{const [x,y]=pos(scene,e);
+  if(!S.dragging){const w=hitScene(x,y);scene.style.cursor=w==='width'?'ew-resize':w==='packet'?'grab':'default';return;}
+  const lr=P.m.lamRef;
+  if(S.dragging==='packet'){S.x0F=Math.max(0.05,Math.min(0.95,(G.xOf(x)-dragOff)/P.D));}
+  else{const d=Math.abs(G.xOf(x)-P.x0);S.sigF=Math.max(0.7*S.lamF,Math.min(5,d/lr));}
+  restart(true);S.running=false;});
+function endDrag(){if(!S.dragging)return;S.dragging=null;if(wasRunning&&!reduce)S.running=true;renderPanel();}
+scene.addEventListener('pointerup',endDrag);scene.addEventListener('pointercancel',endDrag);
+// dispersion plot: drag k0
+let wDrag=false;
+function setK(x){if(!GW)return;const k=Math.max(1e-12,GW.kOf(x));const lr=P.m.lamRef;S.lamF=Math.max(0.5,Math.min(2,TAU/k/lr));restart(true);S.running=false;}
+plotW.addEventListener('pointerdown',e=>{const [x,y]=pos(plotW,e);if(!GW||x<GW.A.x-6||x>GW.A.x+GW.A.w+6||y<GW.A.y||y>GW.A.y+GW.A.h+6)return;e.preventDefault();plotW.setPointerCapture(e.pointerId);wasRunning=S.running||S.ended;wDrag=true;setK(x);});
+plotW.addEventListener('pointermove',e=>{const [x]=pos(plotW,e);if(wDrag)setK(x);else plotW.style.cursor=GW&&x>GW.A.x&&x<GW.A.x+GW.A.w?'ew-resize':'default';});
+function endW(){if(!wDrag)return;wDrag=false;if(wasRunning&&!reduce)S.running=true;renderPanel();}
+plotW.addEventListener('pointerup',endW);plotW.addEventListener('pointercancel',endW);
+// keyboard on the scene: arrows move the packet, +/- change the width
+scene.addEventListener('keydown',e=>{let used=true;
+  if(e.key==='ArrowLeft')S.x0F=Math.max(0.05,S.x0F-0.01);else if(e.key==='ArrowRight')S.x0F=Math.min(0.95,S.x0F+0.01);
+  else if(e.key==='+'||e.key==='=')S.sigF=Math.min(5,S.sigF+0.05);else if(e.key==='-')S.sigF=Math.max(0.7*S.lamF,S.sigF-0.05);
+  else if(e.key===' '){S.running=!S.running;}else used=false;
+  if(used){e.preventDefault();if(e.key!==' ')restart();renderPanel();}});
+
+/* ---------- controls ---------- */
+$('s-lam').addEventListener('input',e=>{S.lamF=+e.target.value;const mn=0.7*S.lamF;if(S.sigF<mn)S.sigF=mn;restart();});
+$('s-sig').addEventListener('input',e=>{S.sigF=+e.target.value;restart();});
+document.querySelectorAll('[data-med]').forEach(b=>b.addEventListener('click',()=>{S.med=b.dataset.med;restart();}));
+document.querySelectorAll('[data-trip]').forEach(b=>b.addEventListener('click',()=>{S.trip=+b.dataset.trip;restart();}));
+$('b-comp').addEventListener('click',()=>{S.comp=!S.comp;renderPanel();});
+$('b-env').addEventListener('click',()=>{S.env=!S.env;renderPanel();});
+$('b-mark').addEventListener('click',()=>{S.mark=!S.mark;renderPanel();});
+$('b-start').addEventListener('click',()=>{restart();});
+$('b-pause').addEventListener('click',()=>{if(S.ended){restart();return;}S.running=!S.running;renderPanel();});
+$('check').addEventListener('toggle',renderCheck);
+
+window.__wp={S,get P(){return P;},restart,computeOffline,moments,exactWidth,exactCentre,advance};
+restart(reduce);
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

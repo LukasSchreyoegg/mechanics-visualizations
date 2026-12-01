@@ -1,0 +1,868 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#090E1A}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Viscous flow</title>
+<meta name="description" content="Viscous flow: the parabolic Hagen–Poiseuille profile in a pipe (and how it forms after the pressure is switched on), and a ball falling through a viscous fluid to its Stokes terminal velocity.">
+<style>
+/* Layout: question title + one sentence, scene switch, full-width scene, two plots, control row sliders | results | options, folded details, footer. Fixed dark design (Lukas' palette). */
+:root{
+  color-scheme:dark;
+  --bg:#0E1626; --panel:#142035; --line:#26324A; --text:#d6d6d6;
+  --muted:#8e8e94; --strong:#f4f4f4; --radius:14px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:15px/1.55 var(--font)}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 16px 36px}
+h1{font-size:1.65rem;line-height:1.25;font-weight:600;margin:0 0 6px;color:var(--strong);text-wrap:balance}
+.lead{margin:0 0 14px;color:var(--muted);max-width:80ch}
+.modes{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+canvas{display:block;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);user-select:none;-webkit-user-select:none}
+#scene{touch-action:none}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:760px){.plots{grid-template-columns:1fr}}
+.controls{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:900px){.controls{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px 16px;min-width:0}
+.box h2{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:600}
+.slider{margin-bottom:14px}
+.slider .row{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.slider .row span:last-child{color:var(--strong);text-align:right}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:#d6d6d6}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;font-variant-numeric:tabular-nums;margin:0}
+.kv dt{color:var(--muted);min-width:0}
+.kv dd{margin:0;text-align:right;color:var(--strong)}
+.kv .sep{grid-column:1/-1;border-top:1px solid var(--line);margin:3px 0}
+.kv .warn{color:#f4f4f4;font-weight:600}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pill,.btn{border:1px solid #36456A;background:transparent;color:var(--text);border-radius:999px;padding:6px 13px;font:inherit;font-size:.9rem;cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.primary{background:var(--strong);color:var(--bg);border-color:var(--strong)}
+.pill:hover,.btn:hover{border-color:#5C6B88}
+.pill:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid #f4f4f4;outline-offset:2px}
+.sub{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:4px 0 8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.note{font-size:.85rem;color:var(--muted);margin:8px 0 0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-top:14px;padding:0 16px}
+summary{cursor:pointer;padding:13px 0;font-weight:600;color:var(--strong)}
+details[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+details .inner{padding-bottom:14px;max-width:84ch;min-width:0}
+.f{font-family:var(--mono);font-size:.9rem;color:var(--strong);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:block;overflow-x:auto;white-space:nowrap;margin:8px 0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:8px 0;min-width:480px}
+th,td{padding:5px 12px 5px 0;text-align:right;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+footer{margin-top:26px;color:var(--muted);font-size:.85rem}
+a{color:var(--strong)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Why is pipe flow fastest in the middle, and why does a falling ball stop speeding up?</h1>
+  <p class="lead">Pick a scene, then drag the pipe wall, the tip of the speed profile and the dashed cylinder, or the ball, its enlarged outline and the two timing marks.</p>
+
+  <div class="modes" role="group" aria-label="Scene">
+    <button class="pill" type="button" data-mode="pipe">Pipe flow (Hagen–Poiseuille)</button>
+    <button class="pill" type="button" data-mode="ball">Falling ball (Stokes)</button>
+  </div>
+
+  <canvas id="scene" tabindex="0" aria-label="Interactive scene"></canvas>
+
+  <div class="plots">
+    <canvas id="plotA" aria-label="Plot"></canvas>
+    <canvas id="plotB" aria-label="Plot"></canvas>
+  </div>
+
+  <div class="controls">
+    <section class="box" aria-labelledby="h-sl">
+      <h2 id="h-sl">Set up</h2>
+      <div id="sl-pipe">
+        <div class="slider"><div class="row"><span>Pipe radius R</span><span id="v-R"></span></div>
+          <input type="range" id="s-R" min="0" max="1000" step="1"></div>
+        <div class="slider"><div class="row"><span>Pipe length L</span><span id="v-L"></span></div>
+          <input type="range" id="s-L" min="0" max="1000" step="1"></div>
+        <div class="slider"><div class="row"><span>Pressure difference Δp = p₁ − p₂</span><span id="v-dp"></span></div>
+          <input type="range" id="s-dp" min="0" max="1000" step="1"></div>
+      </div>
+      <div id="sl-ball">
+        <div class="slider"><div class="row"><span>Ball radius r</span><span id="v-a"></span></div>
+          <input type="range" id="s-a" min="0" max="1000" step="1"></div>
+        <div class="slider"><div class="row"><span>Ball density ρ_K</span><span id="v-rk"></span></div>
+          <input type="range" id="s-rk" min="100" max="12000" step="1"></div>
+        <div class="slider"><div class="row"><span>Fluid density ρ_F</span><span id="v-rf"></span></div>
+          <input type="range" id="s-rf" min="0" max="2000" step="0.1"></div>
+      </div>
+      <div class="slider"><div class="row"><span>Viscosity η</span><span id="v-eta"></span></div>
+        <input type="range" id="s-eta" min="0" max="1000" step="1"></div>
+      <div class="sub">Fluid at 20 °C</div>
+      <div class="pills" role="group" aria-label="Fluid">
+        <button class="pill" type="button" data-fl="water">water</button>
+        <button class="pill" type="button" data-fl="blood">blood</button>
+        <button class="pill" type="button" data-fl="olive">olive oil</button>
+        <button class="pill" type="button" data-fl="glyc">glycerol</button>
+        <button class="pill" type="button" data-fl="honey">honey</button>
+        <button class="pill" type="button" data-fl="air">air</button>
+      </div>
+      <div id="balls">
+        <div class="sub">Ball</div>
+        <div class="pills" role="group" aria-label="Ball material">
+          <button class="pill" type="button" data-bk="steel">steel</button>
+          <button class="pill" type="button" data-bk="lead">lead</button>
+          <button class="pill" type="button" data-bk="glass">glass</button>
+          <button class="pill" type="button" data-bk="alu">aluminium</button>
+          <button class="pill" type="button" data-bk="pp">polypropylene</button>
+          <button class="pill" type="button" data-bk="drop">water droplet</button>
+        </div>
+      </div>
+      <div class="sub">Presets</div>
+      <div class="pills" role="group" aria-label="Presets" id="presets"></div>
+    </section>
+
+    <section class="box" aria-labelledby="h-res">
+      <h2 id="h-res">Results</h2>
+      <dl class="kv" id="results"></dl>
+    </section>
+
+    <section class="box" aria-labelledby="h-op">
+      <h2 id="h-op">Options</h2>
+      <div class="btns">
+        <button class="btn primary" type="button" id="b-start">▶ Start again</button>
+        <button class="btn" type="button" id="b-pause">⏸ Pause</button>
+      </div>
+      <div class="sub">Playback (fixed during a run)</div>
+      <div class="pills" role="group" aria-label="Playback rate">
+        <button class="pill" type="button" data-rate="auto">fit the run</button>
+        <button class="pill" type="button" data-rate="start">slow-motion start</button>
+        <button class="pill" type="button" data-rate="real">real time</button>
+      </div>
+      <div id="op-pipe">
+        <div class="sub">At t = 0</div>
+        <div class="pills" role="group" aria-label="Initial state">
+          <button class="pill" type="button" data-st="flow">already flowing</button>
+          <button class="pill" type="button" data-st="rest">at rest, pressure switched on</button>
+        </div>
+        <div class="sub">Show</div>
+        <div class="pills" role="group" aria-label="Show">
+          <button class="pill" type="button" id="b-cyl">imagined cylinder and forces</button>
+          <button class="pill" type="button" id="b-dots">fluid parcels</button>
+        </div>
+      </div>
+      <div id="op-ball">
+        <div class="sub">Drag law</div>
+        <div class="pills" role="group" aria-label="Drag law">
+          <button class="pill" type="button" data-dl="stokes">Stokes only, 6πηrv</button>
+          <button class="pill" type="button" data-dl="sn">with inertia (Schiller–Naumann)</button>
+        </div>
+        <div class="sub">Show</div>
+        <div class="pills" role="group" aria-label="Show">
+          <button class="pill" type="button" id="b-strobe">position every Δt</button>
+        </div>
+      </div>
+      <p class="note" id="op-note"></p>
+    </section>
+  </div>
+
+  <details id="how">
+    <summary>How it works</summary>
+    <div class="inner">
+      <p><b>Controls.</b> <i>Pipe flow</i> shows a section through the axis of a round pipe. Drag the grip on the upper wall to change the radius R, the tip of the centre arrow of the speed profile to push harder (Δp), and the dashed line to choose the radius r of an imagined fluid cylinder. The bright line is a sheet of dye put across the pipe at t = 0. <i>Falling ball</i> shows a 30 cm tube of fluid; drag the ball to choose where it starts, the outline of the enlarged ball on the right to change its radius, and the marks M₁ and M₂ of the viscometer. Every change starts the run again. The playback rate is chosen when a run starts and stays fixed; it is shown in the scene.</p>
+
+      <p><b>1. Viscosity.</b> A fluid layer that slides over its neighbour drags it along. For a Newtonian fluid the shear stress (force per area of the layer) is proportional to the shear rate:</p>
+      <span class="f">τ = η |dv/dr|      η: dynamic viscosity in Pa·s,   ν = η/ρ: kinematic viscosity in m²/s</span>
+      <p>At a solid wall the fluid sticks (no-slip condition, v = 0). That is why the dye stays at the wall while the centre runs ahead.</p>
+
+      <p><b>2. Hagen–Poiseuille from a force balance.</b> Take the imagined fluid cylinder of radius r and length L (dashed). In steady flow it does not accelerate, so the pressure force on its two ends equals the friction on its side:</p>
+      <span class="f">(p₁ − p₂) πr² = τ(r) · 2πrL   ⇒   τ(r) = Δp r / (2L)</span>
+      <p>The stress grows linearly from zero on the axis to τ_w = ΔpR/(2L) at the wall. With τ = −η dv/dr (v falls outwards) this is a first-order ODE; integrating with v(R) = 0 gives the parabola</p>
+      <span class="f">dv/dr = −Δp r/(2ηL)   ⇒   v(r) = Δp/(4ηL) · (R² − r²),   v_max = ΔpR²/(4ηL)</span>
+      <p>The volume flow adds up thin rings of area 2πr dr:</p>
+      <span class="f">V̇ = ∫₀ᴿ v(r) 2πr dr = πR⁴Δp/(8ηL),   v̄ = V̇/(πR²) = v_max/2</span>
+      <p>The R⁴ is the surprise of this page: R² comes from the area, and another R² from the speed, because a wider pipe puts the slow wall layers further from the centre. Halve the radius and the flow drops 16×. Written as Δp = R_h V̇ with R_h = 8ηL/(πR⁴), it is Ohm's law for pipes; resistances in series and parallel add as in a circuit. The pushing power Δp·V̇ is turned completely into heat.</p>
+
+      <p><b>3. Switching the pressure on.</b> With "at rest, pressure switched on" the fluid starts from v = 0. The pressure gradient accelerates every layer equally, but the wall holds the outer layers back, and this braking spreads inwards by diffusion of momentum (Navier–Stokes in a pipe):</p>
+      <span class="f">ρ ∂v/∂t = Δp/L + η (1/r) ∂/∂r (r ∂v/∂r)</span>
+      <p>The solution (Szymanski 1932) is the parabola minus decaying Bessel modes, with λₙ the zeros of J₀ (2.405, 5.520, 8.654, …):</p>
+      <span class="f">v(r,t) = v_max [ 1 − r²/R² − Σₙ 8 J₀(λₙ r/R) / (λₙ³ J₁(λₙ)) · exp(−λₙ² νt/R²) ]</span>
+      <p>At first the profile is flat in the middle (plug flow), then it rounds off. The centre reaches 99 % of v_max after t ≈ 0.81 R²/ν: 0.2 s for water in a 1 mm tube, microseconds for honey. Use "slow-motion start" to watch it.</p>
+
+      <p><b>4. Stokes drag on a ball.</b> For slow flow around a sphere of radius r (Reynolds number Re = ρ_F v·2r/η well below 1) the solution of the Stokes equations gives the drag</p>
+      <span class="f">F_drag = 6πηrv</span>
+      <p>One third of it is pressure drag, two thirds friction on the surface. A ball let go in the fluid feels its weight mg = ρ_K V g, the buoyancy F_A = ρ_F V g (Archimedes) and the drag, which grows with v. It speeds up until the drag carries the net weight:</p>
+      <span class="f">6πηr v∞ = (ρ_K − ρ_F) (4/3)πr³ g   ⇒   v∞ = 2r²(ρ_K − ρ_F) g / (9η)</span>
+      <p>Newton's law m dv/dt = (ρ_K − ρ_F)Vg − 6πηrv is linear, so the approach is exponential:</p>
+      <span class="f">v(t) = v∞ (1 − e^(−t/τ)),   τ = m/(6πηr) = 2r²ρ_K/(9η),   s(t) = v∞ [t − τ(1 − e^(−t/τ))]</span>
+      <p>The plot on the right shows why there is a terminal velocity: the net weight is a horizontal line, the drag a rising line; they cross at v∞. The time constant is usually tiny (about a millisecond for a steel ball in glycerol), so the ball reaches v∞ almost at once, and the marks on the tube are equally spaced. The falling-ball viscometer (Höppler) uses this: measure the time between M₁ and M₂, and η = 2r²(ρ_K − ρ_F)g/(9v). If ρ_K &lt; ρ_F the ball rises.</p>
+
+      <p><b>Model and limits.</b> Newtonian fluid with constant η (real η of oils and honey changes by several % per kelvin; blood is shear-thinning and in vessels below 0.3 mm its apparent viscosity drops, the Fåhræus–Lindqvist effect). Pipe: laminar, straight, rigid, fully developed. The flow becomes turbulent above Re ≈ 2300; then the page warns, because V̇ is much smaller than Poiseuille's law says. Near the inlet the profile needs an entrance length of about 0.06·Re·D to form. Ball: the Stokes law holds for Re ≲ 0.5 and an infinite fluid. The pill "with inertia" uses the empirical Schiller–Naumann drag C_D = 24/Re·(1 + 0.15 Re^0.687) (up to Re ≈ 1000, above that C_D = 0.44). A tube wall slows the ball (Ladenburg correction, about a factor 1 + 2.1 d/D; for a 2 mm ball in a 4 cm tube about 10 %), which the page leaves out. In the start phase the added mass ½ρ_F V and the Basset history force are left out too; they make the true τ somewhat longer but do not change v∞. Gas bubbles and drops of a second liquid have a different drag (Hadamard–Rybczynski).</p>
+
+      <p><b>Where it comes back.</b> Millikan's oil-drop experiment finds the radius of each drop from its Stokes terminal velocity in air. Sedimentation and centrifuges (replace g by ω²r), fog droplets and dust in the air, blood flow (R⁴: a slight narrowing of an artery cuts the flow a lot), syringe needles and capillaries in chips (microfluidics). The diffusion of momentum with ν is the same equation as heat conduction (thermal diffusivity) and diffusion of particles; the Bessel modes come back for the vibrating drumhead. Bernoulli on the <a href="../bernoulli/index.html">previous page</a> is the opposite limit, η → 0.</p>
+    </div>
+  </details>
+
+  <details id="check">
+    <summary>Check: numerical vs. analytical</summary>
+    <div class="inner" id="check-body"></div>
+  </details>
+
+  <footer>Built with Claude (Anthropic) as coding assistant. Idea and physics checks: Lukas Schreyögg.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const PI=Math.PI,TAU=2*PI,GR=9.81;
+const COL={panel:'#142035',line:'#26324A',text:'#d6d6d6',muted:'#8e8e94',strong:'#f4f4f4',faint:'rgba(214,214,214,0.22)',grid:'rgba(214,214,214,0.07)',fluid:'rgba(150,150,160,0.16)',wall:'#2E3B5A'};
+const FONT='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+const $=id=>document.getElementById(id);
+const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* fluids at 20 °C */
+const FL={water:{n:'water',eta:1.002e-3,rho:998.2},blood:{n:'blood',eta:3.5e-3,rho:1060},olive:{n:'olive oil',eta:0.084,rho:910},
+  glyc:{n:'glycerol',eta:1.41,rho:1261},honey:{n:'honey',eta:10,rho:1420},air:{n:'air',eta:1.81e-5,rho:1.204}};
+const BK={steel:{n:'steel',rho:7850},lead:{n:'lead',rho:11340},glass:{n:'glass',rho:2500},alu:{n:'aluminium',rho:2700},pp:{n:'polypropylene',rho:905},drop:{n:'water droplet',rho:998.2}};
+const PRE_PIPE={
+  glyc:{lab:'Glycerol, 4 mm tube',fl:'glyc',R:2e-3,L:0.5,dp:2000},
+  water:{lab:'Water, 1 mm tube',fl:'water',R:0.5e-3,L:1,dp:100},
+  honey:{lab:'Honey through a straw',fl:'honey',R:3e-3,L:0.2,dp:2000},
+  main:{lab:'Water main (turbulent)',fl:'water',R:0.05,L:10,dp:100}
+};
+const PRE_BALL={
+  visc:{lab:'Steel ball in glycerol (viscometer)',fl:'glyc',bk:'steel',a:1e-3},
+  honey:{lab:'Glass bead in honey',fl:'honey',bk:'glass',a:2e-3},
+  fog:{lab:'Fog droplet in air',fl:'air',bk:'drop',a:10e-6},
+  rise:{lab:'Plastic bead rising in glycerol',fl:'glyc',bk:'pp',a:2e-3},
+  water:{lab:'Steel ball in water (Stokes fails)',fl:'water',bk:'steel',a:1e-3}
+};
+/* log sliders 0…1000 */
+const LOGR={R:[1e-5,0.05],L:[0.01,10],dp:[0.1,1e6],eta:[1e-5,100],a:[1e-5,1e-2]};
+const toLog=(k,u)=>{const [a,b]=LOGR[k];return a*Math.pow(b/a,u/1000);};
+const fromLog=(k,x)=>{const [a,b]=LOGR[k];return Math.round(1000*Math.log(x/a)/Math.log(b/a));};
+
+const S={mode:'pipe',fl:'glyc',eta:1.41,rhoF:1261,
+  R:2e-3,L:0.5,dp:2000,st:'flow',rp:0.6,cyl:true,dots:true,
+  a:1e-3,bk:'steel',rhoK:7850,dl:'stokes',s0:0.02,m1:0.08,m2:0.23,strobe:true,
+  rateMode:'auto',rate:1,t:0,running:!reduce,pre:'glyc',preB:'visc',drag:null,Rax:null,kfix:null,ended:false};
+const H=0.30,TUBE_R=0.02; // tube of the viscometer
+let P=null;
+
+/* ---------- Bessel functions (Numerical Recipes rational approximations, |error| < 1e-8) ---------- */
+function J0(x){const ax=Math.abs(x);if(ax<8){const y=x*x;const a1=57568490574.0+y*(-13362590354.0+y*(651619640.7+y*(-11214424.18+y*(77392.33017+y*(-184.9052456)))));const a2=57568490411.0+y*(1029532985.0+y*(9494680.718+y*(59272.64853+y*(267.8532712+y))));return a1/a2;}
+  const z=8/ax,y=z*z,xx=ax-0.785398164;const a1=1.0+y*(-0.1098628627e-2+y*(0.2734510407e-4+y*(-0.2073370639e-5+y*0.2093887211e-6)));const a2=-0.1562499995e-1+y*(0.1430488765e-3+y*(-0.6911147651e-5+y*(0.7621095161e-6-y*0.934935152e-7)));return Math.sqrt(0.636619772/ax)*(Math.cos(xx)*a1-z*Math.sin(xx)*a2);}
+function J1(x){const ax=Math.abs(x);if(ax<8){const y=x*x;const a1=x*(72362614232.0+y*(-7895059235.0+y*(242396853.1+y*(-2972611.439+y*(15704.48260+y*(-30.16036606))))));const a2=144725228442.0+y*(2300535178.0+y*(18583304.74+y*(99447.43394+y*(376.9991397+y))));return a1/a2;}
+  const z=8/ax,y=z*z,xx=ax-2.356194491;const a1=1.0+y*(0.183105e-2+y*(-0.3516396496e-4+y*(0.2457520174e-5+y*(-0.240337019e-6))));const a2=0.04687499995+y*(-0.2002690873e-3+y*(0.8449199096e-5+y*(-0.88228987e-6+y*0.105787412e-6)));const r=Math.sqrt(0.636619772/ax)*(Math.cos(xx)*a1-z*Math.sin(xx)*a2);return x<0?-r:r;}
+const NT=100,LAM=[],CF=[];
+for(let n=1;n<=NT;n++){const b=(n-0.25)*PI;let l=b+1/(8*b)-31/(384*b*b*b);for(let i=0;i<4;i++)l+=J0(l)/J1(l);LAM.push(l);CF.push(8/(l*l*l*J1(l)));}
+/* dimensionless start-up flow: U = v/v_max, s = r/R, T = νt/R² */
+function Ust(s,T){if(T>=4)return 1-s*s;let u=1-s*s;for(let n=0;n<NT;n++){const e=Math.exp(-LAM[n]*LAM[n]*T);if(e<1e-14)break;u-=CF[n]*J0(LAM[n]*s)*e;}return u;}
+function dUst(s,T){let d=-2*s;if(T>=4)return d;for(let n=0;n<NT;n++){const e=Math.exp(-LAM[n]*LAM[n]*T);if(e<1e-14)break;d+=CF[n]*LAM[n]*J1(LAM[n]*s)*e;}return d;}
+/* displacement ∫₀ᵀ U dT' */
+function Xst(s,T){let x=(1-s*s)*T;for(let n=0;n<NT;n++){const l2=LAM[n]*LAM[n];x-=CF[n]*J0(LAM[n]*s)*(1-Math.exp(-l2*Math.min(T,60/l2)))/l2;}return x;}
+function t99dimless(){let lo=0,hi=3;for(let i=0;i<60;i++){const m=0.5*(lo+hi);if(Ust(0,m)<0.99)lo=m;else hi=m;}return 0.5*(lo+hi);}
+const T99=t99dimless();
+/* precomputed radii for dye and parcels */
+const DYE_N=121,DYE_S=[...Array(DYE_N)].map((_,i)=>-1+2*i/(DYE_N-1));
+const PAR_K=46,PAR_S=[...Array(PAR_K)].map((_,i)=>-0.985+1.97*(i+0.5)/PAR_K);
+let PART=[];
+function seedParticles(){PART=[];let seed=987;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+  for(let k=0;k<PAR_K;k++)for(let j=0;j<7;j++)PART.push({k,x0:(j+rnd())/7});}
+
+/* ---------- drag laws for the ball ---------- */
+function dragSN(v){ // magnitude for speed v ≥ 0
+  const a=S.a;const st=6*PI*S.eta*a*v;if(S.rhoF<=0)return st;const Re=S.rhoF*v*2*a/S.eta;
+  if(Re<=1000)return st*(1+0.15*Math.pow(Re,0.687));return 0.5*S.rhoF*v*v*0.44*PI*a*a;}
+const dragF=v=>S.dl==='sn'?dragSN(v):6*PI*S.eta*S.a*v;
+function vTermSN(Fn){const F=Math.abs(Fn);if(F===0)return 0;let lo=0,hi=F/(6*PI*S.eta*S.a);for(let i=0;i<200;i++){const m=0.5*(lo+hi);if(dragSN(m)<F)lo=m;else hi=m;}return Math.sign(Fn)*0.5*(lo+hi);}
+/* RK4 for m dv/dt = Fn − sign(v) D(|v|), ds/dt = v */
+function rhs(v,Fn,m){return (Fn-Math.sign(v)*dragF(Math.abs(v)))/m;}
+function rk4(s,v,dt,Fn,m){const k1=rhs(v,Fn,m),l1=v;const k2=rhs(v+dt/2*k1,Fn,m),l2=v+dt/2*k1;const k3=rhs(v+dt/2*k2,Fn,m),l3=v+dt/2*k2;const k4=rhs(v+dt*k3,Fn,m),l4=v+dt*k3;
+  return [s+dt/6*(l1+2*l2+2*l3+l4),v+dt/6*(k1+2*k2+2*k3+k4)];}
+
+/* ---------- derived quantities ---------- */
+function derivePipe(){
+  const o={};const nu=S.eta/S.rhoF;o.nu=nu;
+  o.vmax=S.dp*S.R*S.R/(4*S.eta*S.L);o.vbar=o.vmax/2;o.Q=PI*Math.pow(S.R,4)*S.dp/(8*S.eta*S.L);
+  o.Rh=8*S.eta*S.L/(PI*Math.pow(S.R,4));o.tw=S.dp*S.R/(2*S.L);o.gw=2*o.vmax/S.R;
+  o.Re=S.rhoF*o.vbar*2*S.R/S.eta;o.Le=0.06*o.Re*2*S.R;o.Pw=S.dp*o.Q;
+  o.tR=S.R*S.R/nu;o.t99=T99*o.tR;o.tcross=S.L/o.vmax;
+  return o;}
+function deriveBall(){
+  const o={};const a=S.a;{const d=Math.sign(S.rhoK-S.rhoF);if(!S.drag){if(d<0&&S.s0<0.1)S.s0=H-0.02;if(d>0&&S.s0>H-0.1)S.s0=0.02;}}o.V=4/3*PI*a*a*a;o.m=S.rhoK*o.V;o.W=o.m*GR;o.FA=S.rhoF*o.V*GR;o.Fn=o.W-o.FA;
+  o.vS=2*a*a*(S.rhoK-S.rhoF)*GR/(9*S.eta);o.tau=2*a*a*S.rhoK/(9*S.eta);
+  o.ReS=S.rhoF*Math.abs(o.vS)*2*a/S.eta;o.vSN=vTermSN(o.Fn);o.ReSN=S.rhoF*Math.abs(o.vSN)*2*a/S.eta;
+  o.vT=S.dl==='sn'?o.vSN:o.vS;o.dir=Math.sign(o.Fn);
+  o.sEnd=o.dir>=0?H-a:a; // bottom or surface
+  o.s0=Math.max(a,Math.min(H-a,S.s0));
+  // characteristic time to reach v_T
+  o.tc=S.dl==='sn'&&o.Fn!==0?Math.min(o.tau,o.m*Math.abs(o.vSN)/Math.abs(o.Fn)):o.tau;
+  // trajectory: analytic for Stokes, RK4 table for Schiller–Naumann
+  o.tab=null;
+  if(S.dl==='sn'&&o.Fn!==0){const tEnd=30*o.tc,N=3000,dt=tEnd/N;let s=o.s0,v=0;const ts=[0],ss=[s],vs=[0];
+    for(let i=0;i<N;i++){[s,v]=rk4(s,v,dt,o.Fn,o.m);ts.push((i+1)*dt);ss.push(s);vs.push(v);}o.tab={dt,tEnd,ss,vs};}
+  o.tFall=o.Fn===0?Infinity:tAt(o,o.sEnd);
+  o.tM1=tAt(o,S.m1);o.tM2=tAt(o,S.m2);
+  return o;}
+function trajB(o,t){ // position s (m from the surface, down positive) and velocity
+  if(o.Fn===0)return [o.s0,0];
+  if(!o.tab){const e=Math.exp(-t/o.tau);return [o.s0+o.vS*(t-o.tau*(1-e)),o.vS*(1-e)];}
+  const T=o.tab;if(t>=T.tEnd){const n=T.ss.length-1;return [T.ss[n]+o.vSN*(t-T.tEnd),o.vSN];}
+  const i=Math.min(T.ss.length-2,Math.floor(t/T.dt)),f=t/T.dt-i;return [T.ss[i]+(T.ss[i+1]-T.ss[i])*f,T.vs[i]+(T.vs[i+1]-T.vs[i])*f];}
+function tAt(o,s){ // time when the ball reaches depth s (NaN if never)
+  if(o.Fn===0)return NaN;if((s-o.s0)*o.dir<=0)return NaN;
+  let hi=Math.max(o.tc,1e-9);let k=0;while((trajB(o,hi)[0]-s)*o.dir<0&&k<200){hi*=2;k++;}
+  let lo=0;for(let i=0;i<80;i++){const m=0.5*(lo+hi);if((trajB(o,m)[0]-s)*o.dir<0)lo=m;else hi=m;}return 0.5*(lo+hi);}
+
+function chooseRate(){
+  let Tc;
+  if(S.rateMode==='real')return 1;
+  if(S.mode==='pipe'){Tc=S.rateMode==='start'?P.t99:P.tcross;}
+  else{Tc=S.rateMode==='start'?6*P.tc:(isFinite(P.tFall)?P.tFall:1);}
+  const target=S.rateMode==='start'?5:8;
+  let e=Math.round(Math.log10(Tc/target));e=Math.max(-7,Math.min(7,e));return Math.pow(10,e);}
+
+/* ---------- formatting ---------- */
+function sig(x,s){if(!isFinite(x))return '—';if(Math.abs(x)<1e-300)return '0';const a=Math.abs(x);const dd=Math.max(0,s-1-Math.floor(Math.log10(a)+1e-12));return x.toFixed(Math.min(dd,12)).replace('-','−');}
+function fx(x,n){if(!isFinite(x))return '—';return x.toFixed(n).replace('-','−');}
+function supr(n){const M={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};return String(n).split('').map(c=>M[c]).join('');}
+function sci(x,d){if(!isFinite(x))return '—';if(x===0)return '0';d=d||2;const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2&&e<4)return sig(x,d);const m=x/Math.pow(10,e);return m.toFixed(d-1).replace('-','−')+'·10'+supr(e);}
+const PFX=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n'],[1e-12,'p'],[1e-15,'f']];
+function si(x,u,s){if(!isFinite(x))return '—';s=s||3;const a=Math.abs(x);if(a===0)return '0 '+u;for(const [p,n] of PFX){if(a>=p*0.9995)return sig(x/p,s)+' '+n+u;}return sci(x,s)+' '+u;}
+function lenS(x,s){const a=Math.abs(x);s=s||3;if(a>=1)return sig(x,s)+' m';if(a>=0.01)return sig(x*100,s)+' cm';if(a>=1e-3)return sig(x*1e3,s)+' mm';return sig(x*1e6,s)+' µm';}
+function spd(v){const a=Math.abs(v);if(a>=1)return sig(v,3)+' m/s';if(a>=1e-3)return sig(v*1e3,3)+' mm/s';if(a===0)return '0 m/s';return sig(v*1e6,3)+' µm/s';}
+function tm(t){const a=Math.abs(t);if(!isFinite(t))return '—';if(a>=3600*48)return sig(t/86400,3)+' d';if(a>=3600)return sig(t/3600,3)+' h';if(a>=120)return sig(t/60,3)+' min';if(a>=1)return sig(t,3)+' s';if(a>=1e-3)return sig(t*1e3,3)+' ms';if(a>=1e-6)return sig(t*1e6,3)+' µs';if(a===0)return '0 s';return sig(t*1e9,3)+' ns';}
+function tclock(t){const a=Math.abs(t);if(a>=1&&a<120)return fx(t,1)+' s';return tm(t);}
+function vol(q){const a=Math.abs(q)*1e3;if(a>=1)return sig(a,3)+' L/s';if(a>=1e-3)return sig(a*1e3,3)+' mL/s';if(a>=1e-6)return sig(a*1e6,3)+' µL/s';return sig(a*1e9,3)+' nL/s';}
+function visc(e){return e>=1?sig(e,3)+' Pa·s':e>=1e-3?sig(e*1e3,3)+' mPa·s':sig(e*1e6,3)+' µPa·s';}
+function rateText(r){if(r===1)return 'real time';if(r>1)return 'played '+(r>=1e4?'10'+supr(Math.round(Math.log10(r))):String(Math.round(r)))+'× faster';
+  const q=1/r;return 'played at 1/'+(q>=1e4?'10'+supr(Math.round(Math.log10(q))):String(Math.round(q)))+' speed';}
+function niceStep(span,n){const raw=span/n;const p=Math.pow(10,Math.floor(Math.log10(raw)));const m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;}
+function fmtTick(v,st){const dd=Math.max(0,-Math.floor(Math.log10(st)+1e-9));return v.toFixed(dd).replace('-','−');}
+function ticks(r0,r1,toP,n,st){st=st||niceStep(r1-r0,n);const out=[];for(let v=Math.ceil(r0/st-1e-9)*st;v<=r1+1e-9;v+=st){const vv=Math.abs(v)<st*1e-6?0:v;out.push({p:toP(vv),l:fmtTick(vv,st),v:vv});}return out;}
+function niceCeil(x){const p=Math.pow(10,Math.floor(Math.log10(x)));const m=x/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p;}
+function lenUnit(x){return x>=1?[1,'m']:x>=0.01?[0.01,'cm']:x>=1e-3?[1e-3,'mm']:[1e-6,'µm'];}
+function spdUnit(v){return v>=1?[1,'m/s']:v>=1e-3?[1e-3,'mm/s']:[1e-6,'µm/s'];}
+function forceUnit(F){for(const [p,n] of PFX){if(F>=p*0.9995)return [p,n+'N'];}return [1e-15,'fN'];}
+
+/* ---------- canvas helpers ---------- */
+function setup(cv,h){const w=cv.clientWidth||cv.parentElement.clientWidth,dpr=window.devicePixelRatio||1;
+  cv.style.height=h+'px';const bw=Math.round(w*dpr),bh=Math.round(h*dpr);if(cv.width!==bw)cv.width=bw;if(cv.height!==bh)cv.height=bh;
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);c.fillStyle=COL.panel;c.fillRect(0,0,w,h);return {c,w,h};}
+function txt(c,t,x,y,o){o=o||{};const size=o.size||12;c.font=(o.w||'400')+' '+size+'px '+FONT;
+  c.textAlign=o.al||'left';c.textBaseline=o.bl||'alphabetic';
+  if(o.max){let sz=size;while(c.measureText(t).width>o.max&&sz>9.5){sz-=0.5;c.font=(o.w||'400')+' '+sz+'px '+FONT;}}
+  const cw=c.canvas.clientWidth||0,wd=c.measureText(t).width,al=c.textAlign;
+  let left=al==='center'?x-wd/2:al==='right'?x-wd:x;
+  if(cw){const sh=Math.max(0,8-left)-Math.max(0,left+wd-(cw-8));x+=sh;left+=sh;}
+  if(o.bg){const hh=size+5;const by=c.textBaseline==='middle'?y-hh/2:c.textBaseline==='top'?y-2:y-size;
+    c.fillStyle='rgba(20,32,53,0.88)';c.fillRect(left-3,by-1,wd+6,hh);}
+  c.fillStyle=o.c||COL.text;c.fillText(t,x,y);return {l:left,r:left+wd};}
+function ln(c,x1,y1,x2,y2,col,w,dash){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=col;c.lineWidth=w||1;c.setLineDash(dash||[]);c.stroke();c.setLineDash([]);}
+function arrow(c,x1,y1,x2,y2,col,w,hl0){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<1.5)return;const ux=dx/L,uy=dy/L,hl=Math.min(hl0||8,L*0.6);
+  ln(c,x1,y1,x2-ux*hl*0.6,y2-uy*hl*0.6,col,w);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-ux*hl-uy*hl*0.45,y2-uy*hl+ux*hl*0.45);c.lineTo(x2-ux*hl+uy*hl*0.45,y2-uy*hl-ux*hl*0.45);c.closePath();c.fillStyle=col;c.fill();}
+function grip(c,x,y,on,r){c.beginPath();c.arc(x,y,r||6,0,TAU);c.fillStyle=on?'#fff':COL.strong;c.fill();c.beginPath();c.arc(x,y,(r||6)-3,0,TAU);c.fillStyle=COL.panel;c.fill();}
+
+const scene=$('scene'),plotA=$('plotA'),plotB=$('plotB');
+let G=null;
+
+/* ================= PIPE ================= */
+function Tnow(){return S.st==='rest'?S.t/P.tR:Infinity;}
+function Ucur(s){return S.st==='rest'?Ust(Math.abs(s),Tnow()):1-s*s;}
+function dUcur(s){return S.st==='rest'?dUst(Math.abs(s),Tnow()):-2*Math.abs(s);}
+function Xcur(s){return S.st==='rest'?P.vmax*P.tR*Xst(Math.abs(s),Tnow()):P.vmax*(1-s*s)*S.t;}
+function geomPipe(){
+  const w=scene.clientWidth||scene.parentElement.clientWidth;const narrow=w<620;
+  const L=narrow?46:58,R=narrow?12:18,T=narrow?84:60,B=34,h=narrow?340:390;
+  const pw=w-L-R,ph=h-T-B;const Rax=S.Rax||S.R*1.3;
+  const X=x=>L+x/S.L*pw,Y=r=>T+ph/2-r/Rax*(ph/2-6);
+  const kpx=S.kfix||((narrow?0.22:0.24)*pw/P.vmax);
+  return {w,h,narrow,L,R,T,B,pw,ph,Rax,X,Y,kpx,xs:L+0.64*pw,
+    rOf:py=>(T+ph/2-py)/(ph/2-6)*Rax};
+}
+function pipeHandles(){const g=G;return {wall:[g.X(S.L*(g.narrow?0.25:0.5)),g.Y(S.R)-1],tip:[g.xs+P.vmax*g.kpx,g.Y(0)],cyl:[g.X(S.L*0.36),g.Y(S.rp*S.R)]};}
+function drawPipe(){
+  G=geomPipe();const {c,w,h}=setup(scene,G.h);const {L,R,T,B,X,Y,narrow,pw,ph,Rax,kpx,xs}=G;
+  const [ux,un]=lenUnit(S.L),[ru,rn]=lenUnit(Rax);
+  // axes and grid
+  const xt=ticks(0,S.L/ux,v=>X(v*ux),narrow?4:8);
+  xt.forEach((t,k)=>{ln(c,t.p,T,t.p,h-B,COL.grid,1);txt(c,t.l+(k===xt.length-1?' '+un:''),t.p,h-B+16,{size:11,c:COL.muted,al:'center'});});
+  const rt=ticks(-Rax/ru,Rax/ru,v=>Y(v*ru),4);
+  for(const t of rt){ln(c,L,t.p,w-R,t.p,COL.grid,1);txt(c,t.l,L-6,t.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}
+  txt(c,'r in '+rn,L-6,T-6,{size:11,c:COL.muted,al:'right'});
+  txt(c,'x along the pipe',w-R,h-4,{size:10.5,c:COL.muted,al:'right'});
+  // header
+  const tt='t = '+tclock(S.t)+(S.running||S.drag?'':' · paused');
+  const head='Δp = '+si(S.dp,'Pa')+' over L = '+lenS(S.L)+' · '+FL[S.fl]?.n+', η = '+visc(S.eta);
+  const head2=FL[S.fl]?head:'Δp = '+si(S.dp,'Pa')+' over L = '+lenS(S.L)+' · η = '+visc(S.eta);
+  let status;
+  if(P.Re>2300)status='⚠ Re = '+sci(P.Re)+' > 2300: the real flow is turbulent, Poiseuille does not hold';
+  else if(P.Le>S.L)status='Re = '+sci(P.Re)+' · entrance length 0.06·Re·D = '+lenS(P.Le)+' > L: profile not fully formed';
+  else status='Re = '+sci(P.Re)+' · laminar · section through the axis'+(S.st==='rest'?' · pressure on at t = 0':'');
+  if(narrow){
+    txt(c,head2,12,20,{size:12.5,w:'600',c:COL.strong,max:w-24});
+    txt(c,tt,12,38,{size:12,c:COL.strong});txt(c,rateText(S.rate),w-12,38,{size:12,c:COL.muted,al:'right'});
+    txt(c,status,12,55,{size:11,c:P.Re>2300?COL.strong:COL.muted,w:P.Re>2300?'600':'400',max:w-24});
+  }else{
+    txt(c,head2,16,22,{size:13,w:'600',c:COL.strong,max:w*0.68});
+    txt(c,tt,w-16,22,{size:13,w:'600',c:COL.strong,al:'right'});
+    txt(c,status,16,42,{size:12,c:P.Re>2300?COL.strong:COL.muted,w:P.Re>2300?'600':'400',max:w*0.72});
+    txt(c,rateText(S.rate),w-16,42,{size:12,c:COL.muted,al:'right'});
+  }
+  c.save();c.beginPath();c.rect(L,T,pw,ph);c.clip();
+  const yT=Y(S.R),yB=Y(-S.R);
+  // fluid and walls
+  c.fillStyle=COL.fluid;c.fillRect(L,yT,pw,yB-yT);
+  c.fillStyle=COL.wall;c.fillRect(L,yT-7,pw,7);c.fillRect(L,yB,pw,7);
+  ln(c,L,yT,w-R,yT,COL.strong,2);ln(c,L,yB,w-R,yB,COL.strong,2);
+  // parcels
+  if(S.dots){c.fillStyle='rgba(214,214,214,0.75)';const Xk=PAR_S.map(s=>Xcur(s));
+    for(const q of PART){const s=PAR_S[q.k];let x=(q.x0*S.L+Xk[q.k])%S.L;if(x<0)x+=S.L;c.fillRect(X(x)-1.1,Y(s*S.R)-1.1,2.2,2.2);}}
+  // dye sheet
+  {c.beginPath();let first=true;for(const s of DYE_S){const x=Math.min(Xcur(s),S.L*1.5);const px=X(x),py=Y(s*S.R);if(first){c.moveTo(px,py);first=false;}else c.lineTo(px,py);}
+    c.strokeStyle='rgba(244,244,244,0.92)';c.lineWidth=2.6;c.stroke();}
+  // imagined cylinder and the force balance on it
+  if(S.cyl){
+    const r=S.rp*S.R,y1=Y(r),y2=Y(-r);ln(c,L,y1,w-R,y1,COL.strong,1.2,[6,5]);ln(c,L,y2,w-R,y2,COL.strong,1.2,[6,5]);
+    const Fp=S.dp*PI*r*r,tau=S.eta*P.vmax/S.R*Math.abs(dUcur(S.rp)),Fs=tau*2*PI*r*S.L;
+    const ref=Math.max(Fp,Fs,1e-300),len=narrow?46:70;
+    const yA=(y1+Y(0))/2+0;
+    arrow(c,L+8,Y(0)-(narrow?0:0),L+8+len*Fp/ref,Y(0),COL.strong,2.2);
+    const lab1=(narrow?'(p₁−p₂)πr² = ':'push (p₁ − p₂)πr² = ')+si(Fp,'N');
+    txt(c,lab1,L+10,Y(0)+(y2-Y(0)>30?16:-10),{size:narrow?10.5:11.5,c:COL.strong,bg:true});
+    for(const fx0 of [0.12,0.42,0.86]){const x0=X(S.L*fx0);arrow(c,x0,y1,x0-Math.max(2,(narrow?26:36)*Fs/ref),y1,COL.strong,1.8,7);}
+    const lab2=(narrow?'friction τ·2πrL = ':'friction on its side τ·2πrL = ')+si(Fs,'N');
+    txt(c,lab2,X(S.L*0.12)+6,y1-8,{size:narrow?10.5:11.5,c:COL.strong,bg:true});
+    if(!narrow)txt(c,'imagined fluid cylinder, r = '+lenS(r),X(S.L*0.42)+6,y1+16,{size:11,c:COL.muted,bg:true});
+    else txt(c,'imagined cylinder r = '+lenS(r),L+8,y1+15,{size:10.5,c:COL.muted,bg:true});
+    if(S.st==='rest'&&Math.abs(Fp-Fs)>0.01*Fp){if(narrow)txt(c,'push > friction: still speeds up',L+8,y1+31,{size:10.5,c:COL.text,bg:true});
+      else txt(c,'push > friction: this fluid still speeds up',X(S.L*0.42)+6,y1+32,{size:11,c:COL.text,bg:true});}
+  }
+  // speed profile at a station
+  ln(c,xs,yT,xs,yB,COL.muted,1);
+  c.beginPath();for(let i=0;i<=80;i++){const s=-1+2*i/80;const px=xs+Ucur(s)*P.vmax*kpx,py=Y(s*S.R);i?c.lineTo(px,py):c.moveTo(px,py);}c.strokeStyle=COL.strong;c.lineWidth=1.6;c.stroke();
+  for(const s of [-0.9,-0.7,-0.5,-0.3,-0.1,0.1,0.3,0.5,0.7,0.9])arrow(c,xs,Y(s*S.R),xs+Ucur(s)*P.vmax*kpx,Y(s*S.R),'rgba(214,214,214,0.7)',1.2,6);
+  arrow(c,xs,Y(0),xs+Ucur(0)*P.vmax*kpx,Y(0),COL.strong,2.2,9);
+  {const xb=xs+P.vbar*kpx;if(S.st!=='rest')ln(c,xb,yT,xb,yB,COL.faint,1,[3,4]);}
+  if(S.st==='rest'){c.beginPath();for(let i=0;i<=80;i++){const s=-1+2*i/80;const px=xs+(1-s*s)*P.vmax*kpx,py=Y(s*S.R);i?c.lineTo(px,py):c.moveTo(px,py);}c.strokeStyle=COL.muted;c.lineWidth=1.1;c.setLineDash([5,4]);c.stroke();c.setLineDash([]);}
+  const late=[];
+  {const tipx=xs+P.vmax*kpx;
+    late.push(()=>txt(c,'v_max = '+spd(P.vmax)+(S.st==='rest'?' (steady)':''),tipx,Y(0)-12,{size:narrow?11:12,w:'600',c:COL.strong,al:'center',bg:true}));
+    if(S.st==='rest')late.push(()=>txt(c,'now v(0) = '+spd(Ucur(0)*P.vmax),xs+Ucur(0)*P.vmax*kpx+8,Y(0)+16,{size:narrow?10.5:11,c:COL.text,bg:true}));
+    if(!narrow&&S.st!=='rest')txt(c,'v̄ = v_max/2',xs+P.vbar*kpx+4,yB-6,{size:10.5,c:COL.muted,bg:true});
+    if(S.cyl){const vr=Ucur(S.rp)*P.vmax;const py=Y(-S.rp*S.R);arrow(c,xs,py,xs+vr*kpx,py,COL.strong,2,8);late.push(()=>txt(c,'v(r) = '+spd(vr),xs+vr*kpx+8,py+4,{size:narrow?10.5:11,c:COL.strong,bg:true}));}
+    txt(c,'v = 0 at the wall',xs+4,yB+20,{size:10.5,c:COL.muted,bg:true});}
+  // pressure labels
+  txt(c,'inlet p₁',L+6,yT-12,{size:narrow?11:12,w:'600',c:COL.text,bg:true});
+  txt(c,'outlet p₂ = p₁ − Δp',w-R-6,yT-12,{size:narrow?11:12,w:'600',c:COL.text,al:'right',bg:true});
+  c.restore();late.forEach(f=>f());
+  // handles
+  const Hh=pipeHandles();grip(c,Hh.wall[0],Hh.wall[1],S.drag==='wall');
+  grip(c,Hh.tip[0],Hh.tip[1],S.drag==='tip');if(S.cyl)grip(c,Hh.cyl[0],Hh.cyl[1],S.drag==='cyl',5.5);
+  if(!narrow)txt(c,'R = '+lenS(S.R),Hh.wall[0]+10,Hh.wall[1]-10,{size:11.5,c:COL.strong,bg:true});
+  else txt(c,'R = '+lenS(S.R),Hh.wall[0]+9,Hh.wall[1]-9,{size:10.5,c:COL.strong,bg:true});
+}
+function drawPipePlots(){
+  // A: v(r) with the tangent at the probe
+  {const {c,w,h}=setup(plotA,250);txt(c,'Speed across the pipe and the shear stress τ = η|dv/dr|',16,22,{size:13,w:'600',c:COL.strong,max:w-32});
+    const A={x:56,y:36,w:w-56-16,h:h-36-44};const [vu,vn]=spdUnit(P.vmax*1.0001),[ru,rn]=lenUnit(S.R);
+    const vm=P.vmax*1.15;const X=v=>A.x+v/vm*A.w,Y=r=>A.y+A.h/2-r/S.R*(A.h/2-4);
+    const xt=ticks(0,vm/vu,v=>X(v*vu),5),yt=ticks(-S.R/ru,S.R/ru,v=>Y(v*ru),4);
+    for(const t of xt){ln(c,t.p,A.y,t.p,A.y+A.h,COL.grid,1);txt(c,t.l,t.p,A.y+A.h+16,{size:11,c:COL.muted,al:'center'});}
+    for(const t of yt){ln(c,A.x,t.p,A.x+A.w,t.p,COL.grid,1);txt(c,t.l,A.x-7,t.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}
+    c.strokeStyle='#303E5F';c.strokeRect(A.x+0.5,A.y+0.5,A.w-1,A.h-1);
+    ln(c,A.x,Y(S.R),A.x+A.w,Y(S.R),COL.strong,1.5);ln(c,A.x,Y(-S.R),A.x+A.w,Y(-S.R),COL.strong,1.5);
+    const curve=(f,col,wd,dash)=>{c.beginPath();for(let i=0;i<=100;i++){const s=-1+2*i/100;const px=X(f(s)*P.vmax),py=Y(s*S.R);i?c.lineTo(px,py):c.moveTo(px,py);}c.strokeStyle=col;c.lineWidth=wd;c.setLineDash(dash||[]);c.stroke();c.setLineDash([]);};
+    if(S.st==='rest'){curve(s=>1-s*s,COL.muted,1.2,[5,4]);curve(Ucur,COL.strong,2);}else curve(s=>1-s*s,COL.strong,2);
+    // tangent at the probe (upper half, r = rp R)
+    const s=S.rp,v=Ucur(s)*P.vmax,dvdr=dUcur(s)*P.vmax/S.R;const r=s*S.R;
+    const dr=0.35*S.R;const p1=[X(v-dvdr*dr),Y(r-dr)],p2=[X(v+dvdr*dr),Y(r+dr)];
+    c.save();c.beginPath();c.rect(A.x,A.y,A.w,A.h);c.clip();ln(c,p1[0],p1[1],p2[0],p2[1],COL.text,1.2,[2,3]);c.restore();
+    c.beginPath();c.arc(X(v),Y(r),4.5,0,TAU);c.fillStyle=COL.strong;c.fill();
+    const tau=S.eta*Math.abs(dvdr);
+    txt(c,'r = '+lenS(r)+':  |dv/dr| = '+sci(Math.abs(dvdr))+' s⁻¹,  τ = '+si(tau,'Pa'),A.x+6,A.y+14,{size:11,c:COL.strong,bg:true,max:A.w-12});
+    txt(c,'v in '+vn+'   r in '+rn,A.x+A.w,h-6,{size:11,c:COL.muted,al:'right'});
+    if(S.st==='rest')txt(c,'dashed: steady profile',A.x,h-6,{size:11,c:COL.muted});
+  }
+  // B: V̇(R) log-log
+  {const {c,w,h}=setup(plotB,250);txt(c,'Volume flow against radius (Δp, L, η fixed)',16,22,{size:13,w:'600',c:COL.strong,max:w-32});
+    const A={x:60,y:36,w:w-60-16,h:h-36-44};
+    const r0=S.R/10,r1=S.R*10,qf=r=>PI*Math.pow(r,4)*S.dp/(8*S.eta*S.L);
+    const lx0=Math.log10(r0),lx1=Math.log10(r1),ly0=Math.log10(qf(r0)),ly1=Math.log10(qf(r1));
+    const X=r=>A.x+(Math.log10(r)-lx0)/(lx1-lx0)*A.w,Y=q=>A.y+A.h-(Math.log10(q)-ly0)/(ly1-ly0)*A.h;
+    for(let e=Math.ceil(lx0);e<=Math.floor(lx1);e++){const p=X(Math.pow(10,e));ln(c,p,A.y,p,A.y+A.h,COL.grid,1);txt(c,lenS(Math.pow(10,e),1),p,A.y+A.h+16,{size:11,c:COL.muted,al:'center'});}
+    for(let e=Math.ceil(ly0);e<=Math.floor(ly1);e+=2){const p=Y(Math.pow(10,e));ln(c,A.x,p,A.x+A.w,p,COL.grid,1);txt(c,'10'+supr(e),A.x-7,p,{size:11,c:COL.muted,al:'right',bl:'middle'});}
+    c.strokeStyle='#303E5F';c.strokeRect(A.x+0.5,A.y+0.5,A.w-1,A.h-1);
+    c.save();c.beginPath();c.rect(A.x,A.y,A.w,A.h);c.clip();
+    ln(c,X(r0),Y(qf(r0)),X(r1),Y(qf(r1)),COL.strong,2);
+    const q2=r=>P.Q*Math.pow(r/S.R,2);ln(c,X(r0),Y(q2(r0)),X(r1),Y(q2(r1)),COL.muted,1.2,[5,4]);
+    c.restore();
+    c.beginPath();c.arc(X(S.R),Y(P.Q),5,0,TAU);c.fillStyle=COL.strong;c.fill();
+    txt(c,'V̇ = '+vol(P.Q),X(S.R)+9,Y(P.Q)+14,{size:11.5,w:'600',c:COL.strong,bg:true});
+    txt(c,'V̇ ∝ R⁴: R × 2 gives V̇ × 16',A.x+8,A.y+14,{size:11,c:COL.strong,bg:true});
+    txt(c,'dashed: ∝ R² (area alone, same speed)',A.x+8,A.y+30,{size:11,c:COL.muted,bg:true});
+    txt(c,'R (log)   V̇ in m³/s (log)',A.x+A.w,h-6,{size:11,c:COL.muted,al:'right'});
+  }
+}
+
+/* ================= BALL ================= */
+let BS={s:0,v:0,prevT:0,prevS:0,mt1:NaN,mt2:NaN};
+function geomBall(){
+  const w=scene.clientWidth||scene.parentElement.clientWidth;const narrow=w<620;
+  const T=narrow?70:58,B=24,h=narrow?420:440;const colH=h-T-B;const k=colH/H;
+  const L=narrow?40:58;const cx=L+(narrow?34:60)+TUBE_R*k;const tw=TUBE_R*k;
+  const ix0=cx+tw+(narrow?54:110),ixc=ix0+(w-ix0)/2;
+  return {w,h,narrow,T,B,colH,k,L,cx,tw,Y:s=>T+s*k,sOf:py=>(py-T)/k,ixc,iyc:T+colH*0.45,Rin:narrow?34:62,amax:narrow?72:132};
+}
+function ballHandles(){const g=G;return {ball:[g.cx,g.Y(BS.s)],m1:[g.cx+g.tw+16,g.Y(S.m1)],m2:[g.cx+g.tw+16,g.Y(S.m2)],ring:[g.ixc+g.Rin*Math.SQRT1_2,g.iyc-g.Rin*Math.SQRT1_2]};}
+function drawBall(){
+  G=geomBall();const {c,w,h}=setup(scene,G.h);const {T,B,k,L,cx,tw,Y,narrow,ixc,iyc,Rin}=G;
+  // depth axis
+  const yt=ticks(0,30,v=>Y(v/100),6,5);
+  for(const t of yt){ln(c,L,t.p,cx-tw-4,t.p,COL.grid,1);txt(c,t.l,L-6,t.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}
+  txt(c,'depth in cm',L-4,Y(H)+15,{size:10.5,c:COL.muted,al:'right'});
+  // header
+  const tt='t = '+tclock(S.t)+(S.running||S.drag||S.ended?'':' · paused');
+  const head=BK[S.bk]?BK[S.bk].n+' ball':'ball';
+  const head2=head+' r = '+lenS(S.a)+(FL[S.fl]?' in '+FL[S.fl].n:'')+', η = '+visc(S.eta);
+  const Re=S.dl==='sn'?P.ReSN:P.ReS;let status;
+  if(P.Fn===0)status='ρ_K = ρ_F: the ball floats where it is';
+  else if(S.dl==='stokes'&&P.ReS>0.5)status='⚠ Re = '+sci(P.ReS)+' > 0.5: Stokes law is not valid, the real ball is slower';
+  else status='Re = '+sci(Re)+(S.dl==='sn'?' · drag with inertia':' · Stokes drag');
+  const warn=S.dl==='stokes'&&P.ReS>0.5;
+  if(narrow){txt(c,head2,12,20,{size:12.5,w:'600',c:COL.strong,max:w-24});txt(c,tt,12,38,{size:12,c:COL.strong});
+    txt(c,rateText(S.rate),w-12,38,{size:12,c:COL.muted,al:'right'});txt(c,status,12,55,{size:11,c:warn?COL.strong:COL.muted,w:warn?'600':'400',max:w-24});}
+  else{txt(c,head2,16,22,{size:13,w:'600',c:COL.strong,max:w*0.66});txt(c,tt,w-16,22,{size:13,w:'600',c:COL.strong,al:'right'});
+    txt(c,status,16,42,{size:12,c:warn?COL.strong:COL.muted,w:warn?'600':'400',max:w*0.7});txt(c,rateText(S.rate),w-16,42,{size:12,c:COL.muted,al:'right'});}
+  // tube
+  c.fillStyle=COL.fluid;c.fillRect(cx-tw,Y(0),2*tw,H*k);
+  ln(c,cx-tw,Y(0)-6,cx-tw,Y(H),COL.strong,2);ln(c,cx+tw,Y(0)-6,cx+tw,Y(H),COL.strong,2);ln(c,cx-tw,Y(H),cx+tw,Y(H),COL.strong,2);
+  ln(c,cx-tw,Y(0),cx+tw,Y(0),COL.muted,1);
+  // marks
+  for(const [nm,sm,tA] of [['M₁',S.m1,BS.mt1],['M₂',S.m2,BS.mt2]]){const y=Y(sm);ln(c,cx-tw-5,y,cx+tw+5,y,COL.strong,1.2,[4,3]);
+    txt(c,nm+(isFinite(tA)?'  '+tclock(tA):''),cx+tw+25,y+4,{size:11.5,c:COL.strong,bg:true});}
+  // strobe
+  const rpx=Math.max(S.a*k,3);
+  if(S.strobe&&P.Fn!==0&&isFinite(P.tFall)){const dts=niceStep(P.tFall,14);
+    for(let i=1;i*dts<=Math.min(S.t,P.tFall);i++){const s=trajB(P,i*dts)[0];c.beginPath();c.arc(cx,Y(s),rpx,0,TAU);c.strokeStyle='rgba(214,214,214,0.35)';c.lineWidth=1;c.stroke();}
+    txt(c,'○ every '+tm(dts),cx,Y(H)+14,{size:10.5,c:COL.muted,al:'center'});}
+  // ball
+  c.beginPath();c.arc(cx,Y(BS.s),rpx,0,TAU);c.fillStyle=COL.strong;c.fill();
+  if(S.drag==='ball'){c.beginPath();c.arc(cx,Y(BS.s),rpx+4,0,TAU);c.strokeStyle='#fff';c.lineWidth=1;c.stroke();}
+  if(S.a*k<3&&!narrow)txt(c,'(drawn larger)',cx-tw-6,Y(BS.s)+4,{size:10.5,c:COL.muted,al:'right',bg:true});
+  // inset: enlarged ball with forces
+  const v=BS.v,Fd=S.ended?0:Math.sign(v)*dragF(Math.abs(v));
+  const Fmax=Math.max(P.W,P.FA,Math.abs(Fd),1e-300);const fl=G.amax/Fmax;
+  txt(c,narrow?'ball, enlarged':'the ball, enlarged ×'+sig(Rin/(S.a*k),2),ixc,T+14,{size:11.5,c:COL.muted,al:'center'});
+  c.beginPath();c.arc(ixc,iyc,Rin,0,TAU);c.fillStyle='rgba(244,244,244,0.10)';c.fill();c.strokeStyle=COL.strong;c.lineWidth=1.6;c.stroke();
+  const gx=narrow?12:20;const fs=narrow?10.5:11.5;
+  // weight
+  arrow(c,ixc-gx,iyc,ixc-gx,iyc+P.W*fl,COL.strong,2.4,9);
+  txt(c,(narrow?'mg ':'weight mg = ')+si(P.W,'N'),ixc-gx-6,iyc+Math.max(P.W*fl,Rin)+14,{size:fs,c:COL.strong,al:'right',bg:true});
+  // buoyancy
+  arrow(c,ixc-gx,iyc,ixc-gx,iyc-P.FA*fl,COL.text,2,8);
+  txt(c,(narrow?'F_A ':'buoyancy ρ_F V g = ')+si(P.FA,'N'),ixc-gx-6,iyc-Math.max(P.FA*fl,Rin)-6,{size:fs,c:COL.text,al:'right',bg:true});
+  // drag (opposite to v)
+  arrow(c,ixc+gx,iyc,ixc+gx,iyc-Fd*fl,COL.strong,2.4,9);
+  const dl=S.dl==='sn'?'drag':'drag 6πηrv';
+  txt(c,(narrow?'drag ':dl+' = ')+si(Math.abs(Fd),'N'),ixc+gx+6,iyc+(Fd>=0?-Math.max(Fd*fl,Rin)-6:Math.max(-Fd*fl,Rin)+14),{size:fs,c:COL.strong,bg:true});
+  // velocity
+  const vx=ixc+Rin+(narrow?10:18);const vl=Math.abs(P.vT)>0?(narrow?40:60)*v/Math.abs(P.vT):0;
+  if(Math.abs(vl)>1.5)arrow(c,vx,iyc-vl/2,vx,iyc+vl/2,COL.muted,1.6,7);
+  const acc=S.ended?0:(P.Fn-Fd)/P.m;
+  const yv=Math.min(h-B-22,iyc+G.amax+34);
+  txt(c,'v = '+spd(Math.abs(v))+(v<0?' up':v>0?' down':''),ixc,yv,{size:fs,c:COL.strong,al:'center',bg:true});
+  txt(c,S.ended?(P.dir>0?'resting on the bottom':'floating at the surface'):'a = '+si(Math.abs(acc),'m/s²')+(Math.abs(P.vT)>0?' · v/v_T = '+fx(Math.abs(v/P.vT),3):''),ixc,yv+17,{size:fs,c:COL.muted,al:'center',bg:true,max:w-ixc+ (w-ixc) -10});
+  // handles
+  const Hh=ballHandles();grip(c,Hh.m1[0],Hh.m1[1],S.drag==='m1',5);grip(c,Hh.m2[0],Hh.m2[1],S.drag==='m2',5);grip(c,Hh.ring[0],Hh.ring[1],S.drag==='ring',6);
+}
+function drawBallPlots(){
+  // A: v(t), log time
+  {const {c,w,h}=setup(plotA,250);txt(c,'Speed of the ball, v(t) on a log time axis',16,22,{size:13,w:'600',c:COL.strong,max:w-32});
+    const A={x:56,y:36,w:w-56-16,h:h-36-44};
+    if(P.Fn===0){txt(c,'no net force: the ball stays at rest',A.x+A.w/2,A.y+A.h/2,{size:12,c:COL.muted,al:'center'});}
+    else{
+    const t0=P.tc/100,t1=Math.max(isFinite(P.tFall)?P.tFall:100*P.tc,20*P.tc);const vT=Math.abs(P.vT),vS=Math.abs(P.vS);
+    const vm=(S.dl==='sn'&&vS<1.5*vT?vS:vT)*1.15;const [vu,vn]=spdUnit(vm/1.15);
+    const lx0=Math.log10(t0),lx1=Math.log10(t1);const X=t=>A.x+(Math.log10(Math.max(t,t0))-lx0)/(lx1-lx0)*A.w,Y=v=>A.y+A.h-v/vm*A.h;
+    for(let e=Math.ceil(lx0);e<=Math.floor(lx1);e++){const p=X(Math.pow(10,e));ln(c,p,A.y,p,A.y+A.h,COL.grid,1);}
+    const step=Math.max(1,Math.ceil((lx1-lx0)/5));for(let e=Math.ceil(lx0);e<=Math.floor(lx1);e+=step)txt(c,tm(Math.pow(10,e)),X(Math.pow(10,e)),A.y+A.h+16,{size:11,c:COL.muted,al:'center'});
+    for(const t of ticks(0,vm/vu,v=>Y(v*vu),4)){ln(c,A.x,t.p,A.x+A.w,t.p,COL.grid,1);txt(c,t.l,A.x-7,t.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}
+    c.strokeStyle='#303E5F';c.strokeRect(A.x+0.5,A.y+0.5,A.w-1,A.h-1);
+    c.save();c.beginPath();c.rect(A.x,A.y,A.w,A.h);c.clip();
+    ln(c,A.x,Y(vT),A.x+A.w,Y(vT),COL.strong,1.1,[6,4]);
+    if(S.dl==='sn'&&vS<vm)ln(c,A.x,Y(vS),A.x+A.w,Y(vS),COL.muted,1,[2,3]);
+    const tmk=S.dl==='sn'?P.tc:P.tau;ln(c,X(tmk),A.y,X(tmk),A.y+A.h,COL.faint,1,[3,4]);
+    c.beginPath();for(let i=0;i<=200;i++){const t=Math.pow(10,lx0+(lx1-lx0)*i/200);const v=Math.abs(trajB(P,Math.min(t,P.tFall))[1]);const px=X(t),py=Y(v);i?c.lineTo(px,py):c.moveTo(px,py);}c.strokeStyle=COL.strong;c.lineWidth=2;c.stroke();
+    c.restore();
+    txt(c,'v_T = '+spd(vT),A.x+A.w-6,Y(vT)-6,{size:11,c:COL.strong,al:'right',bg:true});
+    if(S.dl==='sn'&&vS<vm)txt(c,'Stokes 2r²Δρg/9η = '+spd(vS),A.x+A.w-6,Y(vS)-6,{size:10.5,c:COL.muted,al:'right',bg:true});
+    txt(c,(S.dl==='sn'?'t_c = ':'τ = ')+tm(tmk),X(tmk)+4,A.y+A.h-8,{size:11,c:COL.text,bg:true});
+    if(S.t>t0&&!S.ended){c.beginPath();c.arc(X(S.t),Y(Math.abs(BS.v)),4.5,0,TAU);c.fillStyle=COL.strong;c.fill();}
+    txt(c,'t (log)   v in '+vn,A.x+A.w,h-6,{size:11,c:COL.muted,al:'right'});}
+  }
+  // B: forces against speed
+  {const {c,w,h}=setup(plotB,250);txt(c,'Why there is a terminal velocity: forces against speed',16,22,{size:13,w:'600',c:COL.strong,max:w-32});
+    const A={x:56,y:36,w:w-56-16,h:h-36-44};
+    if(P.Fn===0){txt(c,'net weight is zero',A.x+A.w/2,A.y+A.h/2,{size:12,c:COL.muted,al:'center'});return;}
+    const vT=Math.abs(P.vT),Fn=Math.abs(P.Fn);const vm=vT*1.6,Fm=Fn*1.6;const [vu,vn]=spdUnit(vm/1.6),[fu,fnm]=forceUnit(Fm/1.6);
+    const X=v=>A.x+v/vm*A.w,Y=F=>A.y+A.h-F/Fm*A.h;
+    for(const t of ticks(0,vm/vu,v=>X(v*vu),5)){ln(c,t.p,A.y,t.p,A.y+A.h,COL.grid,1);txt(c,t.l,t.p,A.y+A.h+16,{size:11,c:COL.muted,al:'center'});}
+    for(const t of ticks(0,Fm/fu,v=>Y(v*fu),4)){ln(c,A.x,t.p,A.x+A.w,t.p,COL.grid,1);txt(c,t.l,A.x-7,t.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}
+    c.strokeStyle='#303E5F';c.strokeRect(A.x+0.5,A.y+0.5,A.w-1,A.h-1);
+    c.save();c.beginPath();c.rect(A.x,A.y,A.w,A.h);c.clip();
+    ln(c,A.x,Y(Fn),A.x+A.w,Y(Fn),COL.strong,1.6,[6,4]);
+    ln(c,X(0),Y(0),X(vm),Y(6*PI*S.eta*S.a*vm),S.dl==='sn'?COL.muted:COL.strong,S.dl==='sn'?1.2:2);
+    if(S.dl==='sn'){c.beginPath();for(let i=0;i<=120;i++){const v=vm*i/120;const px=X(v),py=Y(dragSN(v));i?c.lineTo(px,py):c.moveTo(px,py);}c.strokeStyle=COL.strong;c.lineWidth=2;c.stroke();}
+    ln(c,X(vT),Y(0),X(vT),Y(Fn),COL.faint,1,[3,3]);
+    c.restore();
+    c.beginPath();c.arc(X(vT),Y(Fn),4,0,TAU);c.strokeStyle=COL.strong;c.lineWidth=1.5;c.stroke();
+    const v=Math.abs(BS.v);if(!S.ended&&v>0){c.beginPath();c.arc(X(v),Y(dragF(v)),4.5,0,TAU);c.fillStyle=COL.strong;c.fill();}
+    txt(c,(P.dir>0?'weight − buoyancy':'buoyancy − weight')+' = '+si(Fn,'N'),A.x+6,Y(Fn)-6,{size:11,c:COL.strong,bg:true});
+    {let lo=0,hi=vm;for(let i=0;i<60;i++){const m=0.5*(lo+hi);if(dragF(m)<1.35*Fn)lo=m;else hi=m;}const vl=Math.min(vm*0.8,lo);
+     txt(c,S.dl==='sn'?'drag with inertia':'drag 6πηrv',X(vl)-8,Y(dragF(vl))-4,{size:11,c:COL.strong,al:'right',bg:true});}
+    if(S.dl==='sn')txt(c,'Stokes alone',X(Math.min(vm*0.5,Fm/(6*PI*S.eta*S.a)*0.8)),Y(6*PI*S.eta*S.a*Math.min(vm*0.5,Fm/(6*PI*S.eta*S.a)*0.8))-8,{size:10.5,c:COL.muted,al:'right',bg:true});
+    txt(c,'v_T',X(vT)+6,A.y+A.h-8,{size:11,c:COL.strong,bg:true});
+    txt(c,'v in '+vn+'   F in '+fnm,A.x+A.w,h-6,{size:11,c:COL.muted,al:'right'});
+  }
+}
+function stepBall(){
+  if(P.Fn===0){BS.s=P.s0;BS.v=0;return;}
+  const tEnd=P.tFall;
+  if(S.t>=tEnd){S.t=tEnd;BS.s=P.sEnd;BS.v=0;if(!S.ended){S.ended=true;S.running=false;}}
+  else{const [s,v]=trajB(P,S.t);BS.s=s;BS.v=v;}
+  // timing marks as seen in this run (linear interpolation between frames)
+  for(const [key,sm] of [['mt1',S.m1],['mt2',S.m2]]){if(isNaN(BS[key])&&(BS.prevS-sm)*P.dir<0&&(BS.s-sm)*P.dir>=0){const f=(sm-BS.prevS)/(BS.s-BS.prevS);BS[key]=BS.prevT+f*(S.t-BS.prevT);}}
+  BS.prevT=S.t;BS.prevS=BS.s;
+}
+
+/* ================= CHECKS ================= */
+function fdStartup(N,Tend){ // node-based finite volumes, Crank–Nicolson, ΔT = h/4
+  const h=1/N,s=[...Array(N+1)].map((_,j)=>j*h);const lo=new Float64Array(N),di=new Float64Array(N),up=new Float64Array(N);
+  di[0]=-4/(h*h);up[0]=4/(h*h);for(let j=1;j<N;j++){lo[j]=(s[j]-h/2)/(s[j]*h*h);up[j]=(s[j]+h/2)/(s[j]*h*h);di[j]=-(lo[j]+up[j]);}
+  let u=new Float64Array(N);const n=Math.max(1,Math.ceil(Tend/(0.25*h))),dT=Tend/n;
+  const a=new Float64Array(N),b=new Float64Array(N),cc=new Float64Array(N),cp=new Float64Array(N),dp=new Float64Array(N),rhs=new Float64Array(N);
+  for(let j=0;j<N;j++){a[j]=-dT/2*lo[j];b[j]=1-dT/2*di[j];cc[j]=-dT/2*up[j];}
+  for(let k=0;k<n;k++){for(let j=0;j<N;j++){const Au=di[j]*u[j]+(j>0?lo[j]*u[j-1]:0)+(j<N-1?up[j]*u[j+1]:0);rhs[j]=u[j]+dT/2*Au+4*dT;}
+    cp[0]=cc[0]/b[0];dp[0]=rhs[0]/b[0];for(let j=1;j<N;j++){const m=b[j]-a[j]*cp[j-1];cp[j]=cc[j]/m;dp[j]=(rhs[j]-a[j]*dp[j-1])/m;}
+    u[N-1]=dp[N-1];for(let j=N-2;j>=0;j--)u[j]=dp[j]-cp[j]*u[j+1];}
+  let e=0;for(let j=0;j<N;j++)e=Math.max(e,Math.abs(u[j]-Ust(s[j],Tend)));return {u0:u[0],e};}
+function fdSteady(N){ // solve the steady equation directly, then flux by the trapezoid rule and the wall slope
+  const h=1/N,s=[...Array(N+1)].map((_,j)=>j*h);const a=new Float64Array(N),b=new Float64Array(N),cc=new Float64Array(N),r=new Float64Array(N).fill(-4);
+  b[0]=-4/(h*h);cc[0]=4/(h*h);for(let j=1;j<N;j++){a[j]=(s[j]-h/2)/(s[j]*h*h);cc[j]=(s[j]+h/2)/(s[j]*h*h);b[j]=-(a[j]+cc[j]);}
+  const cp=new Float64Array(N),dp=new Float64Array(N),u=new Float64Array(N+1);cp[0]=cc[0]/b[0];dp[0]=r[0]/b[0];
+  for(let j=1;j<N;j++){const m=b[j]-a[j]*cp[j-1];cp[j]=cc[j]/m;dp[j]=(r[j]-a[j]*dp[j-1])/m;}u[N-1]=dp[N-1];for(let j=N-2;j>=0;j--)u[j]=dp[j]-cp[j]*u[j+1];u[N]=0;
+  let q=0;for(let j=0;j<N;j++)q+=h*(u[j]*s[j]+u[j+1]*s[j+1])/2;q*=2; // 2∫U s ds
+  const slope=(3*u[N]-4*u[N-1]+u[N-2])/(2*h);return {u0:u[0],q,slope};}
+let checkCache=null;
+function renderCheck(){
+  const el=$('check-body');if(!$('check').open){el.innerHTML='';return;}
+  if(!checkCache)checkCache=S.mode==='pipe'?checkPipe():checkBall();
+  el.innerHTML=checkCache;}
+function checkPipe(){
+  let hh='';const Tq=0.1;const ex0=Ust(0,Tq);
+  hh+='<p><b>1. Start-up: Navier–Stokes solved on a grid against the Bessel series.</b> In units of v_max, R and R²/ν the equation is ∂U/∂T = 4 + (1/s)∂/∂s(s ∂U/∂s) with U(1) = 0. It is solved from rest with finite volumes on N radial cells and Crank–Nicolson steps ΔT = h/4, up to T = νt/R² = 0.1 (here t = '+tm(Tq*P.tR)+'). Compared with Szymanski\'s series (100 terms).</p>';
+  hh+='<div class="tablewrap"><table><tr><th>N</th><th>centre U(0) numerical</th><th>series</th><th>max. error over r</th><th>error ratio</th></tr>';
+  let prev=null;const rows=[10,20,40,80,160].map(N=>fdStartup(N,Tq));
+  [10,20,40,80,160].forEach((N,i)=>{const q=rows[i];hh+='<tr><td>'+N+'</td><td>'+q.u0.toFixed(8)+'</td><td>'+ex0.toFixed(8)+'</td><td>'+sci(q.e,3)+'</td><td>'+(prev?fx(prev/q.e,2):'—')+'</td></tr>';prev=q.e;});
+  hh+='</table></div><p class="note">The error falls 4× per halving of the grid: second order in space and time, as expected for this scheme. Physically: at t = '+tm(Tq*P.tR)+' the centre has '+fx(100*ex0,1)+' % of v_max = '+spd(ex0*P.vmax)+'.</p>';
+  const st=fdSteady(80),st2=fdSteady(160);
+  const Qn=PI*S.R*S.R*P.vmax*st.q,Qn2=PI*S.R*S.R*P.vmax*st2.q;const twn=S.eta*P.vmax/S.R*Math.abs(st.slope);
+  hh+='<p><b>2. Steady state: volume flow and wall stress from the grid.</b> The steady equation is solved directly; V̇ is the trapezoid sum of v·2πr over the grid, the wall stress η|dv/dr| a one-sided difference.</p>';
+  hh+='<div class="tablewrap"><table><tr><th>quantity</th><th>numerical</th><th>analytical</th><th>rel. diff.</th></tr>';
+  const rd=(a,b)=>sci(Math.abs(a-b)/Math.abs(b),2);
+  hh+='<tr><td>centre speed (N = 80)</td><td>'+spd(st.u0*P.vmax)+'</td><td>ΔpR²/(4ηL) = '+spd(P.vmax)+'</td><td>'+rd(st.u0,1)+'</td></tr>';
+  hh+='<tr><td>V̇ (N = 80)</td><td>'+Qn.toPrecision(8)+' m³/s</td><td>πR⁴Δp/(8ηL) = '+P.Q.toPrecision(8)+'</td><td>'+rd(Qn,P.Q)+'</td></tr>';
+  hh+='<tr><td>V̇ (N = 160)</td><td>'+Qn2.toPrecision(8)+' m³/s</td><td>'+P.Q.toPrecision(8)+'</td><td>'+rd(Qn2,P.Q)+'</td></tr>';
+  hh+='<tr><td>wall stress τ_w</td><td>'+si(twn,'Pa',6)+'</td><td>ΔpR/(2L) = '+si(P.tw,'Pa',6)+'</td><td>'+rd(twn,P.tw)+'</td></tr>';
+  hh+='<tr><td>force balance on the whole pipe</td><td>τ_w·2πRL = '+si(twn*2*PI*S.R*S.L,'N',6)+'</td><td>Δp·πR² = '+si(S.dp*PI*S.R*S.R,'N',6)+'</td><td>'+rd(twn*2*PI*S.R*S.L,S.dp*PI*S.R*S.R)+'</td></tr>';
+  hh+='</table></div><p class="note">The grid profile is exact to rounding (the scheme is exact for a parabola); the trapezoid sum for V̇ has an error ∝ h², so it shrinks 4× from N = 80 to 160.</p>';
+  return hh;}
+function checkBall(){
+  let hh='';
+  if(P.Fn===0)return '<p>With ρ_K = ρ_F there is no net force and nothing to check.</p>';
+  if(S.dl==='stokes'){
+    const tq=3*P.tau;const vex=P.vS*(1-Math.exp(-3)),sex=P.vS*(tq-P.tau*(1-Math.exp(-3)));
+    hh+='<p><b>1. Newton\'s law integrated (RK4) against v(t) = v∞(1 − e^(−t/τ)).</b> m dv/dt = (ρ_K − ρ_F)Vg − 6πηrv, ds/dt = v, from rest up to t = 3τ = '+tm(tq)+'.</p>';
+    hh+='<div class="tablewrap"><table><tr><th>Δt</th><th>v(3τ) numerical</th><th>analytical</th><th>rel. error</th><th>distance numerical</th><th>analytical</th><th>rel. error</th></tr>';
+    let prev=null;
+    for(const k of [2,5,20,100]){const dt=P.tau/k;let s=0,v=0;for(let i=0;i<3*k;i++){[s,v]=rk4(s,v,dt,P.Fn,P.m);}
+      const ev=Math.abs(v-vex)/Math.abs(vex),es=Math.abs(s-sex)/Math.abs(sex);
+      hh+='<tr><td>τ/'+k+'</td><td>'+v.toPrecision(9)+'</td><td>'+vex.toPrecision(9)+'</td><td>'+sci(ev,2)+'</td><td>'+s.toPrecision(9)+'</td><td>'+sex.toPrecision(9)+'</td><td>'+sci(es,2)+'</td></tr>';}
+    hh+='</table></div><p class="note">Velocities in m/s, distances in m. RK4 is fourth order: Δt 4× smaller gives an error about 256× smaller, until rounding (10⁻¹⁵) is reached.</p>';
+  }else{
+    const tc=P.tc,run=N=>{const dt=tc/N;let s=0,v=0;for(let i=0;i<N;i++){[s,v]=rk4(s,v,dt,P.Fn,P.m);}return v;};const vref=run(200000);
+    hh+='<p><b>1. Newton\'s law with the Schiller–Naumann drag (RK4).</b> This ODE has no closed solution. (a) The speed at t = t_c = '+tm(tc)+' (in the middle of the speeding-up) with N steps, against N = 200 000. (b) The speed after 30 t_c against the terminal velocity from the force balance D(v_T) = |ρ_K − ρ_F|Vg, solved by bisection.</p>';
+    hh+='<div class="tablewrap"><table><tr><th>N</th><th>v(t_c)</th><th>reference</th><th>rel. error</th><th>error ratio</th></tr>';
+    let prev=null;for(const N of [4,8,16,32,64]){const v=run(N),e=Math.abs(v-vref)/Math.abs(vref);hh+='<tr><td>'+N+'</td><td>'+v.toPrecision(10)+' m/s</td><td>'+vref.toPrecision(10)+' m/s</td><td>'+sci(e,2)+'</td><td>'+(prev?fx(prev/e,1):'—')+'</td></tr>';prev=e;}
+    hh+='</table></div>';
+    {const N=3000,dt=30*tc/N;let s=0,v=0;for(let i=0;i<N;i++){[s,v]=rk4(s,v,dt,P.Fn,P.m);}
+      hh+='<p class="note">Ratio ≈ 16 per halving: fourth order. (b) after 30 t_c: v = '+v.toPrecision(10)+' m/s, force balance v_T = '+P.vSN.toPrecision(10)+' m/s, rel. diff. '+sci(Math.abs(v-P.vSN)/Math.abs(P.vSN),2)+'.</p>';}
+  }
+  const Fd=6*PI*S.eta*S.a*Math.abs(P.vS);
+  hh+='<p><b>2. Force balance at v∞ (Stokes).</b> 6πηr|v∞| = '+si(Fd,'N',6)+', |ρ_K − ρ_F|Vg = '+si(Math.abs(P.Fn),'N',6)+', rel. diff. '+sci(Math.abs(Fd-Math.abs(P.Fn))/Math.abs(P.Fn),2)+'.</p>';
+  hh+='<p><b>3. Falling-ball viscometer.</b> ';
+  const dtA=P.tM2-P.tM1;
+  if(!isFinite(dtA)){hh+='The ball does not pass both marks from its start position; drag the ball or the marks.</p>';return hh;}
+  const vA=Math.abs(S.m2-S.m1)/Math.abs(dtA),etaA=2*S.a*S.a*Math.abs(S.rhoK-S.rhoF)*GR/(9*vA);
+  hh+='Time between M₁ and M₂ from the exact trajectory: '+tm(Math.abs(dtA))+', so v = '+spd(vA)+' and η = 2r²|Δρ|g/(9v) = '+visc(etaA)+' (set: '+visc(S.eta)+', rel. diff. '+sci(Math.abs(etaA-S.eta)/S.eta,2)+').';
+  if(isFinite(BS.mt1)&&isFinite(BS.mt2)){const dtm=Math.abs(BS.mt2-BS.mt1),em=2*S.a*S.a*Math.abs(S.rhoK-S.rhoF)*GR/(9*Math.abs(S.m2-S.m1)/dtm);
+    hh+=' Read off in this run (frame by frame): '+tm(dtm)+', η = '+visc(em)+'.';}
+  else hh+=' The times read off in the animation appear here once the ball has passed both marks (reopen this panel).';
+  if(S.dl==='sn'&&P.ReSN>0.5)hh+=' With inertia the ball is slower than Stokes predicts, so the viscometer formula gives too large an η: it needs Re ≲ 0.5.';
+  hh+='</p>';
+  return hh;}
+
+/* ================= PANEL ================= */
+function renderPanel(){
+  const pipe=S.mode==='pipe';
+  $('sl-pipe').hidden=!pipe;$('op-pipe').hidden=!pipe;$('sl-ball').hidden=pipe;$('op-ball').hidden=pipe;$('balls').hidden=pipe;
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===S.mode)));
+  document.querySelectorAll('[data-fl]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fl===S.fl)));
+  document.querySelectorAll('[data-bk]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.bk===S.bk)));
+  document.querySelectorAll('[data-rate]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.rate===S.rateMode)));
+  document.querySelectorAll('[data-st]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.st===S.st)));
+  document.querySelectorAll('[data-dl]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dl===S.dl)));
+  document.querySelectorAll('[data-pre]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pre===(pipe?S.pre:S.preB))));
+  $('b-cyl').setAttribute('aria-pressed',String(S.cyl));$('b-dots').setAttribute('aria-pressed',String(S.dots));$('b-strobe').setAttribute('aria-pressed',String(S.strobe));
+  $('b-pause').textContent=S.running?'⏸ Pause':'▶ Resume';
+  const setv=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v;};
+  $('v-eta').textContent=visc(S.eta)+' · ν = '+sci(S.eta/Math.max(S.rhoF,1e-9))+' m²/s';setv('s-eta',fromLog('eta',S.eta));
+  const kv=[];const add=(k,v,cl)=>kv.push('<dt>'+k+'</dt><dd'+(cl?' class="'+cl+'"':'')+'>'+v+'</dd>');const sep=()=>kv.push('<div class="sep"></div>');
+  if(pipe){
+    $('v-R').textContent=lenS(S.R)+' · D = '+lenS(2*S.R);$('v-L').textContent=lenS(S.L);$('v-dp').textContent=si(S.dp,'Pa')+(S.dp>=1e4?' · '+sig(S.dp/1e5,3)+' bar':'');
+    setv('s-R',fromLog('R',S.R));setv('s-L',fromLog('L',S.L));setv('s-dp',fromLog('dp',S.dp));
+    add('centre speed v_max = ΔpR²/(4ηL)',spd(P.vmax));add('mean speed v̄ = v_max/2',spd(P.vbar));
+    add('volume flow V̇ = πR⁴Δp/(8ηL)',vol(P.Q));add('… per minute',sig(P.Q*6e4,3)+' L/min');
+    add('hydraulic resistance 8ηL/(πR⁴)',sci(P.Rh,3)+' Pa·s/m³');add('power turned into heat Δp·V̇',si(P.Pw,'W'));
+    sep();
+    const r=S.rp*S.R;add('imagined cylinder radius r',lenS(r)+' = '+fx(S.rp,2)+' R');
+    add('stress τ(r) = Δp r/(2L)',si(S.dp*r/(2*S.L),'Pa'));add('wall stress τ_w = ΔpR/(2L)',si(P.tw,'Pa'));add('wall shear rate 2v_max/R',sci(P.gw,3)+' s⁻¹');
+    sep();
+    add('Reynolds number ρv̄D/η',sci(P.Re,3),P.Re>2300?'warn':'');add('flow',P.Re>2300?'turbulent: Poiseuille not valid':P.Re>2000?'laminar, close to turbulence':'laminar',P.Re>2300?'warn':'');
+    add('entrance length 0.06·Re·D',lenS(P.Le),P.Le>S.L?'warn':'');
+    add('start-up: centre at 99 % after 0.81R²/ν',tm(P.t99));add('dye centre crosses the pipe L/v_max',tm(P.tcross));
+    $('op-note').textContent='Fluid: '+(FL[S.fl]?FL[S.fl].n:'custom')+', ρ = '+sig(S.rhoF,4)+' kg/m³ (only enters Re and the start-up time). The radius is stretched against the length in the scene; both axes are labelled.';
+  }else{
+    $('v-a').textContent=lenS(S.a)+' · d = '+lenS(2*S.a);$('v-rk').textContent=sig(S.rhoK,4)+' kg/m³';$('v-rf').textContent=sig(S.rhoF,4)+' kg/m³';
+    setv('s-a',fromLog('a',S.a));setv('s-rk',S.rhoK);setv('s-rf',S.rhoF);
+    add('volume V = 4πr³/3',sci(P.V,3)+' m³');add('mass m = ρ_K V',si(P.m*1000,'g'));
+    add('weight mg / buoyancy ρ_F V g',si(P.W,'N')+' / '+si(P.FA,'N'));
+    sep();
+    add('Stokes terminal velocity 2r²Δρg/(9η)',spd(Math.abs(P.vS))+(P.vS<0?' up':''),S.dl==='stokes'&&P.ReS>0.5?'warn':'');
+    add('Re at that speed ρ_F v d/η',sci(P.ReS,3),P.ReS>0.5?'warn':'');
+    add('with inertia (Schiller–Naumann)',spd(Math.abs(P.vSN))+' · Re = '+sci(P.ReSN,2));
+    add('time constant τ = 2r²ρ_K/(9η)',tm(P.tau));add('distance to 99 % of v∞: v∞τ(ln 100 − 0.99)',lenS(Math.abs(P.vS)*P.tau*(Math.log(100)-0.99)));
+    sep();
+    add('time through the tube (30 cm)',isFinite(P.tFall)?tm(P.tFall):'—');
+    const dtA=Math.abs(P.tM2-P.tM1);add('time from M₁ to M₂ ('+lenS(Math.abs(S.m2-S.m1))+')',isFinite(dtA)?tm(dtA):'not passed');
+    if(isFinite(BS.mt1)&&isFinite(BS.mt2)){const dtm=Math.abs(BS.mt2-BS.mt1);const em=2*S.a*S.a*Math.abs(S.rhoK-S.rhoF)*GR/(9*Math.abs(S.m2-S.m1)/dtm);
+      add('viscometer: η = 2r²Δρg/(9v) from this run',visc(em));}
+    else add('viscometer: η from this run','after M₂');
+    $('op-note').textContent='Tube 30 cm deep, wall effect neglected. Ball: '+(BK[S.bk]?BK[S.bk].n:'custom')+'.';
+  }
+  $('results').innerHTML=kv.join('');
+}
+function renderPresets(){
+  const box=$('presets');const L=S.mode==='pipe'?PRE_PIPE:PRE_BALL;box.innerHTML='';
+  for(const [k,p] of Object.entries(L)){const b=document.createElement('button');b.className='pill';b.type='button';b.dataset.pre=k;b.textContent=p.lab;
+    b.addEventListener('click',()=>{S.fl=p.fl;S.eta=FL[p.fl].eta;S.rhoF=FL[p.fl].rho;
+      if(S.mode==='pipe'){S.R=p.R;S.L=p.L;S.dp=p.dp;S.pre=k;}else{S.bk=p.bk;S.rhoK=BK[p.bk].rho;S.a=p.a;S.preB=k;}restart();});box.appendChild(b);}
+}
+
+/* ================= RUN CONTROL ================= */
+function restart(keepScale){
+  if(!keepScale){S.Rax=null;S.kfix=null;}
+  P=S.mode==='pipe'?derivePipe():deriveBall();
+  S.t=0;S.ended=false;checkCache=null;S.rate=chooseRate();
+  if(S.mode==='ball'){BS={s:P.s0,v:0,prevT:0,prevS:P.s0,mt1:NaN,mt2:NaN};}
+  if(!reduce&&!S.drag)S.running=true;
+  scene.setAttribute('aria-label',S.mode==='pipe'?'Section through a round pipe with a parabolic speed profile, a dye sheet and an imagined fluid cylinder. Drag the upper wall to change the radius, the tip of the centre arrow to change the pressure difference, and the dashed line to choose the cylinder radius.':'A 30 cm tube of fluid with a ball falling through it, two timing marks and an enlarged view of the ball with its forces. Drag the ball to set the start, the enlarged outline to change the radius and the marks to move them.');
+  plotA.setAttribute('aria-label',S.mode==='pipe'?'Speed profile across the pipe with the tangent at the chosen radius':'Speed of the ball against time on a log axis');
+  plotB.setAttribute('aria-label',S.mode==='pipe'?'Volume flow against radius on log axes, slope 4':'Net weight and drag against speed; they cross at the terminal velocity');
+  renderPanel();renderCheck();
+}
+function draw(){if(S.mode==='pipe'){drawPipe();drawPipePlots();}else{stepBall();drawBall();drawBallPlots();}}
+let lastT=null,lastPanel=0;
+function frame(ts){
+  if(lastT===null)lastT=ts;let dt=(ts-lastT)/1000;lastT=ts;if(dt>0.05)dt=0.05;
+  if(S.running&&!S.drag)S.t+=dt*S.rate;
+  draw();
+  if(ts-lastPanel>300){lastPanel=ts;if(S.mode==='ball')renderPanel();else $('b-pause').textContent=S.running?'⏸ Pause':'▶ Resume';}
+  requestAnimationFrame(frame);
+}
+
+/* ================= INTERACTION ================= */
+function pos(e){const r=scene.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
+let ringRef=null;
+function hit(x,y){if(!G)return null;const cand=[];
+  if(S.mode==='pipe'){const Hh=pipeHandles();cand.push(['tip',...Hh.tip,16],['wall',...Hh.wall,16]);if(S.cyl)cand.push(['cyl',...Hh.cyl,16]);
+    if(!cand.some(([k,cx,cy,r])=>Math.hypot(x-cx,y-cy)<r)){ // also grab along the lines
+      if(Math.abs(y-G.Y(S.R))<8&&x>G.L&&x<G.w-G.R)return 'wall';
+      if(S.cyl&&Math.abs(y-G.Y(S.rp*S.R))<7&&x>G.L&&x<G.xs-4)return 'cyl';}}
+  else{const Hh=ballHandles();cand.push(['m1',...Hh.m1,14],['m2',...Hh.m2,14],['ring',...Hh.ring,16]);
+    if(Math.abs(x-G.cx)<G.tw+6&&Math.abs(y-Hh.ball[1])<Math.max(14,S.a*G.k+6))cand.push(['ball',...Hh.ball,99]);
+    const dr=Math.hypot(x-G.ixc,y-G.iyc);if(Math.abs(dr-G.Rin)<9)cand.push(['ring',x,y,99]);}
+  let best=null,bd=1e9;for(const [k,cx,cy,r] of cand){const d=Math.hypot(x-cx,y-cy);if(d<r&&d<bd){bd=d;best=k;}}return best;}
+function dragTo(x,y){
+  if(S.mode==='pipe'){S.pre=null;
+    if(S.drag==='wall'){const r=G.rOf(y);S.R=Math.max(LOGR.R[0],Math.min(Math.min(LOGR.R[1],S.Rax),r));S.R=+S.R.toPrecision(3);}
+    else if(S.drag==='tip'){const v=Math.max(1e-30,(x-G.xs)/S.kfix);const vmax0=S.dp*S.R*S.R/(4*S.eta*S.L);S.dp=Math.max(LOGR.dp[0],Math.min(LOGR.dp[1],S.dp*v/vmax0));S.dp=+S.dp.toPrecision(3);}
+    else if(S.drag==='cyl'){S.rp=Math.max(0.05,Math.min(0.95,Math.abs(G.rOf(y))/S.R));S.rp=Math.round(S.rp*100)/100;restartKeep();return;}
+  }else{S.preB=null;
+    if(S.drag==='ball'){S.s0=Math.max(S.a,Math.min(H-S.a,G.sOf(y)));S.s0=Math.round(S.s0*1000)/1000;}
+    else if(S.drag==='m1'||S.drag==='m2'){const s=Math.round(Math.max(0.01,Math.min(H-0.01,G.sOf(y)))*1000)/1000;S[S.drag]=s;}
+    else if(S.drag==='ring'){const d=Math.hypot(x-G.ixc,y-G.iyc);S.a=Math.max(LOGR.a[0],Math.min(LOGR.a[1],ringRef.a*Math.max(0.05,d)/ringRef.d));S.a=+S.a.toPrecision(3);S.s0=Math.max(S.a,Math.min(H-S.a,S.s0));}
+  }
+  restartKeep();
+}
+function restartKeep(){restart(true);}
+scene.addEventListener('pointerdown',e=>{const [x,y]=pos(e);const k=hit(x,y);if(!k)return;S.drag=k;
+  if(S.mode==='pipe'){S.Rax=G.Rax;S.kfix=G.kpx;}
+  if(k==='ring')ringRef={a:S.a,d:Math.max(4,Math.hypot(x-G.ixc,y-G.iyc))};
+  scene.setPointerCapture(e.pointerId);e.preventDefault();dragTo(x,y);});
+scene.addEventListener('pointermove',e=>{const [x,y]=pos(e);if(S.drag){dragTo(x,y);return;}const k=hit(x,y);
+  scene.style.cursor=k?(k==='tip'?'ew-resize':k==='ring'?'nwse-resize':'ns-resize'):'default';});
+const endDrag=()=>{if(S.drag){S.drag=null;S.Rax=null;S.kfix=null;if(!reduce)S.running=true;restart();}};
+scene.addEventListener('pointerup',endDrag);scene.addEventListener('pointercancel',endDrag);
+scene.addEventListener('keydown',e=>{const k=e.key;let used=true;
+  if(S.mode==='pipe'){if(k==='ArrowUp')S.R=Math.min(LOGR.R[1],S.R*1.05);else if(k==='ArrowDown')S.R=Math.max(LOGR.R[0],S.R/1.05);
+    else if(k==='ArrowRight')S.dp=Math.min(LOGR.dp[1],S.dp*1.1);else if(k==='ArrowLeft')S.dp=Math.max(LOGR.dp[0],S.dp/1.1);else used=false;if(used)S.pre=null;}
+  else{if(k==='ArrowUp')S.a=Math.min(LOGR.a[1],S.a*1.05);else if(k==='ArrowDown')S.a=Math.max(LOGR.a[0],S.a/1.05);else used=false;if(used)S.preB=null;}
+  if(used){e.preventDefault();restart();}});
+
+const custom=()=>{if(S.mode==='pipe')S.pre=null;else S.preB=null;};
+$('s-R').addEventListener('input',e=>{S.R=+toLog('R',+e.target.value).toPrecision(3);custom();restart();});
+$('s-L').addEventListener('input',e=>{S.L=+toLog('L',+e.target.value).toPrecision(3);custom();restart();});
+$('s-dp').addEventListener('input',e=>{S.dp=+toLog('dp',+e.target.value).toPrecision(3);custom();restart();});
+$('s-eta').addEventListener('input',e=>{S.eta=+toLog('eta',+e.target.value).toPrecision(3);S.fl=null;custom();restart();});
+$('s-a').addEventListener('input',e=>{S.a=+toLog('a',+e.target.value).toPrecision(3);S.s0=Math.max(S.a,Math.min(H-S.a,S.s0));custom();restart();});
+$('s-rk').addEventListener('input',e=>{S.rhoK=+e.target.value;S.bk=null;custom();restart();});
+$('s-rf').addEventListener('input',e=>{S.rhoF=Math.max(0.1,+e.target.value);S.fl=null;custom();restart();});
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{if(S.mode===b.dataset.mode)return;S.mode=b.dataset.mode;
+  if(S.mode==='ball'&&S.rhoF<0.5)S.rhoF=1.204;renderPresets();restart();}));
+document.querySelectorAll('[data-fl]').forEach(b=>b.addEventListener('click',()=>{const f=FL[b.dataset.fl];S.fl=b.dataset.fl;S.eta=f.eta;S.rhoF=f.rho;custom();restart();}));
+document.querySelectorAll('[data-bk]').forEach(b=>b.addEventListener('click',()=>{S.bk=b.dataset.bk;S.rhoK=BK[S.bk].rho;custom();restart();}));
+document.querySelectorAll('[data-rate]').forEach(b=>b.addEventListener('click',()=>{S.rateMode=b.dataset.rate;restart();}));
+document.querySelectorAll('[data-st]').forEach(b=>b.addEventListener('click',()=>{S.st=b.dataset.st;if(S.st==='rest'&&S.rateMode==='auto'&&P.t99<P.tcross/50)S.rateMode='start';if(S.st==='flow'&&S.rateMode==='start')S.rateMode='auto';restart();}));
+document.querySelectorAll('[data-dl]').forEach(b=>b.addEventListener('click',()=>{S.dl=b.dataset.dl;restart();}));
+$('b-cyl').addEventListener('click',()=>{S.cyl=!S.cyl;renderPanel();});
+$('b-dots').addEventListener('click',()=>{S.dots=!S.dots;renderPanel();});
+$('b-strobe').addEventListener('click',()=>{S.strobe=!S.strobe;renderPanel();});
+$('b-start').addEventListener('click',()=>{S.running=true;restart();});
+$('b-pause').addEventListener('click',()=>{if(S.ended){S.running=true;restart();return;}S.running=!S.running;renderPanel();});
+$('check').addEventListener('toggle',()=>{checkCache=null;renderCheck();});
+
+seedParticles();renderPresets();restart();
+if(reduce){S.running=false;renderPanel();}
+requestAnimationFrame(frame);
+window.__viz={S,get P(){return P},get BS(){return BS},restart,Ust,Xst,fdStartup,fdSteady,T99,LAM,CF,deriveBall,trajB};
+})();
+</script>
+</body>
+</html>
+
+</body></html>

@@ -2,7 +2,7 @@
 
 Part of [Mechanics visualizations](../README.md) · Lukas Schreyögg · Physics B.Sc., TU Munich
 
-Bodies that turn as well as move. The first page is the rolling race; free rotation and the gyroscope will follow.
+Bodies that turn as well as move: the rolling race, free rotation about the principal axes and the gyroscope. From Experimental Physics 1 and Theoretical Physics 1 at TU Munich.
 
 **Open it:** https://lukasschreyoegg.github.io/mechanics-visualizations/rigid-body/
 
@@ -27,6 +27,22 @@ With I = β m r² and rolling without slipping (v = ω r), the energy m g h is s
 ### Limitations
 
 Rigid bodies on a rigid surface, no rolling resistance, no air drag, one coefficient for static and sliding friction, uniform bodies. Bodies are drawn larger than to scale when the true radius would be too small to see.
+
+## Free rotation
+
+![Why does a spinning phone flip over?](free-rotation/preview.png)
+
+**Why does a spinning phone flip over?** Spin the box about its axis of smallest or largest moment of inertia and it keeps spinning; spin it about the middle axis and it flips over again and again. Drag the scene to turn the view.
+
+The model, its limits and a check of the numerics against an exact result are under *How it works* and *Check* on the page.
+
+## Gyroscope
+
+![Why doesn't a spinning wheel fall off its stand?](gyroscope/preview.png)
+
+**Why doesn't a spinning wheel fall off its stand?** Gravity's torque turns the angular momentum sideways, so the axle swings around (precession) and nods (nutation) instead of falling. Drag the wheel to set its tilt; drag elsewhere to turn the view.
+
+The model, its limits and a check of the numerics against an exact result are under *How it works* and *Check* on the page.
 
 ## Running it
 

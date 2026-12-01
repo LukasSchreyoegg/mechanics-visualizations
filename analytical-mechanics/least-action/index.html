@@ -1,0 +1,852 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#090E1A}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Least action</title>
+<meta name="description" content="Least-action playground: bend a trial path q(t) between two fixed events and watch its action S = ∫(T − V) dt. The true motion (free fall or spring) is the path whose action does not change to first order.">
+<style>
+/* Layout: question title + one sentence, full-width scene (ball column | q–t graph), two plots, control row sliders | results | options, folded details, footer. Fixed dark design (Lukas' palette). */
+:root{
+  color-scheme:dark;
+  --bg:#0E1626; --panel:#142035; --line:#26324A; --text:#d6d6d6;
+  --muted:#8e8e94; --strong:#f4f4f4; --radius:14px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:15px/1.55 var(--font)}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 16px 36px}
+h1{font-size:1.65rem;line-height:1.25;font-weight:600;margin:0 0 6px;color:var(--strong);text-wrap:balance}
+.lead{margin:0 0 14px;color:var(--muted);max-width:80ch}
+canvas{display:block;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);user-select:none;-webkit-user-select:none}
+#scene{touch-action:none;cursor:default}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:760px){.plots{grid-template-columns:1fr}}
+.controls{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:900px){.controls{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px 16px;min-width:0}
+.box h2{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:600}
+.slider{margin-bottom:14px}
+.slider .row{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.slider .row span:last-child{color:var(--strong);text-align:right}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:#d6d6d6}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;font-variant-numeric:tabular-nums;margin:0}
+.kv dt{color:var(--muted);min-width:0}
+.kv dd{margin:0;text-align:right;color:var(--strong)}
+.kv .sep{grid-column:1/-1;border-top:1px solid var(--line);margin:3px 0}
+.kv .hd{grid-column:1/-1;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pill,.btn{border:1px solid #36456A;background:transparent;color:var(--text);border-radius:999px;padding:6px 13px;font:inherit;font-size:.9rem;cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.primary{background:var(--strong);color:var(--bg);border-color:var(--strong)}
+.pill:hover,.btn:hover{border-color:#5C6B88}
+.pill:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid #f4f4f4;outline-offset:2px}
+.sub{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:4px 0 8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.note{font-size:.85rem;color:var(--muted);margin:8px 0 0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-top:14px;padding:0 16px}
+summary{cursor:pointer;padding:13px 0;font-weight:600;color:var(--strong)}
+details[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+details .inner{padding-bottom:14px;max-width:84ch;min-width:0}
+.f{font-family:var(--mono);font-size:.9rem;color:var(--strong);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:block;overflow-x:auto;white-space:nowrap;margin:8px 0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:8px 0;min-width:620px}
+th,td{padding:5px 12px 5px 0;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+footer{margin-top:26px;color:var(--muted);font-size:.85rem}
+a{color:var(--strong)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Which path does nature choose between two moments?</h1>
+  <p class="lead">Drag the dots to bend the trial path q(t); the true motion is the one path whose action S = ∫(T − V) dt does not change when you bend it a little.</p>
+
+  <canvas id="scene" tabindex="0" aria-label="Position against time. Left: the ball on the true path and on your trial path. Right: the q–t graph with draggable dots. Arrow keys: left/right select a dot, up/down move it."></canvas>
+
+  <div class="plots">
+    <canvas id="plotA" aria-label="Action S of the paths q_true + ε·η against ε"></canvas>
+    <canvas id="plotB" aria-label="Lagrangian L(t) or Newton residual along both paths"></canvas>
+  </div>
+
+  <div class="controls">
+    <section class="box" aria-labelledby="h-sl">
+      <h2 id="h-sl">Set up</h2>
+      <div class="sub">Problem</div>
+      <div class="pills" role="group" aria-label="Problem">
+        <button class="pill" type="button" data-prob="fall">free fall (thrown ball)</button>
+        <button class="pill" type="button" data-prob="spring">mass on a spring</button>
+      </div>
+      <div class="pills" role="group" aria-label="Gravity" id="gpills">
+        <button class="pill" type="button" data-g="9.81" data-gn="Earth">Earth</button>
+        <button class="pill" type="button" data-g="1.62" data-gn="Moon">Moon</button>
+        <button class="pill" type="button" data-g="3.71" data-gn="Mars">Mars</button>
+      </div>
+      <div class="slider"><div class="row"><span>Travel time T</span><span id="v-T"></span></div>
+        <input type="range" id="s-T" aria-label="Travel time T"></div>
+      <div class="slider"><div class="row"><span>Mass m</span><span id="v-m"></span></div>
+        <input type="range" id="s-m" min="0.1" max="5" step="0.1" aria-label="Mass m"></div>
+      <div class="slider" id="row-k"><div class="row"><span>Spring constant k</span><span id="v-k"></span></div>
+        <input type="range" id="s-k" min="1" max="100" step="0.01" aria-label="Spring constant k"></div>
+      <div class="slider"><div class="row"><span>Start q_A = q(0)</span><span id="v-qA"></span></div>
+        <input type="range" id="s-qA" aria-label="Start position q_A"></div>
+      <div class="slider"><div class="row"><span>End q_B = q(T)</span><span id="v-qB"></span></div>
+        <input type="range" id="s-qB" aria-label="End position q_B"></div>
+    </section>
+
+    <section class="box" aria-labelledby="h-res">
+      <h2 id="h-res">Results</h2>
+      <dl class="kv" id="results"></dl>
+    </section>
+
+    <section class="box" aria-labelledby="h-op">
+      <h2 id="h-op">Options</h2>
+      <div class="btns">
+        <button class="btn primary" type="button" id="b-start">▶ Start again</button>
+        <button class="btn" type="button" id="b-pause">⏸ Pause</button>
+        <button class="btn" type="button" id="b-relax">Find stationary path</button>
+      </div>
+      <div class="sub">Trial path</div>
+      <div class="pills" role="group" aria-label="Trial path">
+        <button class="pill" type="button" data-pre="bump">one bump</button>
+        <button class="pill" type="button" data-pre="wiggle">wiggle</button>
+        <button class="pill" type="button" data-pre="line">straight line</button>
+        <button class="pill" type="button" data-pre="random">random</button>
+        <button class="pill" type="button" data-pre="true">true path</button>
+      </div>
+      <div class="sub">Playback (fixed during a run)</div>
+      <div class="pills" role="group" aria-label="Playback rate">
+        <button class="pill" type="button" data-rate="1">real time</button>
+        <button class="pill" type="button" data-rate="0.5">½ speed</button>
+        <button class="pill" type="button" data-rate="0.25">¼ speed</button>
+      </div>
+      <div class="sub">Lower right plot</div>
+      <div class="pills" role="group" aria-label="Lower right plot">
+        <button class="pill" type="button" data-pb="L">L = T − V</button>
+        <button class="pill" type="button" data-pb="res">Newton residual</button>
+      </div>
+      <div class="sub">Show</div>
+      <div class="pills" role="group" aria-label="Show">
+        <button class="pill" type="button" id="b-true">true path</button>
+      </div>
+      <p class="note">Both ends are fixed events: the ball is at q_A at t = 0 and at q_B at t = T. Hide the true path and try to find it yourself by making S stationary.</p>
+    </section>
+  </div>
+
+  <details id="how">
+    <summary>How it works</summary>
+    <div class="inner">
+      <p><b>Controls.</b> The white curve is a trial path q(t) through nine dots: the two squares A and B are the fixed start and end events, the seven round dots can be dragged up and down (or focus the scene, pick a dot with ← → and move it with ↑ ↓, Shift for bigger steps). Dragging A or B moves the events. The dashed curve is the true motion that Newton's law gives for the same two events. ▶ Start again plays both motions in the column on the left at the chosen rate. <i>Find stationary path</i> moves the seven dots to the place where S does not change to first order in any of them. Upper plot: the action of the paths q_true + ε·η with η = q_trial − q_true, so ε = 0 is the true path and ε = 1 your trial path. Lower plot: the Lagrangian along both paths (S is the area under it), or the Newton residual m q̈ + V′(q).</p>
+
+      <p><b>1. The action.</b> For every path that starts at q_A at t = 0 and ends at q_B at t = T one number is computed, the action (unit J·s):</p>
+      <span class="f">S[q] = ∫₀ᵀ L(q, q̇) dt,   L = T_kin − V = ½ m q̇² − V(q)</span>
+      <span class="f">free fall: V = m g q        spring: V = ½ k q²  (q measured from the equilibrium position)</span>
+      <p>For a vertical spring, gravity only shifts the equilibrium: with q measured from there, V = ½ k q² + const, and a constant in V changes S by const·T for every path, so it does not change which path is special.</p>
+
+      <p><b>2. Bending the path.</b> Take the true path q and add a bend εη(t) that vanishes at both ends, η(0) = η(T) = 0 (the events are fixed). Insert into S and sort by powers of ε. For these two problems V is at most quadratic in q, so the expansion stops after ε²:</p>
+      <span class="f">S(ε) = S[q] + ε · ∫₀ᵀ ( m q̇ η̇ − V′(q) η ) dt + ε² · ½ ∫₀ᵀ ( m η̇² − V″ η² ) dt</span>
+      <p>Integrate the first term by parts. The boundary term [m q̇ η]₀ᵀ is zero because η vanishes at both ends:</p>
+      <span class="f">δS = ∫₀ᵀ ( m q̇ η̇ − V′(q) η ) dt = − ∫₀ᵀ ( m q̈ + V′(q) ) · η dt</span>
+      <p>This must vanish for every bend η. If m q̈ + V′(q) were positive somewhere, a small bump η there would make δS ≠ 0. So δS = 0 for all η exactly when (fundamental lemma of the calculus of variations)</p>
+      <span class="f">m q̈ = − V′(q) = F(q)     ⇔     d/dt ∂L/∂q̇ − ∂L/∂q = 0   (Euler–Lagrange)</span>
+      <p>This is Newton's second law: free fall q̈ = −g, spring q̈ = −ω² q with ω = √(k/m). In the upper plot this is the horizontal tangent at ε = 0. The "Newton residual" plot shows m q̈ + V′(q) along your trial path: it is the force that would be missing to make the ball follow it; for the true path it is zero everywhere.</p>
+
+      <p><b>3. Least or only stationary?</b> The ε² term decides what kind of stationary point the true path is:</p>
+      <span class="f">S[q + η] − S[q] = S₂ = ½ ∫₀ᵀ ( m η̇² − V″ η² ) dt</span>
+      <p>Free fall: V″ = 0, so S₂ = ½ m ∫ η̇² dt &gt; 0 for every bend. The true path has the smallest action of all paths, for any T and any g (and ΔS does not even depend on g). Spring: V″ = k, and the potential term is negative. For the bend η = sin(πt/T):</p>
+      <span class="f">S₂ = (m T / 4) · ( π²/T² − ω² )   &lt; 0   for   T &gt; π/ω  (half a period)</span>
+      <p>So for travel times longer than half a period the true path is a saddle point: try the spring with T above π/ω and pick "one bump"; the bent path then has a smaller action than the true one. The principle is really one of stationary action. At ωT = π the two terms cancel for this η: all true paths that leave q_A meet again (a conjugate point, Jacobi), and between such events there is either no Newtonian path or a whole family, so the page shows none.</p>
+
+      <p><b>4. The true path and its action.</b></p>
+      <span class="f">free fall: q(t) = q_A + v₀ t − ½ g t²,  v₀ = (q_B − q_A)/T + g T/2</span>
+      <span class="f">S = m (q_B − q_A)²/(2T) − m g T (q_A + q_B)/2 − m g² T³/24</span>
+      <span class="f">spring: q(t) = [ q_A sin ω(T − t) + q_B sin ωt ] / sin ωT</span>
+      <span class="f">S = m ω [ (q_A² + q_B²) cos ωT − 2 q_A q_B ] / (2 sin ωT)</span>
+
+      <p><b>5. Numerics.</b> The trial path is a not-a-knot cubic spline through the nine dots. Such a spline reproduces every parabola exactly, so the free-fall true path belongs to the family of trial paths. S is integrated with Simpson's rule on 2000 steps. Because the integrand is quadratic in the dot heights, S is a quadratic function of the seven movable dots; <i>Find stationary path</i> computes its gradient and Hessian by central differences (exact for a quadratic) and takes one Newton step, which lands exactly on ∂S/∂q_j = 0 for all seven dots. A downhill search would not work for the spring beyond half a period: there the stationary point is a saddle. The animation plays the true and the trial motion with the same clock at the rate shown in the scene.</p>
+
+      <p><b>Where it comes back.</b> Optics (ExPhy 3): Fermat's principle, light takes the path of stationary optical path length ∫ n ds, from which the law of refraction follows. Quantum mechanics: in Feynman's path integral every path contributes e^{iS/ħ}. For a 0.5 kg ball thrown up and caught after 2 s, |S|/ħ ≈ 1.5·10³⁵, so the phases of neighbouring paths cancel everywhere except near the path with δS = 0, and the classical path is all that is left. Field theory (Theo 2): Maxwell's equations follow from an action as well. Related pages: <a href="../bead-on-hoop/index.html">Bead on a rotating hoop</a> (Lagrangian with a constraint), <a href="../phase-space/index.html">Phase space</a> (Hamilton's equations), <a href="../../energy-momentum/energy-landscape/index.html">Energy landscape</a>.</p>
+
+      <p><b>Model and limits.</b> One coordinate, conservative forces only (friction has no simple Lagrangian of this kind). Both events are fixed in time (Hamilton's principle); Maupertuis' version fixes the energy instead of the time. The trial paths form a seven-dimensional family, so "minimum or saddle" in the results is tested within that family; the spline cannot bend as freely as the true function space, and its saddle threshold lies slightly above T = π/ω. Simpson's rule makes S exact only up to about 10⁻⁹ of its size.</p>
+    </div>
+  </details>
+
+  <details id="check">
+    <summary>Check: numerical vs. analytical</summary>
+    <div class="inner">
+      <p>Live values for the current settings and trial path.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Quantity</th><th>Numerical</th><th>Analytical / reference</th><th>Difference</th></tr></thead>
+        <tbody id="checkbody"></tbody>
+      </table></div>
+      <p class="note">Row 2 differs only by the first variation δS of the true path, which must vanish. Row 3 compares the stationary point of S over the seven dots with Newton's solution; for free fall it is exact up to rounding, for the spring it shows the spline's approximation error.</p>
+    </div>
+  </details>
+
+  <footer>Built with Claude (Anthropic) as coding assistant. Idea and physics checks: Lukas Schreyögg.</footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const NI = 7;            // movable dots
+const NN = NI + 2;       // nodes incl. A and B
+const NSEG = NN - 1;     // spline segments
+const NS = 2000;         // Simpson steps (multiple of 2*NSEG)
+const HBAR = 1.054571817e-34;
+
+const C = {
+  bg:'#0E1626', panel:'#142035', line:'#26324A', grid:'#18233A', text:'#d6d6d6',
+  muted:'#8e8e94', strong:'#f4f4f4', ghost:'#9a9aa0', fill:'rgba(214,214,214,0.07)'
+};
+
+const DEF = {
+  fall:  {T:[0.2,4,0.01], Td:2,   q:[-10,20,0.1],  qA:0,   qB:0,   m:0.5, minSpan:1,   dec:2},
+  spring:{T:[0.1,3,0.01], Td:0.8, q:[-0.5,0.5,0.01], qA:0.2, qB:0.1, m:1,   minSpan:0.1, dec:3}
+};
+
+const S = {
+  prob:'fall', g:9.81, gname:'Earth', m:0.5, k:9.87, T:2, qA:0, qB:0,
+  eta:new Array(NN).fill(0), preset:'bump', rate:1,
+  t:0, playing:true, showTrue:true, plotB:'L',
+  view:{y0:-1, y1:6}, drag:null, sel:1, relax:null, dirty:true
+};
+let A = {}; // analysis results
+
+/* ---------- small numerics ---------- */
+function solve(Ain, b){ // Gaussian elimination with partial pivoting
+  const n = b.length, M = Ain.map((r,i)=>r.slice().concat([b[i]]));
+  for(let c=0;c<n;c++){
+    let p=c; for(let r=c+1;r<n;r++) if(Math.abs(M[r][c])>Math.abs(M[p][c])) p=r;
+    if(Math.abs(M[p][c])<1e-300) return null;
+    [M[c],M[p]]=[M[p],M[c]];
+    for(let r=c+1;r<n;r++){ const f=M[r][c]/M[c][c]; if(f) for(let k=c;k<=n;k++) M[r][k]-=f*M[c][k]; }
+  }
+  const x=new Array(n);
+  for(let r=n-1;r>=0;r--){ let s=M[r][n]; for(let k=r+1;k<n;k++) s-=M[r][k]*x[k]; x[r]=s/M[r][r]; }
+  return x;
+}
+function invert(Ain){
+  const n=Ain.length, cols=[];
+  for(let j=0;j<n;j++){ const e=new Array(n).fill(0); e[j]=1; cols.push(solve(Ain,e)); }
+  return Ain.map((_,i)=>cols.map(c=>c[i]));
+}
+function isPosDef(H){ // Cholesky attempt
+  const n=H.length, L=H.map(r=>r.map(()=>0));
+  for(let i=0;i<n;i++) for(let j=0;j<=i;j++){
+    let s=H[i][j]; for(let k=0;k<j;k++) s-=L[i][k]*L[j][k];
+    if(i===j){ if(s<=0) return false; L[i][i]=Math.sqrt(s); } else L[i][j]=s/L[j][j];
+  }
+  return true;
+}
+// Not-a-knot spline: second derivatives M = Minv * rhs (matrix depends only on node count)
+const SPL_INV = (function(){
+  const n=NN, Am=[];
+  for(let i=0;i<n;i++) Am.push(new Array(n).fill(0));
+  Am[0][0]=1; Am[0][1]=-2; Am[0][2]=1;
+  Am[n-1][n-3]=1; Am[n-1][n-2]=-2; Am[n-1][n-1]=1;
+  for(let j=1;j<n-1;j++){ Am[j][j-1]=1; Am[j][j]=4; Am[j][j+1]=1; }
+  return invert(Am);
+})();
+function makeSpline(y, T){
+  const h=T/NSEG, rhs=new Array(NN).fill(0);
+  for(let j=1;j<NN-1;j++) rhs[j]=6*(y[j-1]-2*y[j]+y[j+1])/(h*h);
+  const M=SPL_INV.map(r=>r.reduce((s,v,i)=>s+v*rhs[i],0));
+  return {y, M, h, T};
+}
+function evalSpline(sp, t, out){
+  const h=sp.h; let j=Math.floor(t/h); if(j<0) j=0; if(j>NSEG-1) j=NSEG-1;
+  const a=((j+1)*h - t)/h, b=1-a, y=sp.y, M=sp.M;
+  out.q = a*y[j] + b*y[j+1] + ((a*a*a-a)*M[j] + (b*b*b-b)*M[j+1])*h*h/6;
+  out.v = (y[j+1]-y[j])/h - (3*a*a-1)/6*h*M[j] + (3*b*b-1)/6*h*M[j+1];
+  out.acc = a*M[j] + b*M[j+1];
+  return out;
+}
+
+/* ---------- physics ---------- */
+const omega = () => Math.sqrt(S.k/S.m);
+function trueValid(){ return S.prob==='fall' || Math.abs(Math.sin(omega()*S.T))>0.03; }
+function qTrue(t){
+  if(S.prob==='fall'){ const v0=(S.qB-S.qA)/S.T + S.g*S.T/2; return S.qA + v0*t - 0.5*S.g*t*t; }
+  const w=omega(), s=Math.sin(w*S.T);
+  return (S.qA*Math.sin(w*(S.T-t)) + S.qB*Math.sin(w*t))/s;
+}
+function vTrue(t){
+  if(S.prob==='fall'){ const v0=(S.qB-S.qA)/S.T + S.g*S.T/2; return v0 - S.g*t; }
+  const w=omega(), s=Math.sin(w*S.T);
+  return w*(-S.qA*Math.cos(w*(S.T-t)) + S.qB*Math.cos(w*t))/s;
+}
+const lineQ = t => S.qA + (S.qB-S.qA)*t/S.T;
+const base = t => trueValid() ? qTrue(t) : lineQ(t);
+const V   = q => S.prob==='fall' ? S.m*S.g*q : 0.5*S.k*q*q;
+const dV  = q => S.prob==='fall' ? S.m*S.g : S.k*q;
+const d2V = () => S.prob==='fall' ? 0 : S.k;
+const Lag = (q,v) => 0.5*S.m*v*v - V(q);
+function SclosedForm(){
+  const {m,T,qA,qB}=S;
+  if(S.prob==='fall'){ const g=S.g; return m*(qB-qA)**2/(2*T) - m*g*T*(qA+qB)/2 - m*g*g*T**3/24; }
+  const w=omega(); return m*w*((qA*qA+qB*qB)*Math.cos(w*T) - 2*qA*qB)/(2*Math.sin(w*T));
+}
+const nodeT = j => j*S.T/NSEG;
+function nodes(){ const y=[]; for(let j=0;j<NN;j++) y.push(j===0?S.qA:j===NN-1?S.qB:base(nodeT(j))+S.eta[j]); return y; }
+function trialSpline(){ return makeSpline(nodes(), S.T); }
+const tmp={q:0,v:0,acc:0};
+function simpsonW(i,N){ return (i===0||i===N)?1:(i%2?4:2); }
+function actionSpline(sp, N){
+  const h=S.T/N; let s=0;
+  for(let i=0;i<=N;i++){ evalSpline(sp,i*h,tmp); s+=simpsonW(i,N)*Lag(tmp.q,tmp.v); }
+  return s*h/3;
+}
+function actionTrue(N){
+  const h=S.T/N; let s=0;
+  for(let i=0;i<=N;i++){ const t=i*h; s+=simpsonW(i,N)*Lag(qTrue(t),vTrue(t)); }
+  return s*h/3;
+}
+function variations(sp){ // first and second variation of S at the true path along eta = trial - true
+  const N=NS, h=S.T/N; let s1=0, s2=0, emax=0;
+  for(let i=0;i<=N;i++){
+    const t=i*h; evalSpline(sp,t,tmp);
+    const qt=qTrue(t), vt=vTrue(t), e=tmp.q-qt, ed=tmp.v-vt, w=simpsonW(i,N);
+    s1 += w*(S.m*vt*ed - dV(qt)*e);
+    s2 += w*0.5*(S.m*ed*ed - d2V()*e*e);
+    emax=Math.max(emax,Math.abs(e));
+  }
+  return {S1:s1*h/3, S2:s2*h/3, etaMax:emax};
+}
+function actionOfInterior(yi){ const y=[S.qA].concat(yi,[S.qB]); return actionSpline(makeSpline(y,S.T), NS); }
+function stationary(){
+  const y0=nodes().slice(1,NN-1), n=NI;
+  const span=Math.max(S.view.y1-S.view.y0, 1e-6), d=0.01*span;
+  const f0=actionOfInterior(y0), fp=[], fm=[], H=[];
+  for(let i=0;i<n;i++){ const yp=y0.slice(), ym=y0.slice(); yp[i]+=d; ym[i]-=d; fp.push(actionOfInterior(yp)); fm.push(actionOfInterior(ym)); }
+  const g=fp.map((v,i)=>(v-fm[i])/(2*d));
+  for(let i=0;i<n;i++){ H.push(new Array(n).fill(0)); }
+  for(let i=0;i<n;i++){
+    H[i][i]=(fp[i]-2*f0+fm[i])/(d*d);
+    for(let j=0;j<i;j++){
+      const y=y0.slice(); y[i]+=d; y[j]+=d;
+      H[i][j]=H[j][i]=(actionOfInterior(y)-fp[i]-fp[j]+f0)/(d*d);
+    }
+  }
+  const step=solve(H, g.map(v=>-v));
+  if(!step) return null;
+  const ys=y0.map((v,i)=>v+step[i]);
+  return {y:ys, posDef:isPosDef(H), S:actionOfInterior(ys)};
+}
+
+/* ---------- presets and view ---------- */
+function baseSpan(){
+  let lo=Infinity, hi=-Infinity;
+  for(let i=0;i<=200;i++){ const q=base(S.T*i/200); lo=Math.min(lo,q); hi=Math.max(hi,q); }
+  return {lo, hi, span:Math.max(hi-lo, DEF[S.prob].minSpan)};
+}
+function applyPreset(){
+  const p=S.preset; if(p==='custom') return;
+  const Am=0.22*baseSpan().span;
+  for(let j=0;j<NN;j++){
+    const t=nodeT(j), x=t/S.T;
+    let e=0;
+    if(j>0 && j<NN-1){
+      if(p==='bump') e=Am*Math.sin(Math.PI*x);
+      else if(p==='wiggle') e=0.6*Am*Math.sin(3*Math.PI*x);
+      else if(p==='line') e=lineQ(t)-base(t);
+      else if(p==='random') e=Am*0.9*(2*Math.random()-1);
+    }
+    S.eta[j]=e;
+  }
+  if(p==='random') S.preset='custom';
+}
+function computeView(){
+  let lo=Infinity, hi=-Infinity;
+  const sp=trialSpline();
+  for(let i=0;i<=300;i++){
+    const t=S.T*i/300; evalSpline(sp,t,tmp);
+    lo=Math.min(lo,tmp.q); hi=Math.max(hi,tmp.q);
+    if(trueValid()){ const q=qTrue(t); lo=Math.min(lo,q); hi=Math.max(hi,q); }
+  }
+  lo=Math.min(lo,0); hi=Math.max(hi,0);
+  let span=Math.max(hi-lo, DEF[S.prob].minSpan);
+  const mid=(hi+lo)/2; lo=mid-span/2; hi=mid+span/2;
+  S.view={y0:lo-0.14*span, y1:hi+0.14*span};
+}
+
+/* ---------- formatting ---------- */
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const neg = s => s.replace(/^-/,'−').replace(/ -/g,' −');
+function sci(x,p){ if(x===0) return '0'; const e=Math.floor(Math.log10(Math.abs(x))); const m=x/Math.pow(10,e); return neg(m.toFixed(p))+'·10'+String(e).split('').map(c=>SUP[c]).join(''); }
+function sig(x,n=4){
+  if(!isFinite(x)) return '—';
+  const a=Math.abs(x); if(a===0) return '0';
+  if(a<1e-3 || a>=1e6) return sci(x,n-2);
+  const d=Math.max(0, n-1-Math.floor(Math.log10(a)));
+  return neg(x.toFixed(Math.min(d,6)));
+}
+const fq = q => neg(q.toFixed(DEF[S.prob].dec));
+function rateText(short){ const r=S.rate; if(r===1) return 'real time'; const f=r===0.5?'½':'¼'; return short?f+' speed':'played at '+f+' speed'; }
+
+/* ---------- analysis ---------- */
+function analyze(full){
+  const sp=trialSpline();
+  A.sp=sp; A.valid=trueValid();
+  A.Strial=actionSpline(sp,NS);
+  if(full) A.Strial2=actionSpline(sp,2*NS);
+  if(A.valid){
+    A.Strue=actionTrue(NS); A.Scf=SclosedForm();
+    const v=variations(sp); A.S1=v.S1; A.S2=v.S2; A.etaMax=v.etaMax;
+  }else{ A.Strue=A.Scf=A.S1=A.S2=A.etaMax=NaN; }
+  if(full){
+    A.stat=stationary();
+    if(A.stat && A.valid){
+      const y=[S.qA].concat(A.stat.y,[S.qB]), s2=makeSpline(y,S.T); let dm=0;
+      for(let i=0;i<=600;i++){ const t=S.T*i/600; evalSpline(s2,t,tmp); dm=Math.max(dm,Math.abs(tmp.q-qTrue(t))); }
+      A.statDev=dm;
+    }else A.statDev=NaN;
+  }
+}
+
+/* ---------- DOM: results and check ---------- */
+function kvRows(rows){
+  return rows.map(r=>{
+    if(r==='sep') return '<div class="sep"></div>';
+    if(r[0]==='hd') return '<div class="hd">'+r[1]+'</div>';
+    return '<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>';
+  }).join('');
+}
+function updateResults(){
+  const rows=[];
+  const w=omega(), half=Math.PI/w;
+  rows.push(['hd', S.prob==='fall' ? 'Free fall, g = '+S.g.toFixed(2)+' m/s² ('+S.gname+')' : 'Spring, ω = √(k/m) = '+w.toFixed(3)+' rad/s']);
+  rows.push(['Action of trial path S_trial', sig(A.Strial)+' J·s']);
+  rows.push(['Action of true path S_true', A.valid?sig(A.Strue)+' J·s':'—']);
+  rows.push(['Difference S_trial − S_true', A.valid?sig(A.Strial-A.Strue,3)+' J·s':'—']);
+  rows.push(['Largest bend |η|max', A.valid?sig(A.etaMax,3)+' m':'—']);
+  rows.push('sep');
+  rows.push(['First variation at true path dS/dε|₀', A.valid?sig(A.S1,2)+' J·s':'—']);
+  rows.push(['Second variation S₂ = ½∫(mη̇² − V″η²)dt', A.valid?sig(A.S2,3)+' J·s':'—']);
+  let kind;
+  if(S.prob==='fall') kind='minimum (any T)';
+  else if(!A.valid) kind='no unique path (ωT ≈ nπ)';
+  else kind = S.T<half ? 'minimum (T &lt; π/ω)' : 'saddle point (T &gt; π/ω)';
+  rows.push(['True path is a', kind]);
+  rows.push('sep');
+  rows.push(['hd','True motion']);
+  if(A.valid){
+    rows.push(['Start velocity v(0)', sig(vTrue(0),3)+' m/s']);
+    rows.push(['End velocity v(T)', sig(vTrue(S.T),3)+' m/s']);
+    if(S.prob==='fall'){
+      const v0=vTrue(0), tt=v0/S.g;
+      if(tt>0 && tt<S.T) rows.push(['Highest point', fq(qTrue(tt))+' m at t = '+tt.toFixed(2)+' s']);
+      else rows.push(['Highest point', 'at an end']);
+    }else{
+      rows.push(['Half period π/ω', half.toFixed(3)+' s']);
+      rows.push(['Energy E = ½mv² + ½kq²', sig(0.5*S.m*vTrue(0)**2+0.5*S.k*S.qA**2,3)+' J']);
+    }
+  }else rows.push(['Newtonian path', 'none or infinitely many']);
+  $('results').innerHTML=kvRows(rows);
+}
+function updateCheck(){
+  const tb=$('checkbody'), r=[];
+  const row=(a,b,c,d)=>'<tr><td>'+a+'</td><td>'+b+'</td><td>'+c+'</td><td>'+d+'</td></tr>';
+  const rel=(x,y)=>{ const d=Math.abs(x-y), s=Math.max(Math.abs(y),1e-300); return sig(x-y,2)+' ('+sci(d/s,1)+' rel.)'; };
+  if(A.valid){
+    r.push(row('1. Action of the true path S_true (J·s)', 'Simpson, N = '+NS+': '+sig(A.Strue,9), 'closed form: '+sig(A.Scf,9), rel(A.Strue,A.Scf)));
+    r.push(row('2. S_trial − S_true (J·s)', sig(A.Strial-A.Strue,9), 'second variation S₂: '+sig(A.S2,9), sig(A.Strial-A.Strue-A.S2,2)));
+    if(A.stat) r.push(row('3. Stationary path over the 7 dots', 'S = '+sig(A.stat.S,9)+' J·s', 'Newton path: S = '+sig(A.Strue,9)+' J·s', 'max |Δq| = '+sig(A.statDev,2)+' m'));
+  }else{
+    r.push(row('1.–3. True path', '—', 'ωT ≈ nπ: no unique Newtonian path', '—'));
+  }
+  r.push(row('4. S_trial, step refinement (J·s)', 'N = '+NS+': '+sig(A.Strial,9), 'N = '+(2*NS)+': '+sig(A.Strial2,9), rel(A.Strial,A.Strial2)));
+  const analytic = S.prob==='fall' ? 'minimum (V″ = 0)' : (S.T<Math.PI/omega()?'minimum (T &lt; π/ω = ':'saddle (T &gt; π/ω = ')+(Math.PI/omega()).toFixed(3)+' s)';
+  r.push(row('5. Kind of stationary point', A.stat ? 'Hessian over 7 dots: '+(A.stat.posDef?'positive definite → minimum':'indefinite → saddle') : '—', analytic, ''));
+  tb.innerHTML=r.join('');
+}
+function updateControls(){
+  const d=DEF[S.prob];
+  $('v-T').textContent=S.T.toFixed(2)+' s';
+  $('v-m').textContent=S.m.toFixed(1)+' kg';
+  $('v-k').textContent=S.k.toFixed(2)+' N/m';
+  $('v-qA').textContent=fq(S.qA)+' m';
+  $('v-qB').textContent=fq(S.qB)+' m';
+  $('row-k').hidden = S.prob!=='spring';
+  $('gpills').hidden = S.prob!=='fall';
+  document.querySelectorAll('[data-prob]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.prob===S.prob));
+  document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.gn===S.gname));
+  document.querySelectorAll('[data-pre]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.pre===S.preset));
+  document.querySelectorAll('[data-rate]').forEach(b=>b.setAttribute('aria-pressed', +b.dataset.rate===S.rate));
+  document.querySelectorAll('[data-pb]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.pb===S.plotB));
+  $('b-true').setAttribute('aria-pressed', S.showTrue);
+  $('b-pause').textContent = S.playing ? '⏸ Pause' : '▶ Resume';
+}
+function setSliderRanges(){
+  const d=DEF[S.prob];
+  const sT=$('s-T'); sT.min=d.T[0]; sT.max=d.T[1]; sT.step=d.T[2];
+  ['s-qA','s-qB'].forEach(id=>{ const s=$(id); s.min=d.q[0]; s.max=d.q[1]; s.step=d.q[2]; });
+  syncSliders();
+}
+function syncSliders(){ $('s-T').value=S.T; $('s-m').value=S.m; $('s-k').value=S.k; $('s-qA').value=S.qA; $('s-qB').value=S.qB; }
+
+/* ---------- run control ---------- */
+function startRun(){ S.t=0; S.playing=true; S.dirty=true; updateControls(); }
+function fullUpdate(rescale){
+  applyPreset();
+  if(rescale) computeView();
+  analyze(true); updateResults(); updateCheck(); updateControls(); S.dirty=true;
+}
+function paramChanged(){ fullUpdate(true); startRun(); }
+
+/* ---------- canvases ---------- */
+const scene=$('scene'), pA=$('plotA'), pB=$('plotB');
+let dpr=1, L={};
+function sizeCanvas(cv,h){
+  const w=cv.clientWidth; cv.style.height=h+'px';
+  cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+  const c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); return {c,w,h};
+}
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,3);
+  const narrow=scene.clientWidth<600;
+  L.scene=sizeCanvas(scene, narrow?400:470);
+  L.a=sizeCanvas(pA, 250); L.b=sizeCanvas(pB, 250);
+  S.dirty=true;
+}
+function niceStep(span,n){ const raw=span/n, p=Math.pow(10,Math.floor(Math.log10(raw))), f=raw/p; return (f<1.5?1:f<3.5?2:f<7.5?5:10)*p; }
+function geom(){
+  const {w,h}=L.scene, narrow=w<600;
+  const cw=narrow?78:128;
+  const g={narrow, cw, x0:cw+46, x1:w-16, y0:46, y1:h-(narrow?70:54)};
+  g.X=t=>g.x0+t/S.T*(g.x1-g.x0);
+  g.Y=q=>g.y1-(q-S.view.y0)/(S.view.y1-S.view.y0)*(g.y1-g.y0);
+  g.Q=y=>S.view.y0+(g.y1-y)/(g.y1-g.y0)*(S.view.y1-S.view.y0);
+  g.T=x=>(x-g.x0)/(g.x1-g.x0)*S.T;
+  return g;
+}
+function text(c,s,x,y,col,align,size,weight){ c.fillStyle=col||C.text; c.textAlign=align||'left'; c.font=(weight||'')+' '+(size||12)+'px system-ui,-apple-system,Segoe UI,Roboto,sans-serif'; c.fillText(s,x,y); }
+function label(c,s,x,y,col,align,size){ // text with a dark halo
+  c.font=(size||12)+'px system-ui,-apple-system,Segoe UI,Roboto,sans-serif'; c.textAlign=align||'left';
+  c.lineWidth=4; c.strokeStyle=C.panel; c.lineJoin='round'; c.strokeText(s,x,y); c.fillStyle=col||C.text; c.fillText(s,x,y);
+}
+
+function drawScene(){
+  const {c,w,h}=L.scene, g=geom();
+  c.clearRect(0,0,w,h);
+  const valid=trueValid(), showT=valid&&S.showTrue, sp=A.sp;
+  // grid and axes
+  const qs=niceStep(S.view.y1-S.view.y0, g.narrow?5:7);
+  c.lineWidth=1; c.font='11px system-ui,sans-serif';
+  for(let q=Math.ceil(S.view.y0/qs)*qs; q<=S.view.y1+1e-9; q+=qs){
+    const y=g.Y(q); c.strokeStyle=C.grid; c.beginPath(); c.moveTo(g.x0,y); c.lineTo(g.x1,y); c.stroke();
+    text(c, neg(q.toFixed(qs<0.1?2:qs<1?1:0)), g.x0-12, y+4, C.muted, 'right', 11);
+  }
+  const ts=niceStep(S.T, g.narrow?4:8);
+  for(let t=0; t<=S.T+1e-9; t+=ts){
+    const x=g.X(t); c.strokeStyle=C.grid; c.beginPath(); c.moveTo(x,g.y0); c.lineTo(x,g.y1); c.stroke();
+    text(c, t.toFixed(ts<0.1?2:ts<1?1:0), x, g.y1+16, C.muted, 'center', 11);
+  }
+  c.strokeStyle=C.line; c.strokeRect(g.x0+0.5,g.y0+0.5,g.x1-g.x0,g.y1-g.y0);
+  text(c, 't (s)', g.x1, g.y1+30, C.muted, 'right', 11);
+  text(c, S.prob==='fall'?'height q (m)':(g.narrow?'q from equilibrium (m)':'displacement q from equilibrium (m)'), g.x0, g.y0-10, C.muted, 'left', 11);
+  // q = 0 line across column and graph
+  if(S.view.y0<0 && S.view.y1>0){
+    const y=g.Y(0); c.setLineDash([4,4]); c.strokeStyle='#3A4A66'; c.beginPath(); c.moveTo(8,y); c.lineTo(g.x1,y); c.stroke(); c.setLineDash([]);
+  }
+  // column separator
+  c.strokeStyle=C.line; c.beginPath(); c.moveTo(g.cw+0.5,10); c.lineTo(g.cw+0.5,h-10); c.stroke();
+
+  // deviation fill
+  c.save(); c.beginPath(); c.rect(g.x0,g.y0,g.x1-g.x0,g.y1-g.y0); c.clip();
+  if(showT){
+    c.fillStyle=C.fill; c.beginPath();
+    const n=240;
+    for(let i=0;i<=n;i++){ const t=S.T*i/n; evalSpline(sp,t,tmp); const x=g.X(t), y=g.Y(tmp.q); i?c.lineTo(x,y):c.moveTo(x,y); }
+    for(let i=n;i>=0;i--){ const t=S.T*i/n; c.lineTo(g.X(t), g.Y(qTrue(t))); }
+    c.closePath(); c.fill();
+    // true path
+    c.setLineDash([7,5]); c.strokeStyle=C.ghost; c.lineWidth=2; c.beginPath();
+    for(let i=0;i<=n;i++){ const t=S.T*i/n, x=g.X(t), y=g.Y(qTrue(t)); i?c.lineTo(x,y):c.moveTo(x,y); }
+    c.stroke(); c.setLineDash([]);
+  }
+  // trial path
+  c.strokeStyle=C.strong; c.lineWidth=2.5; c.beginPath();
+  for(let i=0;i<=300;i++){ const t=S.T*i/300; evalSpline(sp,t,tmp); const x=g.X(t), y=g.Y(tmp.q); i?c.lineTo(x,y):c.moveTo(x,y); }
+  c.stroke();
+  c.restore();
+
+  if(!valid){
+    label(c,'ωT ≈ nπ: no unique Newtonian path between A and B', (g.x0+g.x1)/2, g.y0+20, C.text, 'center', 12);
+  }
+
+  // dots
+  const y=sp.y;
+  for(let j=0;j<NN;j++){
+    const x=g.X(nodeT(j)), yy=g.Y(y[j]), end=(j===0||j===NN-1);
+    const act=(S.drag&&S.drag.j===j)||(document.activeElement===scene&&S.sel===j);
+    c.lineWidth=2; c.strokeStyle=C.strong; c.fillStyle=act?C.strong:C.bg;
+    const r=act?8.5:7;
+    if(end){ c.beginPath(); c.rect(x-r,yy-r,2*r,2*r); c.fill(); c.stroke(); }
+    else { c.beginPath(); c.arc(x,yy,r,0,2*Math.PI); c.fill(); c.stroke(); }
+  }
+  // end labels
+  const lA='A  '+fq(S.qA)+' m', lB='B  '+fq(S.qB)+' m';
+  label(c, lA, g.X(0)+12, g.Y(S.qA)+(S.qA>S.qB?-12:20), C.strong, 'left', 12);
+  label(c, lB, g.X(S.T)-12, g.Y(S.qB)+(S.qB>=S.qA?-12:20), C.strong, 'right', 12);
+  // selected dot value
+  const jj = S.drag ? S.drag.j : (document.activeElement===scene ? S.sel : -1);
+  if(jj>0 && jj<NN-1){
+    const x=g.X(nodeT(jj)), yy=g.Y(y[jj]);
+    label(c, 'q = '+fq(y[jj])+' m at t = '+nodeT(jj).toFixed(2)+' s', Math.min(Math.max(x,g.x0+90),g.x1-90), yy-16, C.strong, 'center', 12);
+  }
+
+  // time cursor
+  const tc=S.t;
+  if(!S.drag){
+    const x=g.X(tc);
+    c.strokeStyle='#5C6B88'; c.lineWidth=1; c.beginPath(); c.moveTo(x,g.y0); c.lineTo(x,g.y1); c.stroke();
+    evalSpline(sp,tc,tmp); const yq=tmp.q;
+    c.fillStyle=C.strong; c.beginPath(); c.arc(x,g.Y(yq),4,0,2*Math.PI); c.fill();
+    if(showT){ c.strokeStyle=C.ghost; c.lineWidth=1.5; c.beginPath(); c.arc(x,g.Y(qTrue(tc)),4,0,2*Math.PI); c.stroke(); }
+  }
+  // top row: time and rate
+  const rt=rateText(g.narrow);
+  c.font='12px system-ui,sans-serif';
+  const rw=c.measureText(rt).width;
+  text(c, rt, w-16, 18, C.muted, 'right', 12);
+  if(!S.drag){
+    const tl='t = '+tc.toFixed(2)+' s', x=g.X(tc);
+    const tw=c.measureText(tl).width;
+    let tx=Math.min(Math.max(x, g.x0+tw/2), g.x1-tw/2);
+    if(tx+tw/2 > w-16-rw-10) tx = w-16-rw-14-tw/2;
+    text(c, tl, tx, 18, C.strong, 'center', 12);
+  }
+
+  // column: balls / masses
+  drawColumn(c,g,showT,tc);
+
+  // legend
+  const ly = g.narrow ? h-30 : h-12;
+  const items=[
+    {dash:false, col:C.strong, s:'trial path  S = '+sig(A.Strial)+' J·s'},
+    {dash:true, col:C.ghost, s: showT ? 'true path (Newton)  S = '+sig(A.Strue)+' J·s' : (valid?'true path hidden':'no true path')}
+  ];
+  let lx=g.narrow?12:g.x0;
+  items.forEach((it,i)=>{
+    const yy = g.narrow ? ly + i*18 : ly;
+    if(g.narrow) lx=12;
+    c.strokeStyle=it.col; c.lineWidth=2; c.setLineDash(it.dash?[6,4]:[]); c.beginPath(); c.moveTo(lx,yy-4); c.lineTo(lx+22,yy-4); c.stroke(); c.setLineDash([]);
+    text(c, it.s, lx+28, yy, it.col, 'left', 12);
+    c.font='12px system-ui,sans-serif'; lx += 28 + c.measureText(it.s).width + 26;
+  });
+}
+function drawColumn(c,g,showT,tc){
+  const laneT=g.cw*0.32, laneP=g.cw*0.70;
+  text(c,'true',laneT,g.y1+16,C.muted,'center',11);
+  text(c,'trial',laneP,g.y1+16,C.muted,'center',11);
+  evalSpline(A.sp,tc,tmp); const qp=tmp.q, qt=showT?qTrue(tc):null;
+  const lim=y=>Math.min(Math.max(y,g.y0),g.y1);
+  if(S.prob==='fall'){
+    if(showT){ c.setLineDash([3,3]); c.strokeStyle=C.ghost; c.lineWidth=1.5; c.beginPath(); c.arc(laneT,lim(g.Y(qt)),9,0,2*Math.PI); c.stroke(); c.setLineDash([]); }
+    c.fillStyle=C.strong; c.beginPath(); c.arc(laneP,lim(g.Y(qp)),9,0,2*Math.PI); c.fill();
+  }else{
+    const yc=g.y0-6;
+    c.strokeStyle=C.muted; c.lineWidth=1.5; c.beginPath(); c.moveTo(8,yc); c.lineTo(g.cw-8,yc); c.stroke();
+    for(let x=12;x<g.cw-8;x+=8){ c.beginPath(); c.moveTo(x,yc); c.lineTo(x-5,yc-5); c.stroke(); }
+    const spring=(x,yb,col,dash)=>{
+      const top=yc, bot=Math.max(yb-8, top+6), nz=10, wz=7;
+      c.strokeStyle=col; c.lineWidth=1.4; c.setLineDash(dash?[3,3]:[]); c.beginPath(); c.moveTo(x,top); c.lineTo(x,top+4);
+      for(let i=1;i<=nz;i++){ const yy=top+4+(bot-top-8)*i/nz; c.lineTo(x+(i===nz?0:(i%2?wz:-wz)), yy); }
+      c.lineTo(x,bot); c.stroke(); c.setLineDash([]);
+    };
+    if(showT){ const yb=lim(g.Y(qt)); spring(laneT,yb,C.ghost,true); c.setLineDash([3,3]); c.strokeStyle=C.ghost; c.strokeRect(laneT-10,yb-8,20,16); c.setLineDash([]); }
+    const yb=lim(g.Y(qp)); spring(laneP,yb,C.strong,false); c.fillStyle=C.strong; c.fillRect(laneP-10,yb-8,20,16);
+  }
+}
+
+function plotFrame(L0,title){
+  const {c,w,h}=L0; c.clearRect(0,0,w,h);
+  const f={l:58,r:14,t:30,b:36}; f.x0=f.l; f.x1=w-f.r; f.y0=f.t; f.y1=h-f.b;
+  text(c,title,14,18,C.muted,'left',12);
+  return f;
+}
+function axesY(c,f,lo,hi,unit){
+  const st=niceStep(hi-lo,4);
+  for(let v=Math.ceil(lo/st)*st; v<=hi+1e-12; v+=st){
+    const y=f.y1-(v-lo)/(hi-lo)*(f.y1-f.y0);
+    c.strokeStyle=C.grid; c.lineWidth=1; c.beginPath(); c.moveTo(f.x0,y); c.lineTo(f.x1,y); c.stroke();
+    text(c, sig(Math.abs(v)<st*1e-6?0:v,3), f.x0-6, y+4, C.muted, 'right', 11);
+  }
+  c.strokeStyle=C.line; c.strokeRect(f.x0+0.5,f.y0+0.5,f.x1-f.x0,f.y1-f.y0);
+}
+function drawPlotA(){
+  const f=plotFrame(L.a,'Action of the paths q_true + ε·η   (S in J·s)'), c=L.a.c;
+  if(!A.valid){ text(c,'no unique true path for ωT ≈ nπ',(f.x0+f.x1)/2,(f.y0+f.y1)/2,C.muted,'center',12); return; }
+  const e0=-1.6, e1=1.6, Sf=e=>A.Strue+A.S1*e+A.S2*e*e;
+  if(A.etaMax < 1e-9*(S.view.y1-S.view.y0)){
+    text(c,'trial path = true path: drag a dot to bend it',(f.x0+f.x1)/2,(f.y0+f.y1)/2,C.muted,'center',12);
+    return;
+  }
+  let lo=Infinity, hi=-Infinity;
+  for(let i=0;i<=100;i++){ const v=Sf(e0+(e1-e0)*i/100); lo=Math.min(lo,v); hi=Math.max(hi,v); }
+  const rg=(hi-lo)||1;
+  if(A.S2>0){ lo-=0.22*rg; hi+=0.08*rg; } else { lo-=0.08*rg; hi+=0.22*rg; }
+  const X=e=>f.x0+(e-e0)/(e1-e0)*(f.x1-f.x0), Y=v=>f.y1-(v-lo)/(hi-lo)*(f.y1-f.y0);
+  axesY(c,f,lo,hi);
+  for(let e=-1.5;e<=1.5001;e+=0.5){ const x=X(e); text(c,neg(e.toFixed(1)),x,f.y1+15,C.muted,'center',11); }
+  text(c,'ε',f.x1,f.y1+29,C.muted,'right',11);
+  c.save(); c.beginPath(); c.rect(f.x0,f.y0,f.x1-f.x0,f.y1-f.y0); c.clip();
+  c.strokeStyle=C.strong; c.lineWidth=2; c.beginPath();
+  for(let i=0;i<=160;i++){ const e=e0+(e1-e0)*i/160; const x=X(e), y=Y(Sf(e)); i?c.lineTo(x,y):c.moveTo(x,y); }
+  c.stroke();
+  // tangent at 0
+  c.setLineDash([5,4]); c.strokeStyle=C.ghost; c.lineWidth=1.2; c.beginPath();
+  c.moveTo(X(-0.55),Y(Sf(0)-0.55*A.S1)); c.lineTo(X(0.55),Y(Sf(0)+0.55*A.S1)); c.stroke(); c.setLineDash([]);
+  // drop line at 1
+  c.setLineDash([2,3]); c.strokeStyle='#515F7A'; c.beginPath(); c.moveTo(X(1),Y(Sf(1))); c.lineTo(X(1),f.y1); c.stroke(); c.setLineDash([]);
+  c.restore();
+  c.lineWidth=2; c.strokeStyle=C.ghost; c.fillStyle=C.panel; c.beginPath(); c.arc(X(0),Y(Sf(0)),5,0,2*Math.PI); c.fill(); c.stroke();
+  c.fillStyle=C.strong; c.beginPath(); c.arc(X(1),Y(Sf(1)),5,0,2*Math.PI); c.fill();
+  const up = A.S2>0;
+  label(c,'true path, dS/dε = 0',X(0),Y(Sf(0))+(up?-14:24),C.ghost,'center',11);
+  label(c,'your trial',X(1)+10,Y(Sf(1))+(up?16:-10),C.strong,'left',11);
+}
+function drawPlotB(){
+  const res=S.plotB==='res';
+  const f=plotFrame(L.b, res?'Newton residual m q̈ + V′(q)  (N)':'Lagrangian L = T − V  (J); S = area under it'), c=L.b.c;
+  const n=300, tr=[], tu=[];
+  for(let i=0;i<=n;i++){
+    const t=S.T*i/n; evalSpline(A.sp,t,tmp);
+    tr.push(res ? S.m*tmp.acc+dV(tmp.q) : Lag(tmp.q,tmp.v));
+    if(A.valid) tu.push(res ? 0 : Lag(qTrue(t),vTrue(t)));
+  }
+  let lo=Math.min(0,...tr,...(tu.length?tu:[0])), hi=Math.max(0,...tr,...(tu.length?tu:[0]));
+  if(hi-lo<1e-12){ hi+=1; lo-=1; }
+  const pad=0.1*(hi-lo); lo-=pad; hi+=pad;
+  const X=t=>f.x0+t/S.T*(f.x1-f.x0), Y=v=>f.y1-(v-lo)/(hi-lo)*(f.y1-f.y0);
+  axesY(c,f,lo,hi);
+  const ts=niceStep(S.T,4);
+  for(let t=0;t<=S.T+1e-9;t+=ts) text(c,t.toFixed(ts<0.1?2:ts<1?1:0),X(t),f.y1+15,C.muted,'center',11);
+  text(c,'t (s)',f.x1,f.y1+29,C.muted,'right',11);
+  c.save(); c.beginPath(); c.rect(f.x0,f.y0,f.x1-f.x0,f.y1-f.y0); c.clip();
+  // zero line
+  c.strokeStyle='#3A4A66'; c.lineWidth=1; c.beginPath(); c.moveTo(f.x0,Y(0)); c.lineTo(f.x1,Y(0)); c.stroke();
+  if(!res){ c.fillStyle=C.fill; c.beginPath(); c.moveTo(X(0),Y(0)); tr.forEach((v,i)=>c.lineTo(X(S.T*i/n),Y(v))); c.lineTo(X(S.T),Y(0)); c.closePath(); c.fill(); }
+  if(A.valid && S.showTrue){ c.setLineDash([7,5]); c.strokeStyle=C.ghost; c.lineWidth=2; c.beginPath(); tu.forEach((v,i)=>{ const x=X(S.T*i/n), y=Y(v); i?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke(); c.setLineDash([]); }
+  c.strokeStyle=C.strong; c.lineWidth=2; c.beginPath(); tr.forEach((v,i)=>{ const x=X(S.T*i/n), y=Y(v); i?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke();
+  if(!S.drag){ c.strokeStyle='#5C6B88'; c.lineWidth=1; c.beginPath(); c.moveTo(X(S.t),f.y0); c.lineTo(X(S.t),f.y1); c.stroke(); }
+  c.restore();
+  const lab = res ? (A.valid&&S.showTrue?'true path: 0 everywhere':'') : (A.valid&&S.showTrue?'dashed: true path':'');
+  if(lab) text(c,lab,f.x1-6,f.y0+14,C.ghost,'right',11);
+}
+
+/* ---------- interaction ---------- */
+function pt(e){ const r=scene.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+scene.addEventListener('pointerdown', e=>{
+  const p=pt(e), g=geom(), rad=e.pointerType==='touch'?30:18, y=A.sp.y;
+  let best=-1, bd=rad;
+  for(let j=0;j<NN;j++){ const d=Math.hypot(p.x-g.X(nodeT(j)), p.y-g.Y(y[j])); if(d<bd){ bd=d; best=j; } }
+  if(best<0) return;
+  e.preventDefault();
+  S.relax=null; S.drag={j:best, id:e.pointerId}; S.sel=best; S.playing=false; S.t=0;
+  scene.setPointerCapture(e.pointerId); scene.style.cursor='grabbing';
+  moveDot(best, g.Q(p.y)); S.dirty=true;
+});
+scene.addEventListener('pointermove', e=>{
+  const g=geom(), p=pt(e);
+  if(!S.drag){
+    const rad=e.pointerType==='touch'?30:18, y=A.sp?A.sp.y:[]; let hit=false;
+    for(let j=0;j<NN;j++){ if(Math.hypot(p.x-g.X(nodeT(j)), p.y-g.Y(y[j]))<rad){ hit=true; break; } }
+    scene.style.cursor=hit?'grab':'default'; return;
+  }
+  moveDot(S.drag.j, g.Q(p.y));
+});
+function endDrag(){
+  if(!S.drag) return;
+  S.drag=null; scene.style.cursor='default';
+  fullUpdate(true); startRun();
+}
+scene.addEventListener('pointerup', endDrag);
+scene.addEventListener('pointercancel', endDrag);
+function moveDot(j,q){
+  const d=DEF[S.prob];
+  q=Math.min(Math.max(q,S.view.y0),S.view.y1);
+  if(j===0||j===NN-1){
+    q=Math.min(Math.max(q,d.q[0]),d.q[1]);
+    q=Math.round(q/d.q[2])*d.q[2];
+    if(j===0) S.qA=q; else S.qB=q;
+    syncSliders(); applyPreset();
+  }else{
+    S.eta[j]=q-base(nodeT(j)); S.preset='custom';
+  }
+  analyze(false); updateResults(); updateControls(); S.dirty=true;
+}
+scene.addEventListener('keydown', e=>{
+  const k=e.key;
+  if(k==='ArrowLeft'||k==='ArrowRight'){ S.sel=Math.min(NN-1,Math.max(0,S.sel+(k==='ArrowRight'?1:-1))); S.dirty=true; e.preventDefault(); return; }
+  if(k==='ArrowUp'||k==='ArrowDown'){
+    e.preventDefault();
+    const span=S.view.y1-S.view.y0, step=(e.shiftKey?0.05:0.01)*span*(k==='ArrowUp'?1:-1);
+    const cur=A.sp.y[S.sel]; S.relax=null; moveDot(S.sel, cur+step); S.playing=false; S.t=0;
+    clearTimeout(scene._kt); scene._kt=setTimeout(()=>{ fullUpdate(true); startRun(); },450);
+  }
+});
+scene.addEventListener('focus',()=>{S.dirty=true;}); scene.addEventListener('blur',()=>{S.dirty=true;});
+
+document.querySelectorAll('[data-prob]').forEach(b=>b.addEventListener('click',()=>{
+  if(S.prob===b.dataset.prob) return;
+  S.prob=b.dataset.prob; const d=DEF[S.prob];
+  S.T=d.Td; S.qA=d.qA; S.qB=d.qB; S.m=d.m; if(S.prob==='spring') S.k=9.87;
+  S.preset='bump'; S.relax=null; setSliderRanges(); paramChanged();
+}));
+document.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>{ S.g=+b.dataset.g; S.gname=b.dataset.gn; paramChanged(); }));
+document.querySelectorAll('[data-pre]').forEach(b=>b.addEventListener('click',()=>{ S.preset=b.dataset.pre; S.relax=null; paramChanged(); }));
+document.querySelectorAll('[data-rate]').forEach(b=>b.addEventListener('click',()=>{ S.rate=+b.dataset.rate; startRun(); }));
+document.querySelectorAll('[data-pb]').forEach(b=>b.addEventListener('click',()=>{ S.plotB=b.dataset.pb; updateControls(); S.dirty=true; }));
+$('b-true').addEventListener('click',()=>{ S.showTrue=!S.showTrue; updateControls(); S.dirty=true; });
+$('b-start').addEventListener('click',startRun);
+$('b-pause').addEventListener('click',()=>{ if(S.t>=S.T-1e-9 && !S.playing){ startRun(); return; } S.playing=!S.playing; updateControls(); S.dirty=true; });
+$('b-relax').addEventListener('click',()=>{
+  if(!A.stat) return;
+  const to=[0].concat(A.stat.y.map((v,i)=>v-base(nodeT(i+1))),[0]);
+  S.relax={from:S.eta.slice(), to, t0:performance.now()};
+  S.preset='custom'; S.playing=false; S.t=0; updateControls();
+});
+[['s-T','T'],['s-m','m'],['s-k','k'],['s-qA','qA'],['s-qB','qB']].forEach(([id,key])=>{
+  $(id).addEventListener('input',e=>{ S[key]=+e.target.value; S.relax=null; paramChanged(); });
+});
+window.addEventListener('resize',resize);
+
+/* ---------- loop ---------- */
+let last=performance.now();
+function frame(now){
+  const dt=Math.min((now-last)/1000,0.05); last=now;
+  if(S.relax){
+    const u=Math.min((now-S.relax.t0)/800,1), s=u*u*(3-2*u);
+    for(let j=0;j<NN;j++) S.eta[j]=S.relax.from[j]+(S.relax.to[j]-S.relax.from[j])*s;
+    analyze(false); updateResults(); S.dirty=true;
+    if(u>=1){ S.relax=null; fullUpdate(true); startRun(); }
+  }
+  if(S.playing && !S.drag){
+    S.t+=dt*S.rate;
+    if(S.t>=S.T){ S.t=S.T; S.playing=false; updateControls(); }
+    S.dirty=true;
+  }
+  if(S.dirty){ drawScene(); drawPlotA(); drawPlotB(); S.dirty=false; }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- start ---------- */
+setSliderRanges();
+resize();
+fullUpdate(true);
+startRun();
+requestAnimationFrame(frame);
+window.__la={S,A,analyze,stationary,SclosedForm,actionTrue};
+})();
+</script>
+</body>
+</html>
+
+</body></html>

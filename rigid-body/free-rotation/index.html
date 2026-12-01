@@ -1,0 +1,611 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#090E1A}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Free rotation</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="A box spun about its axis of smallest or largest moment of inertia keeps spinning; spun about the middle axis it flips over again and again (tennis racket theorem).">
+<style>
+/* Layout: question title + one sentence, full-width 3D scene (box in the lab frame, L fixed), two panels (body rates ω(t) | angular momentum seen from the body on the L sphere), control row sliders | results | options, folded details, footer. Fixed dark design (Lukas' palette). */
+:root{
+  color-scheme:dark;
+  --bg:#0E1626; --panel:#142035; --line:#26324A; --text:#d6d6d6;
+  --muted:#8e8e94; --strong:#f4f4f4; --radius:14px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html,body{background:var(--bg);color:var(--text)}
+body{font:15px/1.55 var(--font)}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 36px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:1.65rem;line-height:1.25;font-weight:600;margin:0 0 6px;color:var(--strong);text-wrap:balance}
+.lead{margin:0 0 16px;color:var(--muted);max-width:76ch}
+canvas{display:block;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);user-select:none;-webkit-user-select:none;touch-action:none}
+.plots{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:760px){.plots{grid-template-columns:1fr}}
+.controls{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:1000px){.controls{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px 16px;min-width:0}
+.box h2{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:600}
+.slider{margin-bottom:14px}
+.slider .row{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.slider .row span:last-child{color:var(--strong);white-space:nowrap}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:#d6d6d6}
+.kv{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:5px 14px;font-variant-numeric:tabular-nums;margin:10px 0 0}
+.kv dt{color:var(--muted);min-width:0}
+.kv dd{margin:0;text-align:right;color:var(--strong);overflow-wrap:anywhere}
+.kv .sep{grid-column:1/-1;border-top:1px solid var(--line);margin:3px 0}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pill,.btn{border:1px solid #36456A;background:transparent;color:var(--text);border-radius:999px;padding:6px 13px;font:inherit;font-size:.9rem;cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.primary{background:var(--strong);color:var(--bg);border-color:var(--strong)}
+.pill:hover,.btn:hover{border-color:#5C6B88}
+.pill:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid #f4f4f4;outline-offset:2px}
+.sub{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:4px 0 8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.note{font-size:.85rem;color:var(--muted);margin:10px 0 0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-top:14px;padding:0 16px}
+summary{cursor:pointer;padding:13px 0;font-weight:600;color:var(--strong)}
+details[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+details .inner{padding-bottom:14px;max-width:86ch}
+.f{font-family:var(--mono);font-size:.9rem;color:var(--strong);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:block;overflow-x:auto;white-space:nowrap;margin:8px 0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:4px 0;width:100%}
+#axtab{font-size:.84rem;min-width:460px}
+details table{min-width:520px;width:auto}
+th,td{padding:5px 8px 5px 0;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+#axtab tbody tr.sel td{color:var(--strong);font-weight:600}
+a{color:var(--strong)}
+footer{margin-top:26px;color:var(--muted);font-size:.85rem}
+</style>
+
+<div class="wrap">
+  <h1>Why does a spinning phone flip over?</h1>
+  <p class="lead">Spin the box about its axis of smallest or largest moment of inertia and it keeps spinning; spin it about the middle axis and it flips over again and again. Drag the scene to turn the view.</p>
+
+  <canvas id="scene" tabindex="0" aria-label="3D view of a spinning box in the lab frame with its three principal axes, the angular velocity ω and the constant angular momentum L. Drag to turn the view."></canvas>
+
+  <div class="plots">
+    <canvas id="plotW" aria-label="Body components of the angular velocity against time, simulated and exact"></canvas>
+    <canvas id="plotS" tabindex="0" aria-label="Angular momentum seen from the body: the tip of L moves on a sphere along lines of constant energy. Drag the white dot to choose any start; drag elsewhere to turn the sphere."></canvas>
+  </div>
+
+  <div class="controls">
+    <section class="box" aria-labelledby="h-sl">
+      <h2 id="h-sl">Set up</h2>
+      <div class="slider"><div class="row"><span>Edge a</span><span id="v-a"></span></div>
+        <input type="range" id="s-a" min="0.5" max="50" step="0.1" value="14.7"></div>
+      <div class="slider"><div class="row"><span>Edge b</span><span id="v-b"></span></div>
+        <input type="range" id="s-b" min="0.5" max="50" step="0.1" value="7.1"></div>
+      <div class="slider"><div class="row"><span>Edge c</span><span id="v-c"></span></div>
+        <input type="range" id="s-c" min="0.2" max="50" step="0.1" value="0.8"></div>
+      <div class="slider"><div class="row"><span>Mass m</span><span id="v-m"></span></div>
+        <input type="range" id="s-m" min="0.01" max="5" step="0.01" value="0.17"></div>
+      <div class="slider"><div class="row"><span>Spin rate |ω₀|</span><span id="v-W"></span></div>
+        <input type="range" id="s-W" min="0.2" max="10" step="0.1" value="3"></div>
+      <div class="slider"><div class="row"><span>Start tilt δ of ω from the axis</span><span id="v-d"></span></div>
+        <input type="range" id="s-d" min="-2" max="1.477" step="0.01" value="0"></div>
+      <div class="sub">Real objects</div>
+      <div class="pills" role="group" aria-label="Presets" id="presets">
+        <button class="pill" type="button" data-pre="phone">Phone</button>
+        <button class="pill" type="button" data-pre="book">Book</button>
+        <button class="pill" type="button" data-pre="brick">Brick</button>
+        <button class="pill" type="button" data-pre="tile">Square tile (a = b)</button>
+      </div>
+    </section>
+
+    <section class="box" aria-labelledby="h-res">
+      <h2 id="h-res">Results</h2>
+      <div class="tablewrap"><table id="axtab">
+        <thead><tr><th>axis</th><th>along edge</th><th>I in kg·m²</th><th>spin about it</th><th>small wobble</th></tr></thead>
+        <tbody id="axbody"></tbody>
+      </table></div>
+      <dl class="kv" id="results"></dl>
+    </section>
+
+    <section class="box" aria-labelledby="h-op">
+      <h2 id="h-op">Options</h2>
+      <div class="btns">
+        <button class="btn primary" type="button" id="b-start">▶ Start again</button>
+        <button class="btn" type="button" id="b-pause">⏸ Pause</button>
+      </div>
+      <div class="sub">Spin about</div>
+      <div class="pills" role="group" aria-label="Spin about" id="axpills">
+        <button class="pill" type="button" data-ax="0">Axis 1 (smallest I)</button>
+        <button class="pill" type="button" data-ax="1">Axis 2 (middle I)</button>
+        <button class="pill" type="button" data-ax="2">Axis 3 (largest I)</button>
+      </div>
+      <div class="sub">Playback rate</div>
+      <div class="pills" role="group" aria-label="Playback rate">
+        <button class="pill" type="button" data-rate="0.0625">1/16×</button>
+        <button class="pill" type="button" data-rate="0.125">⅛×</button>
+        <button class="pill" type="button" data-rate="0.25">¼×</button>
+        <button class="pill" type="button" data-rate="0.5">½×</button>
+        <button class="pill" type="button" data-rate="1">1×</button>
+      </div>
+      <div class="sub">Show</div>
+      <div class="pills" role="group" aria-label="Show">
+        <button class="pill" type="button" data-show="L">L arrow</button>
+        <button class="pill" type="button" data-show="w">ω arrow</button>
+        <button class="pill" type="button" data-show="axes">Body axes</button>
+        <button class="pill" type="button" data-show="trail">Trail of the spin axis</button>
+      </div>
+      <div class="btns"><button class="btn" type="button" id="b-view">Reset views</button></div>
+    </section>
+  </div>
+
+  <details id="how">
+    <summary>How it works</summary>
+    <div class="inner">
+      <p><b>Controls.</b> Choose a box with the three edge sliders or a real object, then the axis to spin about. The start angular velocity has magnitude |ω| and is tilted by δ away from that axis (half towards each of the other two axes). Drag the big scene to turn the view. In the sphere panel, drag the white start dot to pick any start direction of L by hand; drag anywhere else to turn the sphere. Every change starts the motion again. The playback rate stays the same for a whole run and is shown in the scene.</p>
+      <p><b>Principal axes.</b> For a uniform box with edges l₁ ≥ l₂ ≥ l₃ the inertia tensor about the centre is diagonal in the edge directions:</p>
+      <span class="f">I₁ = m (l₂² + l₃²)/12  ≤  I₂ = m (l₁² + l₃²)/12  ≤  I₃ = m (l₁² + l₂²)/12</span>
+      <p>So axis 1 (smallest I) runs along the longest edge and axis 3 (largest I) is perpendicular to the largest face. In general the principal axes are the eigenvectors of the symmetric inertia tensor, and the I's its eigenvalues.</p>
+      <p><b>Euler's equations.</b> No torque acts (free flight; gravity pulls at the centre of mass and has no torque about it), so the angular momentum is constant in the lab: dL/dt|lab = 0. Seen from the rotating body, a fixed vector changes as dL/dt|body = dL/dt|lab − ω × L. With L = (I₁ω₁, I₂ω₂, I₃ω₃) in body axes:</p>
+      <span class="f">I₁ ω̇₁ = (I₂ − I₃) ω₂ ω₃,    I₂ ω̇₂ = (I₃ − I₁) ω₃ ω₁,    I₃ ω̇₃ = (I₁ − I₂) ω₁ ω₂</span>
+      <p><b>Linear stability.</b> Spin about axis 1 with ω = (Ω, ε₂, ε₃), ε small. The first equation gives ω̇₁ ≈ 0, the other two</p>
+      <span class="f">ε̈₂ = (I₃ − I₁)(I₁ − I₂)/(I₂ I₃) · Ω² ε₂</span>
+      <p>The same factor appears for ε₃. Around axis 1 both brackets have opposite signs, the factor is negative, and ε oscillates with ω_w = Ω √((I₂ − I₁)(I₃ − I₁)/(I₂ I₃)). Around axis 3 the same holds with ω_w = Ω √((I₃ − I₁)(I₃ − I₂)/(I₁ I₂)). Around axis 2 the factor is positive:</p>
+      <span class="f">ε(t) ∝ e^{λt},    λ = Ω √((I₂ − I₁)(I₃ − I₂)/(I₁ I₃))</span>
+      <p>Any tiny wobble grows exponentially. This is the tennis racket theorem (also called the Dzhanibekov effect after the cosmonaut who filmed a wing nut flipping on Salyut 7 in 1985).</p>
+      <p><b>Why: two conserved quantities.</b> In body axes the tip of L must stay on the sphere L₁² + L₂² + L₃² = |L|² and, because the energy is conserved, on the ellipsoid L₁²/I₁ + L₂²/I₂ + L₃²/I₃ = 2E. Their intersection lines are the paths drawn in the sphere panel. Around axis 1 (energy maximum for given |L|) and axis 3 (minimum) they are small closed loops: the motion stays near the axis. Axis 2 is a saddle point of the energy on the sphere. The two great circles through it (the separatrix) have exactly 2E = |L|²/I₂, and every path that starts near axis 2 runs along the separatrix all the way to the opposite side, −axis 2: the box has turned upside down. Then it comes back. In the lab, L stays fixed while the body turns underneath it.</p>
+      <p><b>Exact solution.</b> Euler's equations are solved by Jacobi elliptic functions (Landau &amp; Lifshitz, Mechanics, §37). For |L|² &gt; 2EI₂ (paths around axis 3):</p>
+      <span class="f">ω₁ = A₁ cn τ,   ω₂ = A₂ sn τ,   ω₃ = ±A₃ dn τ,   τ = λ′ t + τ₀,   λ′ = √((I₃ − I₂)(|L|² − 2EI₁)/(I₁I₂I₃))</span>
+      <span class="f">k² = (I₂ − I₁)(2EI₃ − |L|²) / ((I₃ − I₂)(|L|² − 2EI₁)),   A₁² = (2EI₃ − |L|²)/(I₁(I₃ − I₁)),   A₂² = (2EI₃ − |L|²)/(I₂(I₃ − I₂)),   A₃² = (|L|² − 2EI₁)/(I₃(I₃ − I₁))</span>
+      <p>For |L|² &lt; 2EI₂ swap the indices 1 and 3 everywhere (and the direction of τ). ω₂ ∝ sn crosses zero every 2K(k)/λ′, with K the complete elliptic integral of the first kind. Near the separatrix k → 1 and K ≈ ln(4/k′) grows only logarithmically: halving the start tilt δ delays the flips by a fixed amount, about ln 2/λ, as expected for exponential growth. The dashed curves in the ω(t) panel are this exact solution, computed with Carlson's integral R_F and the arithmetic-geometric mean.</p>
+      <p><b>Numerics.</b> The page integrates Euler's equations together with the orientation quaternion, q̇ = ½ q ⊗ (0, ω), with the classical Runge–Kutta method (RK4) at a step of 1/2000 of a turn. The orientation is renormalised every step. The scene uses an orthographic projection; the lab frame is chosen with L pointing straight up.</p>
+      <p><b>Real values.</b> Phone 14.7 × 7.1 × 0.8 cm, 170 g. Hardcover book 24 × 16 × 3 cm, 0.7 kg. German standard brick (NF) 24 × 11.5 × 7.1 cm, about 3.2 kg. Ceramic tile 30 × 30 × 0.8 cm, about 1.6 kg. A flipped phone or book turns 2–4 times per second.</p>
+      <p><b>Model and limits.</b> Rigid, uniform box; no air drag; no torque. Mass only scales E and L; the motion depends on the edge ratios, |ω| and the start direction only. Real objects are not perfect boxes (a phone has a camera bump, a book's pages shift), which moves the I's a little. A body that can flex dissipates energy at constant |L|; then even axis 1 is unstable and the body ends up spinning about axis 3. That is what happened to the satellite Explorer 1 in 1958, which was spun about its long axis and soon tumbled. With a = b (square tile) two moments are equal: there is no middle axis, nothing flips, and the wobble becomes a regular precession.</p>
+      <p><b>Where it comes back.</b> <a href="../rolling/index.html">Rolling race</a> (moments of inertia), <a href="../gyroscope/index.html">Gyroscope</a> (L = I ω with a torque), <a href="../../analytical-mechanics/phase-space/index.html">Phase space</a> (saddle points and separatrices), Eigenvectors (principal axes), Quadratic forms (the energy ellipsoid), <a href="https://lukasschreyoegg.github.io/analysis-visualizations/several-variables/critical-points/index.html">Critical points</a> (the saddle of E on the sphere). In Theo 1 the same equations follow from the Lagrangian with Euler angles.</p>
+    </div>
+  </details>
+
+  <details id="check">
+    <summary>Check: numerical vs. analytical</summary>
+    <div class="inner" id="check-body"></div>
+  </details>
+
+  <footer>Built with Claude (Anthropic) as coding assistant. Idea and physics checks: Lukas Schreyögg.</footer>
+</div>
+
+<script>
+function nv(g){g=Math.max(0,Math.min(255,g));const A=[[0,9,14,26],[11,14,22,38],[18,20,32,53],[26,24,35,58],[30,26,39,64],[35,38,50,74],[44,48,62,95],[52,54,69,106],[58,58,74,102],[74,81,95,122],[90,92,107,136],[98,100,115,142],[170,170,170,173]];if(g>=170)return 'rgb('+g+','+g+','+(g+3)+')';for(let i=0;i<A.length-1;i++){const a=A[i],b=A[i+1];if(g<=b[0]){const t=(g-a[0])/(b[0]-a[0]);return 'rgb('+Math.round(a[1]+t*(b[1]-a[1]))+','+Math.round(a[2]+t*(b[2]-a[2]))+','+Math.round(a[3]+t*(b[3]-a[3]))+')';}}}
+
+(function(){
+"use strict";
+const PI=Math.PI, TAU=2*PI, DEG=PI/180;
+const COL={panel:'#142035',line:'#26324A',text:'#d6d6d6',muted:'#8e8e94',strong:'#f4f4f4',faint:'rgba(214,214,214,0.2)',grid:'rgba(214,214,214,0.07)',bgT:'rgba(20,32,53,0.85)'};
+const FONT='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+const $=id=>document.getElementById(id);
+const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const AXDASH=[[],[7,4],[2,3]];
+const SUBN=['₁','₂','₃'];
+
+/* ================= elliptic functions ================= */
+function RF(x,y,z){ // Carlson's symmetric integral R_F
+  for(let i=0;i<300;i++){const sx=Math.sqrt(x),sy=Math.sqrt(y),sz=Math.sqrt(z),l=sx*sy+sy*sz+sz*sx;
+    x=(x+l)/4;y=(y+l)/4;z=(z+l)/4;const A=(x+y+z)/3;if(Math.max(Math.abs(A-x),Math.abs(A-y),Math.abs(A-z))<1e-10*A)break;}
+  const A=(x+y+z)/3,X=1-x/A,Y=1-y/A,Z=1-z/A,E2=X*Y-Z*Z,E3=X*Y*Z;
+  return (1-E2/10+E3/14+E2*E2/24-3*E2*E3/44)/Math.sqrt(A);}
+function ellK(mc){return RF(0,mc,1);}               // K(m), given mc = 1 − m
+function ellF(phi,m,mc){const n=Math.round(phi/PI),p=phi-n*PI,s=Math.sin(p),c=Math.cos(p);
+  return s*RF(c*c,mc+m*c*c,1)+2*n*ellK(mc);}
+function jacobi(u,m,mc){ // sn, cn, dn by the arithmetic-geometric mean (Abramowitz & Stegun 16.4)
+  if(m<1e-14)return [Math.sin(u),Math.cos(u),1];
+  const a=[1],c=[Math.sqrt(m)];let b=Math.sqrt(mc),n=0;
+  while(Math.abs(c[n])>1e-15&&n<40){const an=a[n];a.push((an+b)/2);c.push((an-b)/2);b=Math.sqrt(an*b);n++;}
+  let ph=Math.pow(2,n)*a[n]*u;
+  for(let i=n;i>0;i--)ph=(Math.asin(Math.max(-1,Math.min(1,c[i]*Math.sin(ph)/a[i])))+ph)/2;
+  const sn=Math.sin(ph),cn=Math.cos(ph);return [sn,cn,Math.sqrt(mc+m*cn*cn)];}
+
+/* exact torque-free solution; I sorted I1 ≤ I2 ≤ I3, w0 in the same axes */
+function exactSol(I,w0){
+  const [I1,I2,I3]=I;
+  const L2=I.reduce((s,Ii,i)=>s+Ii*Ii*w0[i]*w0[i],0),E2=I.reduce((s,Ii,i)=>s+Ii*w0[i]*w0[i],0);
+  const D=k=>I.reduce((s,Ii,j)=>s+Ii*(Ii-I[k])*w0[j]*w0[j],0);          // |L|² − 2E I_k, without cancellation
+  const d1=D(0),d2=D(1),d3=-D(2);
+  const base={L2,E2,L:Math.sqrt(L2),E:E2/2};
+  if((I3-I1)<=1e-12*I3)return Object.assign(base,{kind:'const',half:Infinity,w:()=>w0.slice()});
+  const caseA=d2>=0;let lam,m,mc,A1,A2,A3;
+  if(caseA){lam=Math.sqrt((I3-I2)*d1/(I1*I2*I3));m=(I2-I1)*d3/((I3-I2)*d1);mc=(I3-I1)*d2/((I3-I2)*d1);
+    A1=Math.sqrt(d3/(I1*(I3-I1)));A2=Math.sqrt(Math.max(0,d3/(I2*(I3-I2))));A3=Math.sqrt(d1/(I3*(I3-I1)));}
+  else{lam=Math.sqrt((I2-I1)*d3/(I1*I2*I3));m=(I3-I2)*d1/((I2-I1)*d3);mc=(I3-I1)*(-d2)/((I2-I1)*d3);
+    A3=Math.sqrt(d1/(I3*(I3-I1)));A2=Math.sqrt(Math.max(0,d1/(I2*(I2-I1))));A1=Math.sqrt(d3/(I1*(I3-I1)));}
+  if(!(mc>1e-15)||!isFinite(lam)||lam===0)return Object.assign(base,{kind:'sep',caseA,half:Infinity,w:null});
+  m=Math.min(1,Math.max(0,m));
+  const K=ellK(mc);let phi0,s;
+  if(!(A2>0)){ // pure spin about axis 1 or 3 (A2 = 0)
+    phi0=caseA?(w0[0]>=0?0:PI):(w0[2]>=0?0:PI);}
+  else phi0=caseA?Math.atan2(w0[1]/A2,w0[0]/A1):Math.atan2(w0[1]/A2,w0[2]/A3);
+  s=caseA?(Math.sign(w0[2])||1):(Math.sign(w0[0])||1);
+  const tau0=ellF(phi0,m,mc);
+  // first zero of ω₂ = A₂ sn(sλ′t + τ₀) after t = 0
+  let tz;if(s>0){const n=Math.floor(tau0/(2*K)+1e-12)+1;tz=(2*K*n-tau0)/lam;}else{const n=Math.ceil(tau0/(2*K)-1e-12)-1;tz=(tau0-2*K*n)/lam;}
+  return Object.assign(base,{kind:caseA?'A':'B',caseA,lam,m,mc,K,A1,A2,A3,s,tau0,half:2*K/lam,firstZero:tz,
+    w(t){const [sn,cn,dn]=jacobi(s*lam*t+tau0,m,mc);return caseA?[A1*cn,A2*sn,s*A3*dn]:[s*A1*dn,A2*sn,A3*cn];}});
+}
+
+/* ================= rigid body ================= */
+function qmul(a,b){return [a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];}
+function qrot(q,v){const p=qmul(qmul(q,[0,v[0],v[1],v[2]]),[q[0],-q[1],-q[2],-q[3]]);return [p[1],p[2],p[3]];}
+function qnorm(q){const n=Math.hypot(q[0],q[1],q[2],q[3]);return q.map(x=>x/n);}
+function deriv(I,y){const w0=y[0],w1=y[1],w2=y[2],q=[y[3],y[4],y[5],y[6]];
+  const dq=qmul(q,[0,w0,w1,w2]);
+  return [(I[1]-I[2])*w1*w2/I[0],(I[2]-I[0])*w2*w0/I[1],(I[0]-I[1])*w0*w1/I[2],dq[0]/2,dq[1]/2,dq[2]/2,dq[3]/2];}
+function rk4(I,y,h){const k1=deriv(I,y),y2=y.map((v,i)=>v+h/2*k1[i]),k2=deriv(I,y2),y3=y.map((v,i)=>v+h/2*k2[i]),k3=deriv(I,y3),y4=y.map((v,i)=>v+h*k3[i]),k4=deriv(I,y4);
+  const r=y.map((v,i)=>v+h/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]));const q=qnorm(r.slice(3));return [r[0],r[1],r[2],q[0],q[1],q[2],q[3]];}
+function qFromTo(u,v){ // shortest rotation taking unit u to unit v
+  const d=u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
+  if(d<-0.999999){let ax=Math.abs(u[0])<0.9?[0,-u[2],u[1]]:[u[2],0,-u[0]];const n=Math.hypot(...ax);return [0,ax[0]/n,ax[1]/n,ax[2]/n];}
+  const c=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];return qnorm([1+d,c[0],c[1],c[2]]);}
+
+/* ================= state ================= */
+const PRE={phone:{a:14.7,b:7.1,c:0.8,m:0.17},book:{a:24,b:16,c:3,m:0.7},brick:{a:24,b:11.5,c:7.1,m:3.2},tile:{a:30,b:30,c:0.8,m:1.6}};
+const S={a:14.7,b:7.1,c:0.8,m:0.17,rev:3,logd:0,axis:1,free:null,rate:0.25,
+  show:{L:true,w:true,axes:true,trail:true},
+  view:{yaw:-35*DEG,pitch:18*DEG},sview:{yaw:-135*DEG,pitch:22*DEG},
+  running:!reduce,t:0,y:null,hist:[],trail:[],flips:0,lastSign:0,drag:null};
+let G=null; // derived: dims, I, h, w0, exact, q0, dt
+
+function delta(){return Math.pow(10,S.logd)*DEG;}
+function derive(){
+  const ed=[{n:'a',l:S.a/100},{n:'b',l:S.b/100},{n:'c',l:S.c/100}].sort((p,q)=>q.l-p.l);
+  const l=ed.map(e=>e.l),tot=l[0]*l[0]+l[1]*l[1]+l[2]*l[2];
+  const I=l.map(x=>S.m*(tot-x*x)/12);
+  const W=S.rev*TAU;let w0=[0,0,0],Lb;
+  if(S.free){Lb=S.free.slice();const wv=Lb.map((x,i)=>x/I[i]),n=Math.hypot(...wv);w0=wv.map(x=>x/n*W);}
+  else{const d=delta(),o=[0,1,2].filter(i=>i!==S.axis);w0[S.axis]=W*Math.cos(d);w0[o[0]]=W*Math.sin(d)/Math.SQRT2;w0[o[1]]=W*Math.sin(d)/Math.SQRT2;}
+  Lb=w0.map((x,i)=>I[i]*x);const Ln=Math.hypot(...Lb);
+  const q0=qFromTo(Lb.map(x=>x/Ln),[0,0,1]);
+  const ex=exactSol(I,w0);
+  const dt=1/S.rev/2000;
+  const lin=I.map((_,j)=>{const o=[0,1,2].filter(i=>i!==j),Ia=I[o[0]],Ib=I[o[1]],f=-(I[j]-Ia)*(I[j]-Ib)/(Ia*Ib); // ε̈ = f Ω² ε
+    return {f,rate:W*Math.sqrt(Math.abs(f))};});
+  const hd=Math.hypot(l[0],l[1],l[2])/2;
+  G={ed,l,I,h:l.map(x=>x/2),W,w0,Lb,Ln,q0,ex,dt,lin,hd,E:ex.E};
+}
+function restart(keep){
+  derive();S.t=0;S.y=[...G.w0,...G.q0];S.hist=[[0,...G.w0]];S.trail=[];S.flips=0;S.lastSign=0;
+  S.spinAx=S.free?nearestAxis(G.w0):S.axis;S.lastSign=Math.sign(G.w0[S.spinAx]);
+  if(!keep)S.running=true;
+  renderPanel();renderCheck();
+}
+function nearestAxis(w){let j=0;for(let i=1;i<3;i++)if(Math.abs(w[i])>Math.abs(w[j]))j=i;return j;}
+function windowT(){const h=G.ex.half;return isFinite(h)?Math.min(30,Math.max(1,4.2*h)):3;}
+function advance(dtReal){
+  const simT=dtReal*S.rate,n=Math.max(1,Math.ceil(simT/G.dt-1e-9)),h=simT/n,Tw=windowT(),ds=Tw/700;
+  for(let i=0;i<n;i++){
+    const prev=S.y[S.spinAx];
+    S.y=rk4(G.I,S.y,h);S.t+=h;
+    const sg=Math.sign(S.y[S.spinAx]);if(sg!==0&&sg!==S.lastSign&&S.lastSign!==0){S.flips++;}if(sg!==0)S.lastSign=sg;
+    const H=S.hist;if(S.t-H[H.length-1][0]>=ds)H.push([S.t,S.y[0],S.y[1],S.y[2]]);
+  }
+  while(S.hist.length>2&&S.hist[1][0]<S.t-Tw)S.hist.shift();
+  const q=S.y.slice(3),e=[0,0,0];e[S.spinAx]=G.h[S.spinAx]+0.45*G.hd;S.trail.push([S.t,qrot(q,e)]);
+  while(S.trail.length>2&&S.trail[0][0]<S.t-Math.min(Tw,4*(isFinite(G.ex.half)?G.ex.half:1)))S.trail.shift();
+}
+
+/* ================= formatting ================= */
+function f(x,n){if(!isFinite(x))return '—';return x.toFixed(n).replace('-','−');}
+function sig(x,s){if(!isFinite(x))return '—';if(Math.abs(x)<1e-300)return '0';const a=Math.abs(x),dd=Math.max(0,s-1-Math.floor(Math.log10(a)));return x.toFixed(Math.min(dd,10)).replace('-','−');}
+function supr(n){const M={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};return String(n).split('').map(c=>M[c]).join('');}
+function sci(x,d){d=d||3;if(!isFinite(x))return '—';if(x===0)return '0';const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2&&e<4)return sig(x,d);let mm=x/Math.pow(10,e);if(Math.abs(+mm.toFixed(d-1))>=10){mm/=10;}return mm.toFixed(d-1).replace('-','−')+'·10'+supr(e);}
+function err(x){if(!isFinite(x))return '—';if(x<1e-15)return '< 10⁻¹⁵';return sci(x,2);}
+function tfmt(x){return !isFinite(x)?'never':x<10?f(x,3)+' s':f(x,1)+' s';}
+function rateText(){return S.rate===1?'real time':S.rate===0.5?'played at ½ speed':S.rate===0.25?'played at ¼ speed':S.rate===0.125?'played at ⅛ speed':'played at 1/16 speed';}
+function niceStep(span,n){const raw=span/n,p=Math.pow(10,Math.floor(Math.log10(raw))),m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;}
+function fmtTick(v,st){const dd=Math.max(0,-Math.floor(Math.log10(st)+1e-9));return v.toFixed(dd).replace('-','−');}
+function degTxt(d){return d<0.1?f(d,3)+'°':d<1?f(d,2)+'°':f(d,1)+'°';}
+
+/* ================= canvas helpers ================= */
+function setup(cv,h){const w=cv.clientWidth||cv.parentElement.clientWidth,dpr=window.devicePixelRatio||1;
+  cv.style.height=h+'px';const bw=Math.round(w*dpr),bh=Math.round(h*dpr);if(cv.width!==bw)cv.width=bw;if(cv.height!==bh)cv.height=bh;
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);c.fillStyle=COL.panel;c.fillRect(0,0,w,h);return {c,w,h};}
+function txt(c,t,x,y,o){o=o||{};const size=o.size||12;c.font=(o.w||'400')+' '+size+'px '+FONT;c.fillStyle=o.c||COL.text;
+  c.textAlign=o.al||'left';c.textBaseline=o.bl||'alphabetic';
+  if(o.max){let sz=size;while(c.measureText(t).width>o.max&&sz>9.5){sz-=0.5;c.font=(o.w||'400')+' '+sz+'px '+FONT;}}
+  const cw=c.canvas.clientWidth;if(cw){const wd=c.measureText(t).width,al=c.textAlign,left=al==='center'?x-wd/2:al==='right'?x-wd:x;x+=Math.max(0,4-left)-Math.max(0,left+wd-(cw-4));}
+  if(o.bg){const wd=c.measureText(t).width,hh=size+5;let bx=x;if(c.textAlign==='center')bx-=wd/2;else if(c.textAlign==='right')bx-=wd;
+    const by=c.textBaseline==='middle'?y-hh/2:c.textBaseline==='top'?y-2:y-size;c.fillStyle=COL.bgT;c.fillRect(bx-3,by-1,wd+6,hh);c.fillStyle=o.c||COL.text;}
+  c.fillText(t,x,y);}
+function ln(c,x1,y1,x2,y2,col,w,dash){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=col;c.lineWidth=w||1;c.setLineDash(dash||[]);c.stroke();c.setLineDash([]);}
+function arrowHead(c,x1,y1,x2,y2,col,w){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<1)return;const ux=dx/L,uy=dy/L,hl=Math.min(11,4+w*3);
+  c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-ux*hl-uy*hl*0.42,y2-uy*hl+ux*hl*0.42);c.lineTo(x2-ux*hl+uy*hl*0.42,y2-uy*hl-ux*hl*0.42);c.closePath();c.fillStyle=col;c.fill();}
+
+/* view: yaw about z, then pitch; returns [X right, Y up, D depth (positive = away)] */
+function viewOf(V,v){const cy=Math.cos(V.yaw),sy=Math.sin(V.yaw),cp=Math.cos(V.pitch),sp=Math.sin(V.pitch);
+  const x1=v[0]*cy-v[1]*sy,y1=v[0]*sy+v[1]*cy,z1=v[2];return [x1,z1*cp+y1*sp,y1*cp-z1*sp];}
+function unview(V,X,Y,D){const cy=Math.cos(V.yaw),sy=Math.sin(V.yaw),cp=Math.cos(V.pitch),sp=Math.sin(V.pitch);
+  const z1=Y*cp-D*sp,y1=Y*sp+D*cp,x1=X;return [x1*cy+y1*sy,-x1*sy+y1*cy,z1];}
+
+/* ================= scene ================= */
+const scene=$('scene');let SC=null;
+function drawScene(){
+  const w0=scene.clientWidth||scene.parentElement.clientWidth,narrow=w0<620,H=narrow?400:500;
+  const {c,w,h}=setup(scene,H);
+  const q=S.y.slice(3),V=S.view;
+  const top=narrow?96:40,bot=34;
+  const cx=narrow?w/2:w*0.56,cy=top+(h-top-bot)/2+6;
+  const Lvis=1.45*G.hd,scale=Math.min((narrow?w*0.44:w*0.3),(h-top-bot)*0.5)/(Lvis*1.05);
+  SC={cx,cy,scale};
+  const P=v=>{const p=viewOf(V,v);return [cx+p[0]*scale,cy-p[1]*scale,p[2]];};
+  const body=v=>qrot(q,v);
+  // ground grid (horizontal plane below the box) for orientation
+  const gz=-1.5*G.hd,gs=1.25*G.hd;
+  for(let i=-4;i<=4;i++){const a=P([i/4*gs,-gs,gz]),b=P([i/4*gs,gs,gz]),a2=P([-gs,i/4*gs,gz]),b2=P([gs,i/4*gs,gz]);
+    ln(c,a[0],a[1],b[0],b[1],COL.grid,1);ln(c,a2[0],a2[1],b2[0],b2[1],COL.grid,1);}
+  // box geometry in space
+  const hh=G.h,faces=[];
+  for(let j=0;j<3;j++)for(const sgn of [1,-1]){
+    const n=[0,0,0];n[j]=sgn;const o=[0,1,2].filter(i=>i!==j),cs=[[1,1],[1,-1],[-1,-1],[-1,1]];
+    const pts=cs.map(([u,v])=>{const p=[0,0,0];p[j]=sgn*hh[j];p[o[0]]=u*hh[o[0]];p[o[1]]=v*hh[o[1]];return P(body(p));});
+    const nv=viewOf(V,body(n));faces.push({j,sgn,pts,nv,o});}
+  const front=faces.filter(F=>F.nv[2]<0);
+  // what lies outside the box, split into behind / in front
+  const items=[];
+  const seg=(dir,len,kind)=>{ // ray from centre along body/space dir; visible part from box exit to len
+    const db=qrot([q[0],-q[1],-q[2],-q[3]],dir); // to body coordinates
+    let te=Infinity,je=0;for(let j=0;j<3;j++)if(Math.abs(db[j])>1e-12){const t=hh[j]/Math.abs(db[j]);if(t<te){te=t;je=j;}}
+    const n=[0,0,0];n[je]=Math.sign(db[je]);const fr=viewOf(V,body(n))[2]<0;
+    items.push({kind,dir,len,te:Math.min(te,len),front:fr});};
+  const Lsp=[0,0,1],wsp=qrot(q,[S.y[0],S.y[1],S.y[2]]),wmag=Math.hypot(...wsp);
+  if(S.show.L)seg(Lsp,Lvis,'L');
+  if(S.show.w&&wmag>0)seg(wsp.map(x=>x/wmag),Lvis*wmag/G.W,'w');
+  if(S.show.axes)for(let j=0;j<3;j++)for(const sgn of [1,-1]){const d=[0,0,0];d[j]=sgn;seg(body(d),hh[j]+0.45*G.hd,'ax'+j+(sgn>0?'+':'-'));}
+  const drawItem=it=>{const a=P(it.dir.map(x=>x*it.te)),b=P(it.dir.map(x=>x*it.len));
+    if(it.kind==='L'){ln(c,a[0],a[1],b[0],b[1],COL.strong,2.4);arrowHead(c,a[0],a[1],b[0],b[1],COL.strong,2.4);}
+    else if(it.kind==='w'){ln(c,a[0],a[1],b[0],b[1],'#b9b9c0',2,[6,3]);arrowHead(c,a[0],a[1],b[0],b[1],'#b9b9c0',2);}
+    else{const j=+it.kind[2];ln(c,a[0],a[1],b[0],b[1],j===S.spinAx?COL.text:'#77777e',j===S.spinAx?1.8:1.2,AXDASH[j]);
+      if(it.kind[3]==='+')txt(c,String(j+1),b[0]+(b[0]>=cx?6:-6),b[1],{size:12,w:'600',c:j===S.spinAx?COL.strong:COL.text,al:b[0]>=cx?'left':'right',bl:'middle'});}};
+  // trail behind
+  const trail=S.show.trail?S.trail.map(p=>[p[0],P(p[1])]):[];
+  const drawTrail=fr=>{for(let i=1;i<trail.length;i++){const a=trail[i-1][1],b=trail[i][1];if((a[2]+b[2]<0)!==fr)continue;
+    const age=(S.t-trail[i][0])/(S.t-trail[0][0]+1e-9);c.globalAlpha=0.15+0.65*(1-age);ln(c,a[0],a[1],b[0],b[1],COL.text,1.4);}c.globalAlpha=1;};
+  drawTrail(false);
+  items.filter(i=>!i.front).forEach(drawItem);
+  // faces
+  const light=[-0.45,0.65,-0.62];const ll=Math.hypot(...light);
+  for(const F of front){
+    const lum=Math.round(58+120*Math.max(0,(F.nv[0]*light[0]+F.nv[1]*light[1]+F.nv[2]*light[2])/ll));
+    c.beginPath();F.pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();
+    const screen=F.j===2&&F.sgn>0;
+    const L0=screen?Math.round(22+lum*0.18):lum;c.fillStyle=nv(L0);c.fill();
+    c.strokeStyle='rgba(244,244,244,0.55)';c.lineWidth=1;c.stroke();
+    // markings: dark "screen" on the + face of axis 3, a dot on the + end of axis 1
+    if(screen){const o=F.o,ins=0.82;const pts=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([u,v])=>{const p=[0,0,0];p[2]=hh[2];p[o[0]]=u*hh[o[0]]*ins;p[o[1]]=v*hh[o[1]]*ins;return P(body(p));});
+      c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();c.strokeStyle='rgba(214,214,214,0.35)';c.stroke();}
+    if(F.j===0&&F.sgn>0){const p=P(body([hh[0],0,0]));const r=Math.max(2.5,Math.min(6,Math.min(hh[1],hh[2])*scale*0.45));c.beginPath();c.arc(p[0],p[1],r,0,TAU);c.fillStyle='#f4f4f4';c.fill();}
+  }
+  drawTrail(true);
+  items.filter(i=>i.front).forEach(drawItem);
+  // arrow labels (always on top)
+  const lab=(dir,len,t,col,left)=>{const b=P(dir.map(x=>x*len));txt(c,t,b[0]+(left?-10:10),b[1]+(left?-6:10),{size:narrow?11:12,c:col,bg:true,w:'600',al:left?'right':'left'});};
+  if(S.show.L)lab(Lsp,Lvis,'L = '+sci(G.Ln,3)+' kg·m²/s'+(narrow?'':' (constant)'),COL.strong,true);
+  if(S.show.w&&wmag>0)lab(wsp.map(x=>x/wmag),Lvis*wmag/G.W,'ω = '+f(wmag,2)+' rad/s',COL.text,false);
+  // legend
+  let ly=narrow?20:22;
+  txt(c,'Lab frame · L is fixed in space',16,ly,{size:12.5,c:COL.strong,w:'600'});ly+=19;
+  for(let j=0;j<3;j++){const sel=j===S.spinAx;ln(c,16,ly-4,40,ly-4,sel?COL.text:'#77777e',sel?1.8:1.2,AXDASH[j]);
+    txt(c,'axis '+(j+1)+': I'+SUBN[j]+' = '+sci(G.I[j],3)+' kg·m², along the '+sig(G.l[j]*100,3)+' cm edge',46,ly,{size:11.5,c:sel?COL.strong:COL.text,w:sel?'600':'400',max:w-62});ly+=17;}
+  // scale bar 10 cm (or 1 cm)
+  const SBS=[0.1,0.05,0.02,0.01,0.005,0.002,0.001];let sb=SBS.find(v=>v*scale<=w*0.25)||0.001;
+  const sx=w-16-sb*scale,sy=h-40;ln(c,sx,sy,w-16,sy,COL.muted,1.5);ln(c,sx,sy-4,sx,sy+4,COL.muted,1);ln(c,w-16,sy-4,w-16,sy+4,COL.muted,1);
+  txt(c,f(sb*100,sb>=0.01?0:1)+' cm',w-16-sb*scale/2,sy-7,{size:11,c:COL.muted,al:'center'});
+  // bottom row
+  txt(c,'t = '+f(S.t,3)+' s',16,h-12,{size:13,c:COL.strong,w:'600'});
+  txt(c,rateText()+(S.running||S.drag?'':'  ·  paused'),w-16,h-12,{size:12.5,c:COL.muted,al:'right'});
+  if(!narrow)txt(c,'flips of axis '+(S.spinAx+1)+': '+S.flips+'   ·   angle between axis '+(S.spinAx+1)+' and L: '+f(angleToL(),1)+'°',w/2,h-12,{size:12,c:COL.muted,al:'center'});
+  else txt(c,'flips: '+S.flips+' · axis '+(S.spinAx+1)+' to L: '+f(angleToL(),1)+'°',16,h-30,{size:11.5,c:COL.muted});
+}
+function angleToL(){const q=S.y.slice(3),e=[0,0,0];e[S.spinAx]=1;const v=qrot(q,e);return Math.acos(Math.max(-1,Math.min(1,v[2])))/DEG;}
+
+/* ================= ω(t) plot ================= */
+const plotW=$('plotW'),plotS=$('plotS');
+function axes(c,A,xt,yt){
+  for(const t of xt)ln(c,t.p,A.y,t.p,A.y+A.h,COL.grid,1);
+  for(const t of yt)ln(c,A.x,t.p,A.x+A.w,t.p,COL.grid,1);
+  c.strokeStyle='#303E5F';c.lineWidth=1;c.strokeRect(A.x+0.5,A.y+0.5,A.w-1,A.h-1);
+  for(const t of xt){ln(c,t.p,A.y+A.h,t.p,A.y+A.h+4,COL.muted,1);txt(c,t.l,t.p,A.y+A.h+16,{size:11,c:COL.muted,al:'center'});}
+  for(const t of yt){ln(c,A.x-4,t.p,A.x,t.p,COL.muted,1);txt(c,t.l,A.x-7,t.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}}
+function ticks(r0,r1,toP,n){const st=niceStep(r1-r0,n),out=[];for(let v=Math.ceil(r0/st-1e-9)*st;v<=r1+1e-9;v+=st){const vv=Math.abs(v)<st*1e-6?0:v;out.push({p:toP(vv),l:fmtTick(vv,st)});}return out;}
+const PH=300;
+function drawPlotW(){
+  const {c,w,h}=setup(plotW,PH);
+  txt(c,'Body rates ω₁, ω₂, ω₃ in rad/s',16,22,{size:13,w:'600',c:COL.strong,max:w-150});
+  txt(c,'— run   - - exact',w-16,22,{size:11.5,c:COL.muted,al:'right'});
+  const A={x:48,y:36,w:w-48-44,h:h-36-40};
+  const Tw=windowT(),t1=Math.max(Tw,S.t),t0=t1-Tw,X=t=>A.x+(t-t0)/Tw*A.w,ymax=G.W*1.12,Y=v=>A.y+A.h/2-v/ymax*A.h/2;
+  axes(c,A,ticks(t0,t1,X,Math.max(3,Math.floor(A.w/80))),ticks(-ymax,ymax,Y,4));
+  txt(c,'t in s',A.x+A.w,h-6,{size:11,c:COL.muted,al:'right'});
+  c.save();c.beginPath();c.rect(A.x,A.y,A.w,A.h);c.clip();
+  // exact (dashed)
+  if(G.ex.w){const N=Math.min(500,Math.floor(A.w));for(let j=0;j<3;j++){c.beginPath();for(let k=0;k<=N;k++){const t=Math.max(0,t0)+(Math.min(S.t,t1)-Math.max(0,t0))*k/N;const v=G.ex.w(t)[j];k?c.lineTo(X(t),Y(v)):c.moveTo(X(t),Y(v));}
+    c.strokeStyle='rgba(244,244,244,0.75)';c.lineWidth=1;c.setLineDash([3,4]);c.stroke();c.setLineDash([]);}}
+  for(let j=0;j<3;j++){c.beginPath();S.hist.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[j+1])):c.moveTo(X(p[0]),Y(p[j+1])));c.lineTo(X(S.t),Y(S.y[j]));
+    c.strokeStyle=j===S.spinAx?COL.strong:j===1?'#a8a8ae':'#7c7c83';c.lineWidth=j===S.spinAx?2.4:1.6;c.stroke();}
+  c.restore();
+  // labels at the right end
+  const ends=[0,1,2].map(j=>({j,y:Y(S.y[j])})).sort((p,q)=>p.y-q.y);for(let i=1;i<3;i++)if(ends[i].y-ends[i-1].y<13)ends[i].y=ends[i-1].y+13;
+  for(const e of ends)txt(c,'ω'+SUBN[e.j],A.x+A.w+6,e.y,{size:11.5,c:e.j===S.spinAx?COL.strong:COL.text,bl:'middle',w:e.j===S.spinAx?'600':'400'});
+}
+
+/* ================= L sphere ================= */
+let SP=null;
+function polhodes(){ // lines of constant energy on the unit sphere of L̂ (body axes)
+  const [I1,I2,I3]=G.I,a1=1/I1,a2=1/I2,a3=1/I3,out=[],N=160;
+  if(a1-a3<1e-9*a1)return out;
+  const ring=(fn,sep)=>{for(const sg of [1,-1]){const pts=[];for(let k=0;k<=N;k++){const s=k/N*TAU;pts.push(fn(s,sg));}out.push({pts,sep});}};
+  const near1=(fr,sep)=>{const cc=a2+(a1-a2)*fr,A=Math.sqrt((a1-cc)/(a1-a2)),B=Math.sqrt((a1-cc)/(a1-a3));
+    ring((s,sg)=>{const y=A*Math.cos(s),z=B*Math.sin(s);return [sg*Math.sqrt(Math.max(0,1-y*y-z*z)),y,z];},sep);};
+  const near3=(fr,sep)=>{const cc=a2-(a2-a3)*fr,A=Math.sqrt((cc-a3)/(a1-a3)),B=Math.sqrt((cc-a3)/(a2-a3));
+    ring((s,sg)=>{const x=A*Math.cos(s),y=B*Math.sin(s);return [x,y,sg*Math.sqrt(Math.max(0,1-x*x-y*y))];},sep);};
+  const has1=(a1-a2)>1e-9*a1,has3=(a2-a3)>1e-9*a1;
+  for(const fr of [0.2,0.45,0.7,0.9]){if(has1)near1(fr,false);if(has3)near3(fr,false);}
+  if(has1)near1(0,true);else if(has3)near3(0,true);
+  return out;}
+let POL=null,POLkey='';
+function drawPlotS(){
+  const {c,w,h}=setup(plotS,PH);
+  txt(c,'Angular momentum seen from the body',16,22,{size:13,w:'600',c:COL.strong,max:w-32});
+  const R=Math.min(w*0.34,(h-104)/2),cx=w/2,cy=40+R+10,V=S.sview;SP={cx,cy,R};
+  const P=v=>{const p=viewOf(V,v);return [cx+p[0]*R,cy-p[1]*R,p[2]];};
+  const key=G.I.join(',');if(key!==POLkey){POL=polhodes();POLkey=key;}
+  // back half first
+  const drawCurves=fr=>{for(const cu of POL){c.beginPath();let on=false;for(const v of cu.pts){const p=P(v);const vis=(p[2]<0)===fr;if(vis){on?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);on=true;}else on=false;}
+    c.strokeStyle=cu.sep?(fr?'#c8c8cd':'rgba(200,200,205,0.3)'):(fr?'rgba(214,214,214,0.42)':'rgba(214,214,214,0.11)');c.lineWidth=cu.sep?(fr?1.6:1):1;c.setLineDash(cu.sep?[6,4]:[]);c.stroke();c.setLineDash([]);}};
+  const axesS=fr=>{for(let j=0;j<3;j++)for(const sg of [1,-1]){const d=[0,0,0];d[j]=sg;const a=P(d),b=P(d.map(x=>x*1.18));if((a[2]<0)!==fr)continue;
+    ln(c,a[0],a[1],b[0],b[1],fr?COL.text:'#596784',1.2,AXDASH[j]);if(fr||true)txt(c,(sg>0?'+':'−')+(j+1),b[0]+(b[0]>=cx?4:-4),b[1],{size:11.5,c:fr?COL.text:COL.muted,al:b[0]>=cx?'left':'right',bl:'middle'});}};
+  axesS(false);drawCurves(false);
+  c.beginPath();c.arc(cx,cy,R,0,TAU);c.fillStyle='rgba(214,214,214,0.035)';c.fill();c.strokeStyle='#3A4A66';c.lineWidth=1;c.stroke();
+  // path of L̂ (body) during the last window
+  const q=S.y,Lh=[0,1,2].map(i=>G.I[i]*q[i]),n=Math.hypot(...Lh);
+  const path=S.hist.map(p=>{const v=[G.I[0]*p[1],G.I[1]*p[2],G.I[2]*p[3]],m=Math.hypot(...v);return P(v.map(x=>x/m));});
+  drawCurves(true);axesS(true);
+  for(let i=1;i<path.length;i++){const a=path[i-1],b=path[i];c.globalAlpha=(a[2]+b[2]<0)?0.9:0.3;ln(c,a[0],a[1],b[0],b[1],COL.strong,2);}c.globalAlpha=1;
+  // start point (draggable) and current point
+  const s0=G.Lb.map(x=>x/G.Ln),p0=P(s0),pc=P(Lh.map(x=>x/n));
+  c.beginPath();c.arc(p0[0],p0[1],7,0,TAU);c.fillStyle=p0[2]<0?COL.strong:'rgba(244,244,244,0.35)';c.fill();c.strokeStyle=COL.panel;c.lineWidth=2;c.stroke();
+  c.beginPath();c.arc(pc[0],pc[1],4.5,0,TAU);c.fillStyle=COL.panel;c.fill();c.strokeStyle=COL.strong;c.lineWidth=2;c.stroke();
+  txt(c,'start (drag)',p0[0]-10,p0[1]+16,{al:'right',size:11,c:COL.muted,bg:true});
+  txt(c,'— — separatrix: 2E = |L|²/I₂',16,h-28,{size:11,c:COL.muted});
+  txt(c,'L/|L| moves on the sphere along a line of constant E',16,h-12,{size:11,c:COL.muted,max:w-32});
+}
+
+/* ================= panel ================= */
+function regime(){
+  const ex=G.ex;if(ex.kind==='const')return 'all three I are equal: ω stays constant';
+  if(ex.kind==='sep')return 'exactly on the separatrix';
+  const j=S.spinAx;
+  if(Math.abs(G.lin[j].f)<1e-9)return 'neutral: I'+SUBN[j]+' equals another I, the spin axis drifts slowly around the symmetry axis';
+  if(j===1)return isFinite(ex.half)?'flips: axis 2 turns over every '+tfmt(ex.half):'flips';
+  const around=ex.caseA?2:0;
+  if(around===j)return 'stable: L circles axis '+(j+1)+', no flips';
+  return 'beyond the separatrix: L circles axis '+(around+1)+', the box tumbles';
+}
+function renderPanel(){
+  $('v-a').textContent=f(S.a,1)+' cm';$('v-b').textContent=f(S.b,1)+' cm';$('v-c').textContent=f(S.c,1)+' cm';
+  $('v-m').textContent=f(S.m,2)+' kg';$('v-W').textContent=f(S.rev,1)+' rev/s = '+f(S.rev*TAU,1)+' rad/s';
+  $('v-d').textContent=S.free?'custom start':degTxt(Math.pow(10,S.logd));
+  const sync=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v;};
+  sync('s-a',S.a);sync('s-b',S.b);sync('s-c',S.c);sync('s-m',S.m);sync('s-W',S.rev);sync('s-d',S.logd);
+  document.querySelectorAll('[data-rate]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.rate===S.rate)));
+  document.querySelectorAll('[data-ax]').forEach(b=>b.setAttribute('aria-pressed',String(!S.free&&+b.dataset.ax===S.axis)));
+  document.querySelectorAll('[data-show]').forEach(b=>b.setAttribute('aria-pressed',String(!!S.show[b.dataset.show])));
+  document.querySelectorAll('[data-pre]').forEach(b=>{const p=PRE[b.dataset.pre];b.setAttribute('aria-pressed',String(p.a===S.a&&p.b===S.b&&p.c===S.c&&p.m===S.m));});
+  $('b-pause').textContent=S.running?'⏸ Pause':'▶ Resume';
+  const rows=[];
+  for(let j=0;j<3;j++){const L=G.lin[j];let st,lt;
+    if(Math.abs(L.f)<1e-12){st='neutral';lt='two equal I';}
+    else if(L.f<0){st='stable';lt='period '+tfmt(TAU/L.rate);}
+    else{st='flips';lt='grows ×e every '+tfmt(1/L.rate);}
+    rows.push('<tr class="'+(j===S.spinAx?'sel':'')+'"><td>'+(j+1)+(j===0?' (smallest I)':j===1?' (middle I)':' (largest I)')+'</td><td>'+G.ed[j].n+' = '+sig(G.l[j]*100,3)+' cm</td><td>'+sci(G.I[j],3)+'</td><td>'+st+'</td><td>'+lt+'</td></tr>');}
+  $('axbody').innerHTML=rows.join('');
+  const kv=[],add=(k,v)=>kv.push('<dt>'+k+'</dt><dd>'+v+'</dd>'),ex=G.ex;
+  add('what happens',regime());
+  if(ex.w&&isFinite(ex.half)){
+    if(S.spinAx===1)add('first flip (exact)','t = '+tfmt(ex.firstZero));
+    add('ω₂ changes sign every 2K/λ′',tfmt(ex.half));
+    add('elliptic modulus k²',ex.m>0.999?'1 − '+sci(ex.mc,2):sig(ex.m,4));}
+  kv.push('<div class="sep"></div>');
+  add('kinetic energy E',sci(G.E,3)+' J');
+  add('angular momentum |L|',sci(G.Ln,3)+' kg·m²/s');
+  add('2E I₂/|L|² (1 = separatrix)',sig(2*G.E*G.I[1]/(G.Ln*G.Ln),6));
+  add('now: ω₁, ω₂, ω₃','<span id="live-w"></span>');
+  add('now: |ω|','<span id="live-m"></span>');
+  $('results').innerHTML=kv.join('');live();
+}
+function live(){const a=$('live-w'),b=$('live-m');if(!a)return;a.textContent=[0,1,2].map(i=>f(S.y[i],2)).join(', ')+' rad/s';b.textContent=f(Math.hypot(S.y[0],S.y[1],S.y[2]),3)+' rad/s';}
+
+/* ================= check ================= */
+function simulate(I,w0,q0,T,dt,onStep){let y=[...w0,...q0],t=0;const n=Math.ceil(T/dt-1e-9),h=T/n;for(let i=0;i<n;i++){const yp=y;y=rk4(I,y,h);t+=h;if(onStep)onStep(t,y,yp,h);}return y;}
+function renderCheck(){
+  const el=$('check-body');if(!$('check').open){el.innerHTML='';return;}
+  const ex=G.ex,I=G.I;let h='';
+  if(!ex.w){el.innerHTML='<p>'+(ex.kind==='const'?'All three moments of inertia are equal: ω is constant, nothing to compare.':'The start lies exactly on the separatrix; the exact period is infinite.')+'</p>';return;}
+  const T=Math.min(isFinite(ex.half)?6.2*ex.half:5,60,800/S.rev);
+  const dt=G.dt;
+  // run at dt and dt/2
+  const DTS=[dt*8,dt*4,dt,dt/2];const runs=DTS.map(d=>{let maxe=0,cross=[],first=null;let Emax=0,Lmax=0,Ldir=0;const E0=G.E,L0=G.Ln;
+    const yEnd=simulate(I,G.w0,G.q0,T,d,(t,y,yp,hh)=>{const e=ex.w(t);for(let j=0;j<3;j++)maxe=Math.max(maxe,Math.abs(y[j]-e[j]));
+      if(yp[1]*y[1]<0){const tc=t-hh+hh*yp[1]/(yp[1]-y[1]);cross.push(tc);}
+      const E=0.5*(I[0]*y[0]*y[0]+I[1]*y[1]*y[1]+I[2]*y[2]*y[2]),Lb=[I[0]*y[0],I[1]*y[1],I[2]*y[2]],Lm=Math.hypot(...Lb);
+      Emax=Math.max(Emax,Math.abs(E-E0)/E0);Lmax=Math.max(Lmax,Math.abs(Lm-L0)/L0);
+      const Ls=qrot(y.slice(3),Lb);Ldir=Math.max(Ldir,Math.acos(Math.max(-1,Math.min(1,Ls[2]/Lm))));});
+    const iv=cross.slice(1).map((x,i)=>x-cross[i]);const mean=iv.length?iv.reduce((s,x)=>s+x,0)/iv.length:NaN;
+    return {maxe,mean,n:iv.length,first:cross[0],Emax,Lmax,Ldir,qn:Math.abs(Math.hypot(yEnd[3],yEnd[4],yEnd[5],yEnd[6])-1)};});
+  h+='<p><b>1. Simulation against the exact elliptic solution</b> over t = 0 … '+f(T,2)+' s ('+f(T*S.rev,0)+' turns). RK4 with Δt = 1/250, 1/500, 1/2000 (as in the live run) and 1/4000 turn.</p>';
+  h+='<div class="tablewrap"><table><tr><th>Δt</th><th>max |ω_sim − ω_exact| / |ω|</th><th>ω₂ sign change every (sim)</th><th>exact 2K/λ′</th><th>relative error</th>'+(S.spinAx===1?'<th>first flip (sim)</th><th>first flip (exact)</th>':'')+'</tr>';
+  runs.forEach((r,i)=>{h+='<tr><td>'+sci(DTS[i]*1e3,3)+' ms</td><td>'+err(r.maxe/G.W)+'</td><td>'+(r.n?r.mean.toPrecision(9)+' s':'— (fewer than 2 sign changes)')+'</td><td>'+ex.half.toPrecision(9)+' s</td><td>'+(r.n?err(Math.abs(r.mean-ex.half)/ex.half):'—')+'</td>'+(S.spinAx===1?'<td>'+(r.first!==undefined?r.first.toPrecision(9)+' s':'—')+'</td><td>'+ex.firstZero.toPrecision(9)+' s</td>':'')+'</tr>';});
+  h+='</table></div>';
+  const ratio=runs[0].maxe/runs[1].maxe;
+  h+='<p class="note">Error ratio for 1/250 → 1/500 turn: '+(isFinite(ratio)&&runs[1].maxe>1e-11*G.W?f(ratio,1)+' (RK4 is fourth order: 2⁴ = 16 expected).':'both errors are at rounding level, no ratio.')+' At 1/2000 turn and below, what is left is rounding in the exact solution and in the integrator.'+(S.spinAx===1?' Near the separatrix every error grows like e^{λt}, so the deviation is largest in the flips.':'')+'</p>';
+  h+='<p><b>2. Conservation laws</b> (Δt = 1/2000 turn, maximum over the run).</p><div class="tablewrap"><table><tr><th>quantity</th><th>exact</th><th>max relative deviation</th></tr>';
+  const r=runs[2];
+  h+='<tr><td>kinetic energy E</td><td>'+sci(G.E,6)+' J</td><td>'+err(r.Emax)+'</td></tr>';
+  h+='<tr><td>|L|</td><td>'+sci(G.Ln,6)+' kg·m²/s</td><td>'+err(r.Lmax)+'</td></tr>';
+  h+='<tr><td>direction of L in the lab (from body ω and orientation q)</td><td>straight up</td><td>'+err(r.Ldir)+' rad</td></tr>';
+  h+='<tr><td>|q| − 1 at the end</td><td>0</td><td>'+err(r.qn)+'</td></tr></table></div>';
+  // linear theory with a tiny tilt
+  const j=S.spinAx,dd=1e-4,W=G.W,o=[0,1,2].filter(i=>i!==j),wt=[0,0,0];wt[j]=W*Math.cos(dd);wt[o[0]]=W*Math.sin(dd)/Math.SQRT2;wt[o[1]]=W*Math.sin(dd)/Math.SQRT2;
+  const exT=exactSol(I,wt),L=G.lin[j];
+  h+='<p><b>3. Linear theory</b> for a start tilt of only 10⁻⁴ rad about axis '+(j+1)+'.</p><div class="tablewrap"><table>';
+  if(L.f<0&&exT.w){const per=2*exT.half;let cr=[];simulate(I,wt,[1,0,0,0],Math.min(6*per,40),dt,(t,y,yp,hh)=>{const k=o[0];if(yp[k]*y[k]<0)cr.push(t-hh+hh*yp[k]/(yp[k]-y[k]));});
+    const iv=cr.slice(1).map((x,i)=>x-cr[i]),sim=iv.length?2*iv.reduce((s,x)=>s+x,0)/iv.length:NaN;
+    h+='<tr><th>wobble period</th><th>value</th></tr><tr><td>simulation</td><td>'+(isFinite(sim)?sim.toPrecision(8)+' s':'—')+'</td></tr><tr><td>exact 4K/λ′</td><td>'+per.toPrecision(8)+' s</td></tr><tr><td>linear 2π/ω_w</td><td>'+(TAU/L.rate).toPrecision(8)+' s</td></tr>';}
+  else if(L.f>0){let ta=null,tb=null;const eps=W*Math.sin(dd);simulate(I,wt,[1,0,0,0],Math.min(30/L.rate,60),dt,(t,y)=>{const p=Math.hypot(y[o[0]],y[o[1]]);if(ta===null&&p>10*eps)ta=t;if(tb===null&&p>1000*eps)tb=t;});
+    const fit=(ta!==null&&tb!==null)?Math.log(100)/(tb-ta):NaN;
+    h+='<tr><th>growth rate λ of the wobble</th><th>value</th></tr><tr><td>simulation (|ω⊥| from 10× to 1000× its start value)</td><td>'+(isFinite(fit)?fit.toPrecision(6)+' 1/s':'—')+'</td></tr><tr><td>linear λ = Ω √((I₂−I₁)(I₃−I₂)/(I₁I₃))</td><td>'+L.rate.toPrecision(6)+' 1/s</td></tr><tr><td>relative difference</td><td>'+(isFinite(fit)?err(Math.abs(fit-L.rate)/L.rate):'—')+'</td></tr>';}
+  else h+='<tr><td>two equal moments of inertia: neutral, no linear growth or restoring</td></tr>';
+  h+='</table></div><p class="note">Reference for the phone (14.7 × 7.1 × 0.8 cm) at 3 rev/s: λ = 14.7 1/s about axis 2; wobble periods 0.42 s (axis 1) and 0.34 s (axis 3).</p>';
+  el.innerHTML=h;
+}
+
+/* ================= loop ================= */
+let lastT=null,lastPanel=0;
+function frame(ts){
+  if(lastT===null)lastT=ts;let dt=(ts-lastT)/1000;lastT=ts;if(dt>0.05)dt=0.05;
+  if(S.running&&!S.drag&&dt>0)advance(dt);
+  drawScene();drawPlotW();drawPlotS();
+  if(ts-lastPanel>250){lastPanel=ts;live();}
+  requestAnimationFrame(frame);
+}
+
+/* ================= interaction ================= */
+function pos(cv,e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
+let dragV=null;
+scene.addEventListener('pointerdown',e=>{scene.setPointerCapture(e.pointerId);const [x,y]=pos(scene,e);dragV={x,y,yaw:S.view.yaw,pitch:S.view.pitch};scene.style.cursor='grabbing';});
+scene.addEventListener('pointermove',e=>{if(!dragV){scene.style.cursor='grab';return;}const [x,y]=pos(scene,e);
+  S.view.yaw=dragV.yaw+(x-dragV.x)*0.01;S.view.pitch=Math.max(-85*DEG,Math.min(85*DEG,dragV.pitch+(y-dragV.y)*0.01));});
+const endV=()=>{dragV=null;scene.style.cursor='grab';};scene.addEventListener('pointerup',endV);scene.addEventListener('pointercancel',endV);
+scene.addEventListener('dblclick',()=>{S.view={yaw:-35*DEG,pitch:18*DEG};});
+scene.addEventListener('keydown',e=>{const k=e.key;if(k.startsWith('Arrow')){e.preventDefault();if(k==='ArrowLeft')S.view.yaw-=0.1;if(k==='ArrowRight')S.view.yaw+=0.1;if(k==='ArrowUp')S.view.pitch=Math.min(85*DEG,S.view.pitch+0.1);if(k==='ArrowDown')S.view.pitch=Math.max(-85*DEG,S.view.pitch-0.1);}});
+
+let dragS=null;
+function sphereHit(x,y){if(!SP)return false;const V=S.sview,p=viewOf(V,G.Lb.map(v=>v/G.Ln));return Math.hypot(x-(SP.cx+p[0]*SP.R),y-(SP.cy-p[1]*SP.R))<16;}
+function setStartFrom(x,y){let X=(x-SP.cx)/SP.R,Y=-(y-SP.cy)/SP.R;const r=Math.hypot(X,Y);if(r>0.999){X/=r/0.999;Y/=r/0.999;}
+  const D=-Math.sqrt(Math.max(0,1-X*X-Y*Y));const v=unview(S.sview,X,Y,D);S.free=v;restart(true);}
+plotS.addEventListener('pointerdown',e=>{plotS.setPointerCapture(e.pointerId);const [x,y]=pos(plotS,e);
+  if(sphereHit(x,y)){dragS={mode:'start'};S.drag=true;setStartFrom(x,y);}else dragS={mode:'view',x,y,yaw:S.sview.yaw,pitch:S.sview.pitch};plotS.style.cursor='grabbing';});
+plotS.addEventListener('pointermove',e=>{const [x,y]=pos(plotS,e);if(!dragS){plotS.style.cursor=sphereHit(x,y)?'pointer':'grab';return;}
+  if(dragS.mode==='start')setStartFrom(x,y);else{S.sview.yaw=dragS.yaw+(x-dragS.x)*0.01;S.sview.pitch=Math.max(-85*DEG,Math.min(85*DEG,dragS.pitch+(y-dragS.y)*0.01));}});
+const endS=()=>{if(dragS&&dragS.mode==='start'){S.drag=null;restart();}dragS=null;plotS.style.cursor='grab';};
+plotS.addEventListener('pointerup',endS);plotS.addEventListener('pointercancel',endS);
+plotS.addEventListener('keydown',e=>{const k=e.key;if(k.startsWith('Arrow')){e.preventDefault();if(k==='ArrowLeft')S.sview.yaw-=0.1;if(k==='ArrowRight')S.sview.yaw+=0.1;if(k==='ArrowUp')S.sview.pitch=Math.min(85*DEG,S.sview.pitch+0.1);if(k==='ArrowDown')S.sview.pitch=Math.max(-85*DEG,S.sview.pitch-0.1);}});
+
+const bindS=(id,key)=>$(id).addEventListener('input',e=>{S[key]=+e.target.value;if(key==='logd')S.free=null;restart();});
+bindS('s-a','a');bindS('s-b','b');bindS('s-c','c');bindS('s-m','m');bindS('s-W','rev');bindS('s-d','logd');
+document.querySelectorAll('[data-pre]').forEach(b=>b.addEventListener('click',()=>{const p=PRE[b.dataset.pre];S.a=p.a;S.b=p.b;S.c=p.c;S.m=p.m;restart();}));
+document.querySelectorAll('[data-ax]').forEach(b=>b.addEventListener('click',()=>{S.axis=+b.dataset.ax;S.free=null;restart();}));
+document.querySelectorAll('[data-rate]').forEach(b=>b.addEventListener('click',()=>{S.rate=+b.dataset.rate;restart();}));
+document.querySelectorAll('[data-show]').forEach(b=>b.addEventListener('click',()=>{S.show[b.dataset.show]=!S.show[b.dataset.show];renderPanel();}));
+$('b-start').addEventListener('click',()=>restart());
+$('b-pause').addEventListener('click',()=>{S.running=!S.running;renderPanel();});
+$('b-view').addEventListener('click',()=>{S.view={yaw:-35*DEG,pitch:18*DEG};S.sview={yaw:-135*DEG,pitch:22*DEG};});
+$('check').addEventListener('toggle',renderCheck);
+
+window.__viz={S,get G(){return G;},exactSol,rk4,restart,renderCheck,advance};
+restart(reduce);
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

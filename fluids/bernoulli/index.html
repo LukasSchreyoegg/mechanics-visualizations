@@ -1,0 +1,594 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#090E1A}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bernoulli</title>
+<meta name="description" content="Water flows through a Venturi tube: continuity A₁v₁ = A₂v₂ makes it faster in the throat, Bernoulli p + ½ρv² + ρgz = const makes the pressure there lower, read off on standpipes and Pitot tubes.">
+<style>
+/* Layout: question title + one sentence, full-width side view of a Venturi tube with standpipes, two plots (speed | pressure terms along the pipe), control row sliders | results | options, folded details, footer. Fixed dark design (Lukas' palette). */
+:root{
+  color-scheme:dark;
+  --bg:#0E1626; --panel:#142035; --line:#26324A; --text:#d6d6d6;
+  --muted:#8e8e94; --strong:#f4f4f4; --radius:14px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:15px/1.55 var(--font)}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 16px 36px}
+h1{font-size:1.65rem;line-height:1.25;font-weight:600;margin:0 0 6px;color:var(--strong);text-wrap:balance}
+.lead{margin:0 0 16px;color:var(--muted);max-width:76ch}
+canvas{display:block;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);user-select:none;-webkit-user-select:none}
+#scene{touch-action:none}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:760px){.plots{grid-template-columns:1fr}}
+.controls{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:900px){.controls{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px 16px;min-width:0}
+.box h2{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:600}
+.slider{margin-bottom:14px}
+.slider .row{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.slider .row span:last-child{color:var(--strong);text-align:right}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:#d6d6d6}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;font-variant-numeric:tabular-nums;margin:0}
+.kv dt{color:var(--muted);min-width:0}
+.kv dd{margin:0;text-align:right;color:var(--strong)}
+.kv .sep{grid-column:1/-1;border-top:1px solid var(--line);margin:3px 0}
+.kv .warn{color:#f4f4f4;font-weight:600}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pill,.btn{border:1px solid #36456A;background:transparent;color:var(--text);border-radius:999px;padding:6px 13px;font:inherit;font-size:.9rem;cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.primary{background:var(--strong);color:var(--bg);border-color:var(--strong)}
+.pill:hover,.btn:hover{border-color:#5C6B88}
+.pill:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid #f4f4f4;outline-offset:2px}
+.sub{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:4px 0 8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.note{font-size:.85rem;color:var(--muted);margin:8px 0 0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-top:14px;padding:0 16px}
+summary{cursor:pointer;padding:13px 0;font-weight:600;color:var(--strong)}
+details[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+details .inner{padding-bottom:14px;max-width:82ch;min-width:0}
+.f{font-family:var(--mono);font-size:.9rem;color:var(--strong);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:block;overflow-x:auto;white-space:nowrap;margin:8px 0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:8px 0;min-width:480px}
+th,td{padding:5px 12px 5px 0;text-align:right;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+footer{margin-top:26px;color:var(--muted);font-size:.85rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Why is the pressure lowest where water flows fastest?</h1>
+  <p class="lead">Drag the bottom wall at section 1 or 2 to change the diameters, the water level in tube 1 to set the inlet pressure, and the pipe's right end to tilt it.</p>
+
+  <canvas id="scene" tabindex="0" aria-label="Side view of a Venturi tube with water flowing from left to right, three standpipes and three Pitot tubes. Drag the bottom wall at sections 1 and 2 to change the diameters, the water level in standpipe 1 to change the inlet pressure, and the right end of the pipe to tilt it."></canvas>
+
+  <div class="plots">
+    <canvas id="plotV" aria-label="Flow speed along the pipe"></canvas>
+    <canvas id="plotP" aria-label="Pressure, dynamic pressure and height term along the pipe; their sum is constant"></canvas>
+  </div>
+
+  <div class="controls">
+    <section class="box" aria-labelledby="h-sl">
+      <h2 id="h-sl">Set up</h2>
+      <div class="slider"><div class="row"><span>Volume flow Q</span><span id="v-Q"></span></div>
+        <input type="range" id="s-Q" min="0" max="1000" step="1"></div>
+      <div class="slider"><div class="row"><span>Pipe diameter D₁</span><span id="v-D1"></span></div>
+        <input type="range" id="s-D1" min="2" max="20" step="0.5"></div>
+      <div class="slider"><div class="row"><span>Throat diameter D₂</span><span id="v-D2"></span></div>
+        <input type="range" id="s-D2" min="0.4" max="20" step="0.1"></div>
+      <div class="slider"><div class="row"><span>Inlet pressure p₁ (gauge)</span><span id="v-p1"></span></div>
+        <input type="range" id="s-p1" min="0" max="12" step="0.1"></div>
+      <div class="slider"><div class="row"><span>Tilt of the pipe φ</span><span id="v-phi"></span></div>
+        <input type="range" id="s-phi" min="-15" max="15" step="0.5"></div>
+      <div class="sub">Presets</div>
+      <div class="pills" role="group" aria-label="Presets">
+        <button class="pill" type="button" data-pre="lab">Lab Venturi tube</button>
+        <button class="pill" type="button" data-pre="main">Flow meter in a water main</button>
+        <button class="pill" type="button" data-pre="pump">Water-jet pump (suction)</button>
+        <button class="pill" type="button" data-pre="cav">Cavitation</button>
+        <button class="pill" type="button" data-pre="tilt">Tilted 15°</button>
+      </div>
+    </section>
+
+    <section class="box" aria-labelledby="h-res">
+      <h2 id="h-res">Results</h2>
+      <dl class="kv" id="results"></dl>
+    </section>
+
+    <section class="box" aria-labelledby="h-op">
+      <h2 id="h-op">Options</h2>
+      <div class="btns">
+        <button class="btn primary" type="button" id="b-start">▶ Start again</button>
+        <button class="btn" type="button" id="b-pause">⏸ Pause</button>
+      </div>
+      <div class="sub">Playback</div>
+      <div class="pills" role="group" aria-label="Playback rate">
+        <button class="pill" type="button" data-rate="1">real time</button>
+        <button class="pill" type="button" data-rate="0.25">¼ speed</button>
+        <button class="pill" type="button" data-rate="0.1">1/10 speed</button>
+      </div>
+      <div class="sub">Show</div>
+      <div class="pills" role="group" aria-label="Show">
+        <button class="pill" type="button" id="b-pitot">Pitot tubes and energy line</button>
+        <button class="pill" type="button" id="b-dye">Dye slug</button>
+        <button class="pill" type="button" id="b-streak">Speed streaks</button>
+      </div>
+      <p class="note">Fluid: water at 20 °C, ρ = 998.2 kg/m³, outside air at p_atm = 101.325 kPa. The pipe is drawn to scale.</p>
+    </section>
+  </div>
+
+  <details id="how">
+    <summary>How it works</summary>
+    <div class="inner">
+      <p><b>Controls.</b> Water enters on the left with volume flow Q. Sections 1 (inlet), 2 (throat) and 3 (outlet, same diameter as the inlet) each have a standpipe (piezometer) on top: an open tube whose water column shows the static pressure, h = p/(ρg) above the pipe axis. Drag the grip on the bottom wall at section 1 or 2 to set D₁ or D₂, the top of the water column in tube 1 to set p₁, and the grip at the right end of the pipe to tilt the pipe around its centre. Each change starts the run again. The dots are water parcels, drawn as a side projection of a round pipe, and the bright band is a slug of dye released at the inlet at t = 0. The animation runs at the rate shown in the scene, and the rate stays fixed during a run.</p>
+      <p><b>1. Continuity.</b> Water is (almost) incompressible, so in steady flow the same volume passes every cross-section per second:</p>
+      <span class="f">Q = A₁v₁ = A₂v₂,   A = πD²/4   ⇒   v₂ = v₁ (D₁/D₂)²</span>
+      <p>Halving the diameter makes the water four times faster. You can see it in the dye slug: it keeps its volume, so in the throat it becomes (D₁/D₂)² times longer.</p>
+      <p><b>2. Why the pressure drops.</b> Speeding up a parcel of water needs a net force pushing it forward. In a horizontal pipe the only such force is the pressure difference between the back and the front of the parcel, so the pressure has to fall in the direction of acceleration. Newton's second law for a parcel of length ds and cross-section dA along a streamline (Euler's equation):</p>
+      <span class="f">ρ dA ds · v dv/ds = −dp/ds · ds dA − ρ g dA ds · dz/ds   ⇒   dp = −ρ v dv − ρ g dz</span>
+      <p>Integrating from section 1 to any point (ρ constant) gives Bernoulli's equation:</p>
+      <span class="f">p + ½ρv² + ρgz = const   along a streamline</span>
+      <p>The three terms are energies per volume: pressure (work done by the fluid behind), kinetic energy, potential energy. Divided by ρg they are heights ("heads"): p/(ρg) is the column in a standpipe, v²/(2g) the extra height in a Pitot tube, z the height of the axis. The total head H = z + p/(ρg) + v²/(2g) is the same everywhere, which is the dashed energy line.</p>
+      <p><b>3. Venturi meter.</b> The level difference between tubes 1 and 2 is Δh = (z₁ + p₁/(ρg)) − (z₂ + p₂/(ρg)) = (v₂² − v₁²)/(2g). With v₁ = Q/A₁ and v₂ = Q/A₂ this is solved for the flow:</p>
+      <span class="f">Q = A₂ · √( 2gΔh / (1 − (A₂/A₁)²) )</span>
+      <p>Tilt the pipe: the individual levels change (the water column also has to carry the height difference), but the levels are absolute heights, and their difference Δh does not depend on the tilt. That is why a Venturi meter can be built into a sloping pipe.</p>
+      <p><b>Below atmospheric pressure.</b> If ½ρ(v₂² − v₁²) is larger than p₁, the gauge pressure in the throat is negative. An open tube there would not hold water; air is sucked in. That is the principle of the water-jet pump and of a perfume atomiser. If the absolute pressure falls below the vapour pressure of water (2.34 kPa at 20 °C), the water boils at room temperature and forms vapour bubbles that collapse further downstream: cavitation. Bernoulli's equation then gives a meaningless (even negative) absolute pressure, and the page says so.</p>
+      <p><b>Model and limits.</b> Ideal fluid: no viscosity, incompressible, steady flow, and one speed for the whole cross-section (1D plug flow). In a real pipe the profile is flatter in turbulent flow (here Re = vD/ν ≈ 10⁴–10⁶) and parabolic in laminar flow (next page, viscous flow); friction makes the total head fall slowly along the pipe, and the widening part (diffuser) loses 10–20 % of Δh, so real outlet levels are a bit lower than the inlet. Industrial Venturi meters correct with a discharge coefficient C_d ≈ 0.98. Standpipes measure the static pressure only if the tap is flush with the wall; the pressure across a section changes hydrostatically, which is why the column is measured from the axis. Water hammer, compressibility (sound speed 1480 m/s) and the starting of the flow are not modelled.</p>
+      <p><b>Where it comes back.</b> The Pitot tube on aircraft measures airspeed from p_total − p_static = ½ρv². Torricelli's law v = √(2gh) for water leaving a tank is Bernoulli between the surface and the jet. Narrowed arteries (stenosis) speed up the blood and lower the pressure there. For a wing, Bernoulli correctly links faster flow above to lower pressure, but the popular reason "the air on top has to arrive at the trailing edge at the same time" is false; the flow above actually arrives earlier. The 1D energy equation also returns as the first law for open systems in thermodynamics (enthalpy h instead of p/ρ).</p>
+    </div>
+  </details>
+
+  <details id="check">
+    <summary>Check: numerical vs. analytical</summary>
+    <div class="inner" id="check-body"></div>
+  </details>
+
+  <footer>Built with Claude (Anthropic) as coding assistant. Idea and physics checks: Lukas Schreyögg.</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const PI=Math.PI,TAU=2*PI,DEG=180/PI;
+const COL={panel:'#142035',line:'#26324A',text:'#d6d6d6',muted:'#8e8e94',strong:'#f4f4f4',faint:'rgba(214,214,214,0.22)',grid:'rgba(214,214,214,0.07)',water:'rgba(150,150,160,0.20)',dye:'rgba(244,244,244,0.30)'};
+const FONT='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+const $=id=>document.getElementById(id);
+const reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* water 20 °C: ρ = 998.2 kg/m³, ν = 1.004e-6 m²/s, vapour pressure 2.339 kPa */
+const RHO=998.2,GR=9.81,PATM=101325,PV=2339,NU=1.004e-6;
+/* geometry along the axis s (m): inlet | converging | throat | diverging | outlet */
+const LEN=3.0,SA=0.8,SB=1.25,SC=1.55,SD=2.45;
+const SEC=[0.45,1.40,2.75];     // standpipe positions
+const PIT=0.12;                 // Pitot tube 12 cm downstream of each standpipe
+const DYE_L=0.25;               // dye slug: 25 cm of the inlet pipe
+const VIEW={x0:-0.14,x1:3.14,z0:-0.55,z1:1.38};
+const QMIN=1e-4,QMAX=0.03;      // m³/s
+const qTo=u=>QMIN*Math.pow(QMAX/QMIN,u/1000), qFrom=q=>Math.round(1000*Math.log(q/QMIN)/Math.log(QMAX/QMIN));
+
+const PRE={
+  lab:{Q:0.003,D1:0.08,D2:0.04,p1:8000,phi:0},
+  main:{Q:0.02,D1:0.20,D2:0.10,p1:6000,phi:0},
+  pump:{Q:0.003,D1:0.08,D2:0.03,p1:5000,phi:0},
+  cav:{Q:0.005,D1:0.08,D2:0.02,p1:8000,phi:0},
+  tilt:{Q:0.003,D1:0.08,D2:0.04,p1:8000,phi:15}
+};
+const S={Q:0.003,D1:0.08,D2:0.04,p1:8000,phi:0,rate:0.25,t:0,running:!reduce,pitot:true,dye:true,streak:true,pre:'lab',drag:null};
+let P=null;
+
+/* ---------- geometry ---------- */
+const beta=u=>(1-Math.cos(PI*u))/2;
+const I1=u=>u/2-Math.sin(PI*u)/(2*PI);
+const I2=u=>(1.5*u-2*Math.sin(PI*u)/PI+Math.sin(2*PI*u)/(4*PI))/4;
+function Dof(s){
+  if(s<SA)return S.D1;
+  if(s<SB)return S.D1+(S.D2-S.D1)*beta((s-SA)/(SB-SA));
+  if(s<SC)return S.D2;
+  if(s<SD)return S.D2+(S.D1-S.D2)*beta((s-SC)/(SD-SC));
+  return S.D1;
+}
+const Aof=s=>PI/4*Dof(s)**2;
+/* volume from the inlet to s, exact: ∫ π/4 D² ds with D = D_a + Δ·β(u) */
+function seg(base,del,l,u){return l*(base*base*u+2*base*del*I1(u)+del*del*I2(u));}
+function Vof(s){
+  const D1=S.D1,D2=S.D2;s=Math.max(0,Math.min(LEN,s));let v;
+  if(s<SA)v=D1*D1*s;
+  else if(s<SB)v=D1*D1*SA+seg(D1,D2-D1,SB-SA,(s-SA)/(SB-SA));
+  else if(s<SC)v=D1*D1*SA+seg(D1,D2-D1,SB-SA,1)+D2*D2*(s-SB);
+  else if(s<SD)v=D1*D1*SA+seg(D1,D2-D1,SB-SA,1)+D2*D2*(SC-SB)+seg(D2,D1-D2,SD-SC,(s-SC)/(SD-SC));
+  else v=D1*D1*SA+seg(D1,D2-D1,SB-SA,1)+D2*D2*(SC-SB)+seg(D2,D1-D2,SD-SC,1)+D1*D1*(s-SD);
+  return PI/4*v;
+}
+function sOfV(V){let lo=0,hi=LEN;if(V<=0)return 0;if(V>=P.Vtot)return LEN;
+  for(let i=0;i<46;i++){const m=0.5*(lo+hi);if(Vof(m)<V)lo=m;else hi=m;}return 0.5*(lo+hi);}
+const vof=s=>S.Q/Aof(s);
+const zof=s=>(s-LEN/2)*Math.sin(S.phi/DEG);
+const xof=s=>LEN/2+(s-LEN/2)*Math.cos(S.phi/DEG);
+function pof(s){return S.p1+0.5*RHO*(P.v1*P.v1-vof(s)**2)-RHO*GR*(zof(s)-P.z1);}
+
+function derive(){
+  const A1=PI/4*S.D1**2,A2=PI/4*S.D2**2;
+  const o={A1,A2,v1:S.Q/A1,v2:S.Q/A2,z1:0,Vtot:0};
+  P=o;o.z1=zof(SEC[0]);o.Vtot=Vof(LEN);
+  o.z=SEC.map(zof);o.v=SEC.map(vof);o.p=SEC.map(pof);
+  o.hp=o.p.map(p=>p/(RHO*GR));                         // standpipe column above the axis
+  o.lvl=o.z.map((z,i)=>z+o.hp[i]);                      // absolute level
+  o.H=o.z[0]+o.hp[0]+o.v1*o.v1/(2*GR);                 // total head
+  o.dh=o.lvl[0]-o.lvl[1];
+  o.Qm=A2*Math.sqrt(2*GR*Math.max(0,o.dh)/(1-(A2/A1)**2));
+  o.T=o.Vtot/S.Q;o.dyeV=A1*DYE_L;
+  let pmin=Infinity,smin=0;for(let i=0;i<=600;i++){const s=LEN*i/600,p=pof(s);if(p<pmin){pmin=p;smin=s;}}
+  o.pmin=pmin;o.smin=smin;o.cav=PATM+pmin<PV;
+  o.Re1=o.v1*S.D1/NU;o.Re2=o.v2*S.D2/NU;
+  return o;
+}
+
+/* ---------- formatting ---------- */
+function sig(x,s){if(!isFinite(x))return '—';if(Math.abs(x)<1e-12)return '0';const a=Math.abs(x);const dd=Math.max(0,s-1-Math.floor(Math.log10(a)));return x.toFixed(Math.min(dd,9)).replace('-','−');}
+function fx(x,n){if(!isFinite(x))return '—';return x.toFixed(n).replace('-','−');}
+function supr(n){const M={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};return String(n).split('').map(c=>M[c]).join('');}
+function sci(x){if(!isFinite(x))return '—';if(x===0)return '0';const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2&&e<4)return sig(x,3);const m=x/Math.pow(10,e);return m.toFixed(1)+'·10'+supr(e);}
+const kPa=p=>sig(p/1000,3)+' kPa';
+const mps=v=>sig(v,3)+' m/s';
+function len(x){const a=Math.abs(x);return a<0.995?fx(x*100,a<0.1?1:0)+' cm':fx(x,2)+' m';}
+const lps=q=>sig(q*1000,3)+' L/s';
+function tm(s){const a=Math.abs(s);return a<1?sig(s*1000,3)+' ms':a<100?fx(s,2)+' s':sig(s,3)+' s';}
+function niceStep(span,n){const raw=span/n;const p=Math.pow(10,Math.floor(Math.log10(raw)));const m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;}
+function fmtTick(v,st){const dd=Math.max(0,-Math.floor(Math.log10(st)+1e-9));return v.toFixed(dd).replace('-','−');}
+function ticks(r0,r1,toP,n,st){st=st||niceStep(r1-r0,n);const out=[];for(let v=Math.ceil(r0/st-1e-9)*st;v<=r1+1e-9;v+=st){const vv=Math.abs(v)<st*1e-6?0:v;out.push({p:toP(vv),l:fmtTick(vv,st),v:vv});}return out;}
+function rateText(){return S.rate===1?'real time':S.rate===0.25?'played at ¼ speed':'played at 1/10 speed';}
+
+/* ---------- canvas helpers ---------- */
+function setup(cv,h){const w=cv.clientWidth||cv.parentElement.clientWidth,dpr=window.devicePixelRatio||1;
+  cv.style.height=h+'px';const bw=Math.round(w*dpr),bh=Math.round(h*dpr);if(cv.width!==bw)cv.width=bw;if(cv.height!==bh)cv.height=bh;
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);c.fillStyle=COL.panel;c.fillRect(0,0,w,h);return {c,w,h};}
+function txt(c,t,x,y,o){o=o||{};const size=o.size||12;c.font=(o.w||'400')+' '+size+'px '+FONT;
+  c.textAlign=o.al||'left';c.textBaseline=o.bl||'alphabetic';
+  if(o.max){let sz=size;while(c.measureText(t).width>o.max&&sz>9.5){sz-=0.5;c.font=(o.w||'400')+' '+sz+'px '+FONT;}}
+  const cw=c.canvas.clientWidth||0,wd=c.measureText(t).width,al=c.textAlign;
+  let left=al==='center'?x-wd/2:al==='right'?x-wd:x;
+  if(cw){const sh=Math.max(0,8-left)-Math.max(0,left+wd-(cw-15));x+=sh;left+=sh;}
+  if(o.bg){const hh=size+5;const by=c.textBaseline==='middle'?y-hh/2:c.textBaseline==='top'?y-2:y-size;
+    c.fillStyle='rgba(20,32,53,0.88)';c.fillRect(left-3,by-1,wd+6,hh);}
+  c.fillStyle=o.c||COL.text;c.fillText(t,x,y);return {l:left,r:left+wd};}
+function ln(c,x1,y1,x2,y2,col,w,dash){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=col;c.lineWidth=w||1;c.setLineDash(dash||[]);c.stroke();c.setLineDash([]);}
+function arrow(c,x1,y1,x2,y2,col,w){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,hl=Math.min(8,L*0.6);
+  ln(c,x1,y1,x2-ux*hl*0.6,y2-uy*hl*0.6,col,w);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-ux*hl-uy*hl*0.45,y2-uy*hl+ux*hl*0.45);c.lineTo(x2-ux*hl+uy*hl*0.45,y2-uy*hl-ux*hl*0.45);c.closePath();c.fillStyle=col;c.fill();}
+function dimV(c,x,y1,y2,col){ln(c,x,y1,x,y2,col,1);ln(c,x-4,y1,x+4,y1,col,1);ln(c,x-4,y2,x+4,y2,col,1);}
+
+/* ---------- particles ---------- */
+const NP=300;let PART=[];
+function seedParticles(){
+  PART=[];let seed=12345;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
+  for(let i=0;i<NP;i++){const r=Math.sqrt(rnd()),a=TAU*rnd();PART.push({u:(i+rnd())/NP,f:r*Math.cos(a)});}
+}
+
+/* ---------- scene ---------- */
+const scene=$('scene');let G=null;
+function geom(){
+  const w=scene.clientWidth||scene.parentElement.clientWidth;const narrow=w<620;
+  const L=narrow?34:46,R=12,T=narrow?78:62,B=30;
+  const sc=Math.min((w-L-R)/(VIEW.x1-VIEW.x0),255);
+  const z0=narrow?Math.min(VIEW.z0,-0.25-80/sc):VIEW.z0;
+  const h=Math.round(T+B+(VIEW.z1-z0)*sc);
+  const ox=L+((w-L-R)-(VIEW.x1-VIEW.x0)*sc)/2;
+  return {w,h,narrow,L,R,T,B,sc,X:x=>ox+(x-VIEW.x0)*sc,Y:z=>T+(VIEW.z1-z)*sc,xOf:px=>VIEW.x0+(px-ox)/sc,zOf:py=>VIEW.z1-(py-T)/sc,ox};
+}
+function axisPt(s,f){const ph=S.phi/DEG,d=f*Dof(s)/2;return [G.X(xof(s)-d*Math.sin(ph)),G.Y(zof(s)+d*Math.cos(ph))];}
+function wallPath(c,s0,s1,n){const pts=[];for(let i=0;i<=n;i++){const s=s0+(s1-s0)*i/n;pts.push(axisPt(s,1));}
+  for(let i=n;i>=0;i--){const s=s0+(s1-s0)*i/n;pts.push(axisPt(s,-1));}
+  c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.closePath();}
+function strokeWall(c,f){c.beginPath();for(let i=0;i<=240;i++){const p=axisPt(LEN*i/240,f);i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]);}c.strokeStyle=COL.strong;c.lineWidth=2;c.stroke();}
+const SUB=['₁','₂','₃'];
+function handles(){ // in px
+  const h1=axisPt(SEC[0],-1),h2=axisPt(SEC[1],-1),e=axisPt(LEN,0);
+  const p1top=[G.X(xof(SEC[0])-S.D1/2*Math.sin(S.phi/DEG)),G.Y(Math.min(VIEW.z1,P.lvl[0]))];
+  return {D1:[h1[0],h1[1]+5],D2:[h2[0],h2[1]+5],tilt:[e[0]+8,e[1]],p1:p1top};
+}
+function drawScene(){
+  G=geom();const {c,w,h}=setup(scene,G.h);const {L,R,T,B,X,Y,sc,narrow}=G;
+  // grid + axes
+  const xs=ticks(0,3,X,narrow?3:6,narrow?1:0.5),zs=ticks(-0.5,1.25,Y,6,narrow?0.5:0.25);
+  xs.forEach((t,k)=>{ln(c,t.p,T,t.p,h-B,COL.grid,1);txt(c,t.l+(k===xs.length-1?' m':''),t.p,h-B+16,{size:11,c:COL.muted,al:'center'});});
+  for(const t of zs){ln(c,L,t.p,w-R,t.p,COL.grid,1);txt(c,t.l,L-6,t.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}
+  txt(c,'z in m',L-6,T-6,{size:11,c:COL.muted,al:'right'});
+  // header
+  const tt='t = '+tm(S.t)+(S.running||S.drag?'':' · paused');
+  if(narrow){
+    txt(c,'Q = '+lps(S.Q)+' of water',14,20,{size:13,w:'600',c:COL.strong,max:w-110});
+    txt(c,tt,w-14,20,{size:12,c:COL.muted,al:'right'});
+    txt(c,rateText()+' · H = '+fx(P.H,3)+' m',14,38,{size:12,c:COL.muted,max:w-28});
+    txt(c,P.cav?'⚠ p below vapour pressure: cavitation':dyeText(),14,56,{size:11.5,c:P.cav?COL.strong:COL.muted,w:P.cav?'600':'400',max:w-28});
+  }else{
+    txt(c,'Q = '+lps(S.Q)+' of water, ρ = 998.2 kg/m³',16,22,{size:13,w:'600',c:COL.strong,max:w*0.58});
+    txt(c,tt,w-16,22,{size:13,w:'600',c:COL.strong,al:'right'});
+    txt(c,P.cav?'⚠ absolute pressure below the vapour pressure of water (2.34 kPa): cavitation, Bernoulli not valid':dyeText(),16,42,{size:12,c:P.cav?COL.strong:COL.muted,w:P.cav?'600':'400',max:w*0.7});
+    txt(c,rateText(),w-16,42,{size:12,c:COL.muted,al:'right'});
+  }
+  c.save();c.beginPath();c.rect(L,T,w-L-R,h-T-B);c.clip();
+  // water in the pipe
+  wallPath(c,0,LEN,200);c.fillStyle=COL.water;c.fill();
+  if(P.cav){const s0=Math.max(0,P.smin-0.12),s1=Math.min(LEN,P.smin+0.12);wallPath(c,s0,s1,30);c.fillStyle='rgba(244,244,244,0.12)';c.fill();}
+  // dye
+  if(S.dye){const Vf=S.Q*S.t,Vb=Vf-P.dyeV;if(Vb<P.Vtot&&Vf>0){const s0=sOfV(Math.max(0,Vb)),s1=sOfV(Math.min(P.Vtot,Vf));if(s1>s0+1e-4){wallPath(c,s0,s1,60);c.fillStyle=COL.dye;c.fill();}}}
+  // particles
+  const ph=S.phi/DEG,cph=Math.cos(ph),sph=Math.sin(ph);
+  c.fillStyle=COL.text;c.strokeStyle='rgba(214,214,214,0.55)';c.lineWidth=1;
+  for(const q of PART){
+    const V=((q.u*P.Vtot+S.Q*S.t)%P.Vtot+P.Vtot)%P.Vtot;const s=sOfV(V);const p=axisPt(s,q.f*0.9);
+    if(S.streak){const ds=vof(s)*S.rate*0.09*sc;if(ds>1){c.beginPath();c.moveTo(p[0],p[1]);c.lineTo(p[0]-ds*cph,p[1]+ds*sph);c.stroke();}}
+    c.fillRect(p[0]-1.1,p[1]-1.1,2.2,2.2);
+  }
+  // walls
+  strokeWall(c,1);strokeWall(c,-1);
+  // inlet / outlet ends
+  {const a=axisPt(0,1),b=axisPt(0,-1);ln(c,a[0],a[1],b[0],b[1],COL.faint,1,[3,3]);const e1=axisPt(LEN,1),e2=axisPt(LEN,-1);ln(c,e1[0],e1[1],e2[0],e2[1],COL.faint,1,[3,3]);}
+  // velocity arrows on the axis
+  const vmax=Math.max(P.v[0],P.v[1],P.v[2]);const kv=Math.min(narrow?55:95,0.35*sc)/vmax;
+  for(let i=0;i<3;i++){const a=axisPt(SEC[i],0);const Lp=P.v[i]*kv;const x0=a[0]-Lp/2*cph,y0=a[1]+Lp/2*sph;
+    c.save();c.globalAlpha=0.9;arrow(c,x0,y0,x0+Lp*cph,y0-Lp*sph,'#0E1626',4.2);c.restore();arrow(c,x0,y0,x0+Lp*cph,y0-Lp*sph,COL.strong,2);}
+  // energy line + Pitot tubes
+  if(S.pitot){
+    const Hy=Y(P.H);ln(c,L,Hy,w-R,Hy,COL.strong,1.2,[8,5]);
+    for(let i=0;i<3;i++){const s=SEC[i]+PIT;const a=axisPt(s,0);const tip=axisPt(s-0.06,0);
+      const top=Math.max(T,Hy);const tw=narrow?3:4;
+      c.fillStyle='rgba(150,150,160,0.35)';c.fillRect(a[0]-tw/2,top,tw,a[1]-top);
+      ln(c,a[0]-tw/2,T,a[0]-tw/2,a[1],COL.muted,1);ln(c,a[0]+tw/2,T,a[0]+tw/2,a[1],COL.muted,1);
+      ln(c,a[0],a[1],tip[0],tip[1],COL.muted,1.6);}
+    if(!narrow){const x1=G.X(xof(SEC[0]))-10;txt(c,'energy line',x1,Hy-20,{size:11,c:COL.strong,al:'right',bg:true});txt(c,'H = '+fx(P.H,3)+' m',x1,Hy-6,{size:11,c:COL.strong,al:'right',bg:true});}
+  }
+  // standpipes
+  const lbls=[];
+  for(let i=0;i<3;i++){
+    const s=SEC[i],D=Dof(s);const a=axisPt(s,0);const wt=axisPt(s,1);
+    const tx=G.X(xof(s)-D/2*Math.sin(ph));const tw=narrow?6:9;const ytap=G.Y(zof(s)+D/2*Math.cos(ph));
+    const lv=P.lvl[i],ly=Y(lv);
+    ln(c,tx-tw/2,T,tx-tw/2,ytap,COL.text,1.3);ln(c,tx+tw/2,T,tx+tw/2,ytap,COL.text,1.3);
+    if(ly<ytap){c.fillStyle='rgba(150,150,160,0.42)';const yt=Math.max(T,ly);c.fillRect(tx-tw/2+0.7,yt,tw-1.4,ytap-yt);
+      if(ly>=T){ln(c,tx-tw/2-3,ly,tx+tw/2+3,ly,COL.strong,1.6);}
+    }else{ln(c,tx-tw/2-4,ly,tx+tw/2+4,ly,COL.strong,1.2,[3,2]);}
+    lbls.push({i,tx,ly,ytap,a});
+  }
+  // level 1 guide and Δh at tube 2
+  {const l1=lbls[0],l2=lbls[1];const y1=Y(P.lvl[0]),y2=Y(P.lvl[1]);
+    if(y1>=T&&Math.abs(y2-y1)>3){ln(c,l1.tx,y1,l2.tx+18,y1,COL.faint,1,[4,4]);dimV(c,l2.tx+14,y1,Math.min(Math.max(y2,T),h-B),COL.strong);
+      txt(c,'Δh = '+fx(P.dh,3)+' m',l2.tx+20,(y1+Math.max(y2,T))/2,{size:11.5,c:COL.strong,bl:'middle',bg:true});}}
+  // standpipe labels
+  for(const L1 of lbls){const i=L1.i;const p=P.p[i];
+    const top=L1.ly<T;const fs=narrow?10.5:11.5,dy=narrow?13:15;
+    const below=i===1&&!top;let yl=top?T+16:below?Math.min(L1.ly,L1.ytap)+fs+6:Math.max(T+16,Math.min(L1.ly,L1.ytap)-8-dy);
+    if(below&&yl+dy>L1.ytap-4)yl=Math.min(L1.ly,L1.ytap)-8-dy;
+    const side=i===0?1:-1;const xl=L1.tx+side*(narrow?6:9);const al=side>0?'left':'right';
+    const hTxt=(top?'↑ ':'')+'h'+SUB[i]+' = '+fx(P.hp[i],3)+' m';
+    txt(c,hTxt,xl,yl,{size:fs,c:COL.strong,al,bg:true});
+    txt(c,'p'+SUB[i]+' = '+kPa(p),xl,yl+(narrow?13:15),{size:narrow?10.5:11,c:COL.text,al,bg:true});
+    if(p/(RHO*GR)<Dof(SEC[i])/2)txt(c,'below p_atm: air sucked in',xl,yl-dy,{size:narrow?10:11,c:COL.muted,al,bg:true});
+  }
+  c.restore();
+  // section labels below the pipe
+  for(let i=0;i<3;i++){const b=axisPt(SEC[i],-1);const fs=narrow?10.5:11.5;
+    txt(c,String(i+1),b[0],b[1]+(narrow?32:36),{size:12,w:'600',c:COL.strong,al:'center'});
+    txt(c,'D'+SUB[i]+' = '+len(Dof(SEC[i])),b[0],b[1]+(narrow?45:52),{size:fs,c:COL.text,al:'center',bg:true});
+    txt(c,'v'+SUB[i]+' = '+mps(P.v[i]),b[0],b[1]+(narrow?58:67),{size:fs,c:COL.strong,al:'center',bg:true});}
+  // handles
+  const H=handles();
+  for(const k of ['D1','D2']){const [x,y]=H[k];c.beginPath();c.arc(x,y+6,6,0,TAU);c.fillStyle=S.drag===k?'#fff':COL.strong;c.fill();
+    ln(c,x,y-1,x,y+1,COL.panel,1);c.beginPath();c.moveTo(x-3,y+5);c.lineTo(x+3,y+5);c.moveTo(x-3,y+7.5);c.lineTo(x+3,y+7.5);c.strokeStyle=COL.panel;c.lineWidth=1.2;c.stroke();}
+  {const [x,y]=H.tilt;c.beginPath();c.arc(x,y,6.5,0,TAU);c.fillStyle=S.drag==='tilt'?'#fff':COL.strong;c.fill();
+    arrow(c,x,y-9,x,y-19,COL.muted,1.2);arrow(c,x,y+9,x,y+19,COL.muted,1.2);
+    if(S.phi!==0)txt(c,'φ = '+fx(S.phi,1)+'°',x-10,y+(S.phi>0?30:-24),{size:11,c:COL.text,al:'right',bg:true});}
+  {const [x,y]=H.p1;if(P.lvl[0]<=VIEW.z1){c.beginPath();c.arc(x,y,5.5,0,TAU);c.strokeStyle=S.drag==='p1'?'#fff':COL.strong;c.lineWidth=2;c.stroke();}}
+}
+function dyeText(){
+  if(!S.dye)return 'transit time through the pipe V/Q = '+tm(P.T);
+  const Vf=S.Q*S.t;
+  if(Vf<=0)return 'dye slug ('+sig(P.dyeV*1000,3)+' L) released at the inlet';
+  if(Vf-P.dyeV>=P.Vtot)return 'dye slug has left the pipe; front reached the outlet after '+tm(P.T);
+  if(Vf>=P.Vtot)return 'dye front reached the outlet after '+tm(P.T)+' = V/Q';
+  const s=sOfV(Vf);return 'dye slug '+sig(P.dyeV*1000,3)+' L, front at x = '+fx(s,2)+' m, moving at '+mps(vof(s));
+}
+
+/* ---------- plots ---------- */
+const plotV=$('plotV'),plotP=$('plotP');
+function frame0(c,A,xt,yt){
+  for(const t of xt)ln(c,t.p,A.y,t.p,A.y+A.h,COL.grid,1);
+  for(const t of yt)ln(c,A.x,t.p,A.x+A.w,t.p,COL.grid,1);
+  c.strokeStyle='#303E5F';c.lineWidth=1;c.strokeRect(A.x+0.5,A.y+0.5,A.w-1,A.h-1);
+  for(const t of xt)txt(c,t.l,t.p,A.y+A.h+16,{size:11,c:COL.muted,al:'center'});
+  for(const t of yt)txt(c,t.l,A.x-7,t.p,{size:11,c:COL.muted,al:'right',bl:'middle'});
+}
+function secLines(c,A,X){for(let i=0;i<3;i++){const x=X(SEC[i]);ln(c,x,A.y,x,A.y+A.h,COL.faint,1,[2,4]);txt(c,String(i+1),x+4,A.y+13,{size:11,c:COL.muted});}}
+function drawPlotV(){
+  const {c,w,h}=setup(plotV,250);
+  txt(c,'Flow speed along the pipe, v = Q/A',16,22,{size:13,w:'600',c:COL.strong,max:w-32});
+  const A={x:52,y:36,w:w-52-16,h:h-36-44};
+  const vmax=P.v2*1.12;const X=s=>A.x+s/LEN*A.w,Yv=v=>A.y+A.h-v/vmax*A.h;
+  frame0(c,A,ticks(0,3,X,6,0.5),ticks(0,vmax,Yv,4));
+  secLines(c,A,X);
+  c.beginPath();for(let i=0;i<=300;i++){const s=LEN*i/300;const x=X(s),y=Yv(vof(s));i?c.lineTo(x,y):c.moveTo(x,y);}c.strokeStyle=COL.strong;c.lineWidth=1.8;c.stroke();
+  // dye front
+  const Vf=S.Q*S.t;if(S.dye&&Vf>0&&Vf<P.Vtot){const s=sOfV(Vf);c.beginPath();c.arc(X(s),Yv(vof(s)),4.5,0,TAU);c.fillStyle=COL.strong;c.fill();
+    txt(c,'dye front',X(s)+(s>2.2?-8:8),Yv(vof(s))-8,{size:11,c:COL.strong,al:s>2.2?'right':'left',bg:true});}
+  txt(c,'x in m   v in m/s',A.x+A.w,h-6,{size:11,c:COL.muted,al:'right'});
+  txt(c,'v₂/v₁ = (D₁/D₂)² = '+sig(P.v2/P.v1,3),A.x,h-6,{size:11,c:COL.muted,max:A.w*0.55});
+}
+let EULER=null;
+function drawPlotP(){
+  const {c,w,h}=setup(plotP,250);
+  txt(c,'Energy per volume along the pipe (kPa)',16,22,{size:13,w:'600',c:COL.strong,max:w-32});
+  const A={x:52,y:36,w:w-52-16,h:h-36-44};
+  const N=300,ps=[],ks=[],gs=[];
+  for(let i=0;i<=N;i++){const s=LEN*i/N;ps.push(pof(s)/1000);ks.push(0.5*RHO*vof(s)**2/1000);gs.push(RHO*GR*(zof(s)-P.z1)/1000);}
+  const tot=(S.p1+0.5*RHO*P.v1*P.v1)/1000;
+  let lo=Math.min(0,...ps,...gs),hi=Math.max(tot,...ks,...ps);const pad=(hi-lo)*0.08||1;lo-=pad;hi+=pad;
+  const X=s=>A.x+s/LEN*A.w,Yv=v=>A.y+A.h-(v-lo)/(hi-lo)*A.h;
+  frame0(c,A,ticks(0,3,X,6,0.5),ticks(lo,hi,Yv,5));
+  secLines(c,A,X);
+  ln(c,A.x,Yv(0),A.x+A.w,Yv(0),COL.faint,1);
+  const line=(arr,col,wd,dash)=>{c.beginPath();arr.forEach((v,i)=>{const x=X(LEN*i/N),y=Yv(v);i?c.lineTo(x,y):c.moveTo(x,y);});c.strokeStyle=col;c.lineWidth=wd;c.setLineDash(dash||[]);c.stroke();c.setLineDash([]);};
+  line(gs,COL.muted,1.4,[2,3]);line(ks,COL.muted,1.6);line(ps,COL.strong,2);
+  line(ps.map((p,i)=>p+ks[i]+gs[i]),COL.strong,1.2,[7,4]);
+  if(!EULER)EULER=eulerProfile(36);
+  for(const q of EULER){c.beginPath();c.arc(X(q.s),Yv(q.p/1000),2.6,0,TAU);c.strokeStyle=COL.text;c.lineWidth=1;c.stroke();}
+  // labels
+  const lab=(t,v,sx,col)=>txt(c,t,X(sx),Yv(v)-6,{size:10.5,c:col,al:'center',bg:true});
+  lab('sum = '+sig(tot,4)+' kPa',tot,0.35,COL.strong);
+  lab('p',ps[Math.round(1.4/LEN*N)],1.4,COL.strong);
+  lab('½ρv²',ks[Math.round(1.4/LEN*N)],1.72,COL.text);
+  if(S.phi!==0)lab('ρg(z − z₁)',gs[Math.round(2.75/LEN*N)],2.6,COL.muted);
+  txt(c,'○ Euler’s equation integrated   x in m',A.x+A.w,h-6,{size:11,c:COL.muted,al:'right',max:A.w});
+}
+
+/* ---------- numerics for the check ---------- */
+/* Euler along the axis: dp/ds = −ρ v dv/ds − ρ g dz/ds, dv/ds by a central difference, midpoint rule with N steps */
+function dvds(s){const d=1e-5;return (vof(Math.min(LEN,s+d))-vof(Math.max(0,s-d)))/(Math.min(LEN,s+d)-Math.max(0,s-d));}
+function eulerInt(s0,s1,N){const hs=(s1-s0)/N,sp=Math.sin(S.phi/DEG);let p=S.p1;
+  for(let k=0;k<N;k++){const m=s0+(k+0.5)*hs;p+=hs*(-RHO*vof(m)*dvds(m)-RHO*GR*sp);}return p;}
+function eulerProfile(N){const out=[];const hs=LEN/N,sp=Math.sin(S.phi/DEG);
+  // start at section 1 and integrate both ways
+  let p=S.p1,s=SEC[0];const n1=Math.round((LEN-SEC[0])/hs),h1=(LEN-SEC[0])/n1;out.push({s,p});
+  for(let k=0;k<n1;k++){const m=s+0.5*h1;p+=h1*(-RHO*vof(m)*dvds(m)-RHO*GR*sp);s+=h1;out.push({s,p});}
+  p=S.p1;s=SEC[0];const n0=Math.max(1,Math.round(SEC[0]/hs)),h0=SEC[0]/n0;
+  for(let k=0;k<n0;k++){const m=s-0.5*h0;p-=h0*(-RHO*vof(m)*dvds(m)-RHO*GR*sp);s-=h0;out.push({s,p});}
+  return out;}
+/* dye front: RK4 for ds/dt = v(s); last step shortened by bisection so that s hits the target */
+function rk4step(s,dt){const k1=vof(s),k2=vof(s+dt/2*k1),k3=vof(s+dt/2*k2),k4=vof(s+dt*k3);return s+dt/6*(k1+2*k2+2*k3+k4);}
+function arrive(target,dt){let s=0,t=0,n=0;while(n<2e6){const s2=rk4step(s,dt);if(s2>=target){let lo=0,hi=dt;for(let i=0;i<60;i++){const m=0.5*(lo+hi);if(rk4step(s,m)<target)lo=m;else hi=m;}return {t:t+0.5*(lo+hi),n:n+1};}s=s2;t+=dt;n++;}return {t:NaN,n};}
+
+let checkCache=null;
+function renderCheck(){
+  const el=$('check-body');if(!$('check').open){el.innerHTML='';return;}
+  if(!checkCache){
+    const C={};const pa=[P.p[1],P.p[2]];
+    C.eu=[10,100,1000].map(N=>({N,p2:eulerInt(SEC[0],SEC[1],N),p3:eulerInt(SEC[0],SEC[2],N)}));C.pa=pa;
+    const ta=[Vof(SEC[1])/S.Q,Vof(LEN)/S.Q];C.ta=ta;
+    C.rk=[10,100,1000,10000].map(k=>{const dt=P.T/k;return {k,t2:arrive(SEC[1],dt).t,t3:arrive(LEN,dt).t};});
+    checkCache=C;}
+  const C=checkCache;let hh='';const ordr=(a,b,ex)=>{const r=Math.log10(Math.abs(a-ex)/Math.max(1e-300,Math.abs(b-ex)))/3;return isFinite(r)?r.toFixed(1):'—';};const fac=(a,b,ex)=>{const r=Math.abs(a-ex)/Math.max(1e-300,Math.abs(b-ex));return isFinite(r)?String(Math.round(r)):'—';};
+  hh+='<p><b>1. Pressure from Newton’s law.</b> Euler’s equation dp/ds = −ρ v dv/ds − ρ g sin φ is integrated from section 1 with the midpoint rule in N steps; dv/ds is a central difference of v = Q/A. Bernoulli is not used. Compared with p = p₁ + ½ρ(v₁² − v²) − ρg(z − z₁).</p>';
+  hh+='<div class="tablewrap"><table><tr><th>N</th><th>p₂ integrated</th><th>p₂ Bernoulli</th><th>rel. diff.</th><th>p₃ integrated</th><th>p₃ Bernoulli</th><th>rel. diff.</th></tr>';
+  const rd=(a,b)=>sci(Math.abs(a-b)/Math.max(Math.abs(b),1e-9));
+  for(const q of C.eu)hh+='<tr><td>'+q.N+'</td><td>'+q.p2.toFixed(4)+' Pa</td><td>'+C.pa[0].toFixed(4)+' Pa</td><td>'+rd(q.p2,C.pa[0])+'</td><td>'+q.p3.toFixed(4)+' Pa</td><td>'+C.pa[1].toFixed(4)+' Pa</td><td>'+rd(q.p3,C.pa[1])+'</td></tr>';
+  hh+='</table></div><p class="note">Observed: the difference shrinks '+fac(C.eu[0].p3,C.eu[1].p3,C.pa[1])+'× and '+fac(C.eu[1].p3,C.eu[2].p3,C.pa[1])+'× (p₃) per factor 10 in N. The midpoint rule is second order (100×); the factor scatters because the step edges do not line up with the joints of the pipe profile, where the slope of dv/ds jumps.</p>';
+  hh+='<p><b>2. Continuity: the dye front.</b> The front is moved with ds/dt = v(s) = Q/A(s) by Runge–Kutta (RK4) with step Δt, and the arrival time is compared with the exact one, t = V(s)/Q, where V(s) is the pipe volume up to s (integrated in closed form).</p>';
+  hh+='<div class="tablewrap"><table><tr><th>Δt</th><th>arrival at section 2</th><th>exact V/Q</th><th>rel. diff.</th><th>arrival at outlet</th><th>exact V/Q</th><th>rel. diff.</th></tr>';
+  for(const q of C.rk)hh+='<tr><td>T/'+q.k+'</td><td>'+q.t2.toPrecision(10)+' s</td><td>'+C.ta[0].toPrecision(10)+' s</td><td>'+rd(q.t2,C.ta[0])+'</td><td>'+q.t3.toPrecision(10)+' s</td><td>'+C.ta[1].toPrecision(10)+' s</td><td>'+rd(q.t3,C.ta[1])+'</td></tr>';
+  hh+='</table></div><p class="note">From Δt = T/10 to T/10000 the difference at section 2 falls by a factor '+sci(Math.abs(C.rk[0].t2-C.ta[0])/Math.max(1e-300,Math.abs(C.rk[3].t2-C.ta[0])))+', on average '+ordr(C.rk[0].t2,C.rk[3].t2,C.ta[0])+' orders of magnitude per factor 10 in Δt'+(+ordr(C.rk[0].t2,C.rk[3].t2,C.ta[0])>=3.5?', as expected for the fourth-order RK4.':'. RK4 reaches its fourth order only once Δt is small compared with the time a parcel needs to cross the converging part; with a strong constriction that happens late.')+' Single steps scatter (the error even changes sign) because v(s) is only once smoothly differentiable: its curvature jumps at the four joints of the pipe profile, and it matters where the steps fall relative to them.</p>';
+  const Hs=[0,1,2].map(i=>P.z[i]+P.hp[i]+P.v[i]**2/(2*GR));
+  hh+='<p><b>3. Readings of the instruments.</b></p><div class="tablewrap"><table><tr><th>quantity</th><th>value</th><th>compare</th><th>rel. diff.</th></tr>';
+  hh+='<tr><td>total head at sections 1 / 2 / 3</td><td>'+Hs.map(x=>x.toFixed(6)).join(' / ')+' m</td><td>max − min</td><td>'+sci((Math.max(...Hs)-Math.min(...Hs))/Hs[0])+'</td></tr>';
+  hh+='<tr><td>Q from the standpipes (Venturi formula)</td><td>'+(P.Qm*1000).toPrecision(10)+' L/s</td><td>set Q = '+(S.Q*1000).toPrecision(10)+' L/s</td><td>'+rd(P.Qm,S.Q)+'</td></tr>';
+  hh+='<tr><td>Δh at tilt φ</td><td>'+P.dh.toFixed(6)+' m</td><td>(v₂² − v₁²)/2g = '+((P.v2**2-P.v1**2)/(2*GR)).toFixed(6)+' m</td><td>'+rd(P.dh,(P.v2**2-P.v1**2)/(2*GR))+'</td></tr>';
+  hh+='<tr><td>volume flow at sections 1 / 2 / 3, A·v</td><td>'+[0,1,2].map(i=>(Aof(SEC[i])*P.v[i]*1000).toPrecision(8)).join(' / ')+' L/s</td><td>Q</td><td>exact by construction</td></tr>';
+  hh+='</table></div>';
+  if(P.cav)hh+='<p class="note"><b>Note:</b> with the current values the absolute pressure would fall to '+kPa(PATM+P.pmin)+', below the vapour pressure. The numbers above still check the arithmetic of the ideal model, but the real flow cavitates.</p>';
+  el.innerHTML=hh;
+}
+
+/* ---------- panel ---------- */
+function renderPanel(){
+  $('v-Q').textContent=lps(S.Q)+' · '+sig(S.Q*3600,3)+' m³/h';$('v-D1').textContent=len(S.D1);$('v-D2').textContent=len(S.D2)+' · D₂/D₁ = '+fx(S.D2/S.D1,2);
+  $('v-p1').textContent=kPa(S.p1)+' · h₁ = '+fx(S.p1/(RHO*GR),3)+' m';$('v-phi').textContent=fx(S.phi,1)+'°';
+  const setv=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v;};
+  setv('s-Q',qFrom(S.Q));setv('s-D1',S.D1*100);setv('s-D2',S.D2*100);setv('s-p1',S.p1/1000);setv('s-phi',S.phi);
+  document.querySelectorAll('[data-pre]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pre===S.pre)));
+  document.querySelectorAll('[data-rate]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.rate===S.rate)));
+  $('b-pitot').setAttribute('aria-pressed',String(S.pitot));$('b-dye').setAttribute('aria-pressed',String(S.dye));$('b-streak').setAttribute('aria-pressed',String(S.streak));
+  $('b-pause').textContent=S.running?'⏸ Pause':'▶ Resume';
+  const kv=[];const add=(k,v,cl)=>kv.push('<dt>'+k+'</dt><dd'+(cl?' class="'+cl+'"':'')+'>'+v+'</dd>');const sep=()=>kv.push('<div class="sep"></div>');
+  add('areas A₁ / A₂',sig(P.A1*1e4,3)+' / '+sig(P.A2*1e4,3)+' cm²');
+  add('speed v₁ = Q/A₁',mps(P.v1));add('speed in the throat v₂ = Q/A₂',mps(P.v2));
+  add('mass flow ρQ',sig(RHO*S.Q,3)+' kg/s');
+  sep();
+  add('pressure p₁ (gauge, set)',kPa(P.p[0]));
+  add('throat p₂ = p₁ + ½ρ(v₁² − v₂²) − ρg(z₂ − z₁)',kPa(P.p[1]),P.p[1]<0?'warn':'');
+  add('outlet p₃ = p₁ − ρg(z₃ − z₁)',kPa(P.p[2]));
+  add('dynamic pressure ½ρv² at 1 / 2',kPa(0.5*RHO*P.v1**2)+' / '+kPa(0.5*RHO*P.v2**2));
+  add('lowest absolute pressure p_atm + p_min',kPa(PATM+P.pmin),P.cav?'warn':'');
+  if(P.cav)add('cavitation','yes: below 2.34 kPa','warn');
+  sep();
+  add('standpipe columns h₁ / h₂ / h₃',P.hp.map(x=>fx(x,3)).join(' / ')+' m');
+  add('level difference Δh = (v₂² − v₁²)/2g',fx(P.dh,3)+' m');
+  add('Venturi meter: Q = A₂√(2gΔh/(1 − (A₂/A₁)²))',lps(P.Qm));
+  add('total head H (energy line)',fx(P.H,3)+' m');
+  if(S.phi!==0)add('height of throat above section 1',len(P.z[1]-P.z[0]));
+  sep();
+  add('transit time through the pipe V/Q',tm(P.T));
+  add('Reynolds number vD/ν at 1 / 2',sci(P.Re1)+' / '+sci(P.Re2));
+  add('flow regime',P.Re1>4000?'turbulent':P.Re1<2300?'laminar at 1':'transitional at 1');
+  $('results').innerHTML=kv.join('');
+}
+
+/* ---------- run control ---------- */
+function restart(){
+  S.D2=Math.min(S.D2,S.D1);S.D2=Math.max(S.D2,0.2*S.D1,0.004);
+  derive();S.t=0;checkCache=null;EULER=null;
+  if(!reduce&&!S.drag)S.running=true;
+  renderPanel();renderCheck();
+}
+let lastT=null,lastPanel=0;
+function frame(ts){
+  if(lastT===null)lastT=ts;let dt=(ts-lastT)/1000;lastT=ts;if(dt>0.05)dt=0.05;
+  if(S.running&&!S.drag)S.t+=dt*S.rate;
+  drawScene();drawPlotV();drawPlotP();
+  if(ts-lastPanel>250){lastPanel=ts;$('b-pause').textContent=S.running?'⏸ Pause':'▶ Resume';}
+  requestAnimationFrame(frame);
+}
+
+/* ---------- interaction ---------- */
+function pos(e){const r=scene.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
+function hit(x,y){if(!G)return null;const H=handles();let best=null,bd=1e9;
+  const cand=[['D1',H.D1[0],H.D1[1]+6,16],['D2',H.D2[0],H.D2[1]+6,16],['tilt',H.tilt[0],H.tilt[1],18]];
+  if(P.lvl[0]<=VIEW.z1)cand.push(['p1',H.p1[0],H.p1[1],16]);
+  // also grab the water column of tube 1 anywhere near its top
+  for(const [k,cx,cy,r] of cand){const d=Math.hypot(x-cx,y-cy);if(d<r&&d<bd){bd=d;best=k;}}
+  return best;}
+function dragTo(x,y){
+  const ph=S.phi/DEG;const zw=G.zOf(y),xw=G.xOf(x);S.pre=null;
+  if(S.drag==='D1'||S.drag==='D2'){const i=S.drag==='D1'?0:1;const s=SEC[i];
+    // perpendicular distance from the axis line through the section
+    const ax=xof(s),az=zof(s);const d=-((xw-ax)*(-Math.sin(ph))+(zw-az)*Math.cos(ph));
+    let D=Math.round(2*Math.max(0,d-11/G.sc)*1000)/1000;
+    if(i===0){S.D1=Math.max(0.02,Math.min(0.20,D));}else{S.D2=Math.max(0.2*S.D1,Math.min(S.D1,D));}}
+  else if(S.drag==='tilt'){const phi=Math.atan2(zw,(LEN/2))*DEG;S.phi=Math.round(Math.max(-15,Math.min(15,phi))*2)/2;}
+  else if(S.drag==='p1'){const p=(zw-zof(SEC[0]))*RHO*GR;S.p1=Math.round(Math.max(0,Math.min(12000,p))/100)*100;}
+  restart();
+}
+scene.addEventListener('pointerdown',e=>{const [x,y]=pos(e);const k=hit(x,y);if(!k)return;S.drag=k;scene.setPointerCapture(e.pointerId);e.preventDefault();dragTo(x,y);});
+scene.addEventListener('pointermove',e=>{const [x,y]=pos(e);if(S.drag){dragTo(x,y);return;}scene.style.cursor=hit(x,y)?(hit(x,y)==='tilt'||hit(x,y)==='p1'?'ns-resize':'ns-resize'):'default';});
+const endDrag=()=>{if(S.drag){S.drag=null;if(!reduce)S.running=true;restart();}};
+scene.addEventListener('pointerup',endDrag);scene.addEventListener('pointercancel',endDrag);
+scene.addEventListener('keydown',e=>{const k=e.key;let used=true;
+  if(k==='ArrowLeft')S.D2=Math.max(0.2*S.D1,S.D2-0.001);else if(k==='ArrowRight')S.D2=Math.min(S.D1,S.D2+0.001);
+  else if(k==='ArrowUp')S.p1=Math.min(12000,S.p1+100);else if(k==='ArrowDown')S.p1=Math.max(0,S.p1-100);else used=false;
+  if(used){e.preventDefault();S.pre=null;restart();}});
+
+$('s-Q').addEventListener('input',e=>{S.Q=qTo(+e.target.value);S.pre=null;restart();});
+$('s-D1').addEventListener('input',e=>{S.D1=+e.target.value/100;S.pre=null;restart();});
+$('s-D2').addEventListener('input',e=>{S.D2=+e.target.value/100;S.pre=null;restart();});
+$('s-p1').addEventListener('input',e=>{S.p1=+e.target.value*1000;S.pre=null;restart();});
+$('s-phi').addEventListener('input',e=>{S.phi=+e.target.value;S.pre=null;restart();});
+document.querySelectorAll('[data-pre]').forEach(b=>b.addEventListener('click',()=>{Object.assign(S,PRE[b.dataset.pre]);S.pre=b.dataset.pre;restart();}));
+document.querySelectorAll('[data-rate]').forEach(b=>b.addEventListener('click',()=>{S.rate=+b.dataset.rate;restart();}));
+$('b-pitot').addEventListener('click',()=>{S.pitot=!S.pitot;renderPanel();});
+$('b-dye').addEventListener('click',()=>{S.dye=!S.dye;restart();});
+$('b-streak').addEventListener('click',()=>{S.streak=!S.streak;renderPanel();});
+$('b-start').addEventListener('click',()=>{S.running=true;restart();});
+$('b-pause').addEventListener('click',()=>{S.running=!S.running;renderPanel();});
+$('check').addEventListener('toggle',renderCheck);
+
+seedParticles();restart();
+if(reduce){S.running=false;renderPanel();}
+requestAnimationFrame(frame);
+window.__viz={S,get P(){return P},derive,eulerInt,arrive,Vof,restart};
+})();
+</script>
+</body>
+</html>
+
+</body></html>
