@@ -1,0 +1,686 @@
+<!doctype html><html lang="de"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#090E1A}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style id="language-switch-style">.language-switch{position:fixed;z-index:9999;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));margin:0}.language-switch a{display:inline-block;padding:8px 14px;border:1px solid rgba(200,215,245,.45);border-radius:999px;background:rgba(14,22,38,.94);color:#f4f6fb;text-decoration:none;font:600 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.02em;box-shadow:0 2px 10px rgba(0,0,0,.16);backdrop-filter:blur(8px)}.language-switch a:hover{background:#263653;border-color:#fff}.language-switch a:focus-visible{outline:2px solid #fff;outline-offset:3px}</style></head><body><nav class="language-switch" aria-label="Sprache"><a href="../../../waves/doppler/index.html" hreflang="en" lang="en">English</a></nav>
+<title>Doppler-Effekt</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Wellenkämme einer bewegten Schallquelle, die Frequenz, die ein bewegter Beobachter hört, f&#x27; = f (c − v_B·n)/(c − v_Q·n) und der Mach-Kegel sin α = c/v über der Schallgeschwindigkeit.">
+<style>
+/* Layout: question title + one sentence, full-width top view (source · crests · observer · Mach cone), two plots (heard f over time | heard f vs direction), control row sliders | results | options, folded details, footer. Fixed dark design (Lukas' palette). */
+:root{
+  color-scheme:dark;
+  --bg:#0E1626; --panel:#142035; --line:#26324A; --text:#d6d6d6;
+  --muted:#8e8e94; --strong:#f4f4f4; --radius:14px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html,body{background:var(--bg);color:var(--text)}
+body{font:15px/1.55 var(--font)}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 36px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:1.65rem;line-height:1.25;font-weight:600;margin:0 0 6px;color:var(--strong);text-wrap:balance}
+.lead{margin:0 0 16px;color:var(--muted);max-width:72ch}
+canvas{display:block;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);user-select:none;-webkit-user-select:none}
+#scene{height:440px;touch-action:none}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.plots canvas{height:250px}
+@media (max-width:760px){.plots{grid-template-columns:1fr}}
+.controls{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:900px){.controls{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px 16px;min-width:0}
+.box h2{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:600}
+.slider{margin-bottom:14px}
+.slider .row{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.slider .row span:last-child{color:var(--strong);text-align:right}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:#d6d6d6}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;font-variant-numeric:tabular-nums;margin:0}
+.kv dt{color:var(--muted);min-width:0}
+.kv dd{margin:0;text-align:right;color:var(--strong)}
+.kv .sep{grid-column:1/-1;border-top:1px solid var(--line);margin:3px 0}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pill,.btn{border:1px solid #36456A;background:transparent;color:var(--text);border-radius:999px;padding:6px 13px;font:inherit;font-size:.9rem;cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.primary{background:var(--strong);color:var(--bg);border-color:var(--strong)}
+.pill:hover,.btn:hover{border-color:#5C6B88}
+.pill:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid #f4f4f4;outline-offset:2px}
+.sub{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:4px 0 8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.note{font-size:.85rem;color:var(--muted);margin:8px 0 0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-top:14px;padding:0 16px}
+summary{cursor:pointer;padding:13px 0;font-weight:600;color:var(--strong)}
+details[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+details .inner{padding-bottom:14px;max-width:80ch;min-width:0}
+.f{font-family:var(--mono);font-size:.9rem;color:var(--strong);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:block;overflow-x:auto;white-space:nowrap;margin:8px 0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:8px 0;min-width:460px}
+th,td{padding:5px 12px 5px 0;text-align:right;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+footer{margin-top:26px;color:var(--muted);font-size:.85rem}
+</style>
+
+<div class="wrap">
+  <h1>Wie verändert Bewegung die Tonhöhe, die Sie hören?</h1>
+  <p class="lead">Ziehen Sie die Quelle, den Beobachter oder die Spitzen ihrer Geschwindigkeitspfeile: Wellenkämme häufen sich vor einer sich bewegenden Quelle, und oberhalb der Schallgeschwindigkeit häufen sie sich zu einem Mach-Kegel.</p>
+
+  <canvas id="scene" tabindex="0" aria-label="Draufsicht auf eine Schallquelle, die kreisförmige Wellenkämme aussendet, und einen Beobachter. Ziehen Sie die Quelle oder den Beobachter, um sie zu bewegen, und ziehen Sie an der Spitze eines Geschwindigkeitspfeils, um seine Geschwindigkeit zu ändern."></canvas>
+
+  <div class="plots">
+    <canvas id="plotT" aria-label="Vom Beobachter im Laufe der Zeit gehörte Frequenz"></canvas>
+    <canvas id="plotA" aria-label="Gehörte Frequenz dividiert durch die abgestrahlte Frequenz als Funktion der Richtung, in der der Schall abgestrahlt wurde"></canvas>
+  </div>
+
+  <div class="controls">
+    <section class="box" aria-labelledby="h-sl">
+      <h2 id="h-sl">Einrichten</h2>
+      <div class="slider"><div class="row"><span>Ausgesandte Frequenz f</span><span id="v-f"></span></div>
+        <input type="range" id="s-f" min="0" max="1000" step="1" value="500"></div>
+      <div class="slider"><div class="row"><span>Quellgeschwindigkeit v_Q</span><span id="v-vQ"></span></div>
+        <input type="range" id="s-vQ" min="-1000" max="1000" step="1" value="0"></div>
+      <div class="slider"><div class="row"><span>Beobachtergeschwindigkeit v_B</span><span id="v-vB"></span></div>
+        <input type="range" id="s-vB" min="-1000" max="1000" step="1" value="0"></div>
+      <p class="note" style="margin:-4px 0 12px">Geschwindigkeiten sind entlang x; positiv bedeutet nach rechts.</p>
+      <div class="sub">Voreinstellungen</div>
+      <div class="pills" role="group" aria-label="Voreinstellungen">
+        <button class="pill" type="button" data-pre="amb">Krankenwagen fährt vorbei, 90 km/h</button>
+        <button class="pill" type="button" data-pre="drive">Fahren auf eine Sirene zu</button>
+        <button class="pill" type="button" data-pre="race">Rennwagen, 300 km/h</button>
+        <button class="pill" type="button" data-pre="barrier">An der Schallmauer</button>
+        <button class="pill" type="button" data-pre="mach2">Jet bei Mach 2</button>
+      </div>
+    </section>
+
+    <section class="box" aria-labelledby="h-res">
+      <h2 id="h-res">Ergebnisse</h2>
+      <dl class="kv" id="results"></dl>
+    </section>
+
+    <section class="box" aria-labelledby="h-op">
+      <h2 id="h-op">Optionen</h2>
+      <div class="btns">
+        <button class="btn primary" type="button" id="b-start">▶ Erneut starten</button>
+        <button class="btn" type="button" id="b-pause">⏸ Pause</button>
+      </div>
+      <div class="sub">Mittel (im Ruhezustand)</div>
+      <div class="pills" role="group" aria-label="Medium">
+        <button class="pill" type="button" data-med="air">Luft, 20 °C</button>
+        <button class="pill" type="button" data-med="alt">Luft bei 11 km</button>
+        <button class="pill" type="button" data-med="water">Wasser</button>
+      </div>
+      <div class="sub">Sichtbreite</div>
+      <div class="pills" role="group" aria-label="Sichtbreite">
+        <button class="pill" type="button" data-view="20">20 m</button>
+        <button class="pill" type="button" data-view="60">60 m</button>
+        <button class="pill" type="button" data-view="200">200 m</button>
+      </div>
+      <div class="sub">Wiedergabe: Ton kreuzt die Sicht in</div>
+      <div class="pills" role="group" aria-label="Wiedergabe">
+        <button class="pill" type="button" data-cross="1">1 s</button>
+        <button class="pill" type="button" data-cross="3">3 s</button>
+        <button class="pill" type="button" data-cross="10">10 s</button>
+      </div>
+      <div class="sub"></div>
+      <div class="pills" role="group" aria-label="">
+        <button class="pill" type="button" id="b-ghost">Wo der gehörte Ton zurückblieb</button>
+        <button class="pill" type="button" id="b-spacing">Scheitelabstand</button>
+        <button class="pill" type="button" id="b-mach">Mach-Geometrie</button>
+      </div>
+      <div class="sub">Hören</div>
+      <div class="pills" role="group" aria-label="Schall">
+        <button class="pill" type="button" id="b-sound">🔊 Spielen Sie ab, was der Beobachter hört</button>
+      </div>
+      <p class="note" id="sound-note" hidden>Der Ton hat die reale Tonhöhe f′; Nur die Bewegung auf dem Bildschirm wird verlangsamt.</p>
+    </section>
+  </div>
+
+  <details id="how">
+    <summary>Wie es funktioniert</summary>
+    <div class="inner">
+      <p><b>Bedienung.</b> Die Szene zeigt ruhende Luft (oder ruhendes Wasser) von oben; die Achsen sind in Metern beschriftet. Ziehen Sie den ausgefüllten Punkt, um die Quelle zu platzieren. Die Quelle beginnt dort bei t = 0 zu senden. Den Beobachter (Ring) können Sie jederzeit verschieben. Ziehen Sie die Spitze eines Geschwindigkeitspfeils nach links oder rechts, um die Geschwindigkeit festzulegen. Quelle und Beobachter bewegen sich nur entlang der x-Achse. Die dünnen Ringe markieren Wellenberge, jeweils einen pro Periode 1/f. Liegen sie zu dicht, wird nur jeder k-te Wellenberg angezeigt; die Szene nennt dann k. Die Wiedergaberate wird so gewählt, dass der Schall die Szene in 1, 3 oder 10 s durchquert. Bei Änderungen an den Schiebereglern startet der Lauf neu.</p>
+      <p><b>Verschieben der Quelle.</b> Jeder Kamm ist eine Kugel, die bei c um den Punkt herum wächst, an dem er emittiert wurde, und nicht um die Stelle, an der sich jetzt die Quelle befindet. Während einer Periode T = 1/f bewegt sich die Quelle um v_Q·T, sodass der nächste Kamm um so viel weiter vorne beginnt. Vor der Quelle sind die Kämme näher, dahinter weiter auseinander:</p>
+      <span class="f">λ_ahead = (c − v_Q)/f, λ_behind = (c + v_Q)/f</span>
+      <p>Die Kämme passieren einen ruhenden Beobachter immer noch mit der Geschwindigkeit c, daher ist die gehörte Frequenz f′ = c/λ: f′ = f·c/(c − v_Q) vor, f′ = f·c/(c + v_Q) dahinter.</p>
+      <p><b>Bewegter Beobachter.</b> Die Wellenlänge des bereits erzeugten Musters ändert sich durch die Bewegung des Beobachters nicht. Bewegt sich der Beobachter mit Geschwindigkeit v<sub>B</sub> auf die Quelle zu, treffen die Wellenberge mit der Relativgeschwindigkeit c + v<sub>B</sub> auf ihn. Daher gilt f′ = (c + v<sub>B</sub>)/λ. Für bewegte Quelle und bewegten Beobachter entlang derselben Geraden ergibt sich:</p>
+      <span class="f">f′ = f · (c ± v_B)/(c ∓ v_Q) obere Vorzeichen: aufeinander zu bewegen</span>
+      <p>Quellen- und Beobachterbewegung wirken auf unterschiedliche Weise: v<sub>Q</sub> verändert die Wellenlänge, während v<sub>B</sub> die Geschwindigkeit verändert, mit der die Wellenberge den Beobachter erreichen. Bewegt sich der Beobachter mit 0,5c auf eine ruhende Quelle zu, hört er die Frequenz 1,5f. Bewegt sich stattdessen die Quelle mit 0,5c auf den ruhenden Beobachter zu, ist die Frequenz 2f. Für Schall ist das ruhende Medium entscheidend dafür, welche Bewegung die Wellenlänge verändert.</p>
+      <p><b>Beliebige Bewegungsrichtung.</b> Abseits der Bewegungsachse zählt jeweils die Geschwindigkeitskomponente entlang des Schallwegs. Eine Welle wird zum Zeitpunkt t<sub>e</sub> am Ort r<sub>Q</sub>(t<sub>e</sub>) ausgesendet und erreicht den Beobachter zum Zeitpunkt T. Es gilt |r<sub>B</sub>(T) − r<sub>Q</sub>(t<sub>e</sub>)| = c(T − t<sub>e</sub>). Differenzieren wir nach t<sub>e</sub> und bezeichnen den Einheitsvektor vom Emissionspunkt zum Beobachter mit n, erhalten wir:</p>
+      <span class="f">n·(v_B dT − v_Q dt_e) = c (dT − dt_e) ⇒ f′/f = dt_e/dT = (c − n·v_B)/(c − n·v_Q)</span>
+      <p>Der gestrichelte Punkt in der Szene markiert r<sub>Q</sub>(t<sub>e</sub>): den Ort, an dem der Schall ausgesendet wurde, den Sie gerade hören. θ ist der Winkel zwischen n und der positiven x-Achse; deshalb gilt für beide Geschwindigkeiten n·v = v cos θ. Das rechte Diagramm zeigt f′/f in Abhängigkeit von θ. Wenn ein Krankenwagen in seitlichem Abstand vorbeifährt, ändert sich cos θ stetig von +1 zu −1. Daher sinkt die Tonhöhe allmählich, statt sprunghaft zu wechseln.</p>
+      <p><b>Mach-Kegel.</b> Wenn die Quelle schneller als der Schall ist, M = |v_Q|/c &gt; 1, überholt sie ihre eigenen Spitzen. Ein vor Δt emittierter Kamm hat den Radius cΔt und die Quelle ist v_QΔt von seinem Zentrum entfernt. Alle Kämme berühren zwei Linien durch die Quelle (in 3D einen Kegel) mit</p>
+      <span class="f">sin α = c·Δt / (v_Q·Δt) = c/v_Q = 1/M</span>
+      <p>(das rechtwinklige Dreieck unter „Mach-Geometrie“). Außerhalb des Kegels ist es still; Wenn der Kegel über Sie hinwegfegt, treffen alle Wellenkämme auf einmal ein, der Überschallknall. Im Inneren senden zwei verschiedene Emissionspunkte gleichzeitig Schall an Sie, sodass Sie zwei Töne hören. Für denjenigen, der emittiert wurde, während sich die Quelle noch näherte, gilt c − n·v_Q &lt; 0: Diese Spitzen kommen in der umgekehrten Reihenfolge der Emission an, und f′ in der Formel ist negativ (dargestellt als „umgekehrt“). Bei θ = 90° − α ist der Nenner Null; Dieser Schall breitet sich entlang der Kegeloberfläche aus.</p>
+      <p><b>Numerik.</b> Nichts ist zeitlich integriert. Für den aktuellen Zeitpunkt t löst das Programm |r_B(t) − r_Q(t_e)| = c(t − t_e) für die Emissionszeit t_e. Die linke Seite minus der rechten Seite ist eine konvexe Funktion von t_e, hat also höchstens zwei Nullstellen; Sie werden mit einer ternären Suche nach dem Minimum und der Halbierung gefunden. Die „gezählte“ Häufigkeit ergibt sich aus den Ankunftszeiten zweier Emissionen eine halbe Periode vor und nach t_e, wiederum gelöst durch Halbierung, und wird mit der Formel verglichen.</p>
+      <p><b>Modell und Grenzen.</b> Das Medium ist gleichmäßig und ruht: Wind, Temperaturschichten und Reflexionen werden vernachlässigt. Quelle und Beobachter sind Punktobjekte, die sich geradlinig mit konstanter Geschwindigkeit bewegen. Bei einer gekrümmten oder beschleunigten Bahn ändert sich der Frequenzverlauf; die Formel gilt aber weiterhin momentan mit dem verzögerten Emissionspunkt. Die Quelle wird bei t = 0 eingeschaltet, daher ist der erste Wellenberg ein vollständiger Kreis. Die Beobachtergeschwindigkeit ist auf 0,9c begrenzt. Das Modell beschreibt lineare Akustik. Ein echter Überschallknall ist eine Stoßwelle mit starkem Drucksprung; nahe M = 1 werden nichtlineare Effekte wichtig. Die Amplitudenabnahme mit 1/r wird nicht dargestellt. Für Licht gibt es kein ruhendes Ausbreitungsmedium; dort gilt die relativistische Dopplerformel f′ = f√((1 + β)/(1 − β)), die nur von der Relativgeschwindigkeit abhängt.</p>
+      <p><b>Weitere Anwendungen</b> Die Alltagsseite „Warum ertönt eine Sirene höher, wenn sie auf mich zukommt?“ erzählt die gleiche Geschichte ohne Formeln. Radargeschwindigkeitskanonen, Doppler-Ultraschall des Blutflusses und die Rotverschiebung von Galaxien nutzen die Frequenzverschiebung (für Licht mit der relativistischen Formel der Zeitdilatationsseite). Der Mach-Lichtkegel ist Cherenkov-Strahlung, cos θ = c/(nv), wenn ein Teilchen in Wasser schneller als Licht ist. Die Bugwelle eines Schiffes ist anders: Wasserwellen sind dispersiv (Wellenpaketseite) und die Kelvin-Nachlaufwelle hat bei jeder Geschwindigkeit 19,5°.</p>
+    </div>
+  </details>
+
+  <details id="check">
+    <summary>Numerischer Vergleich mit der analytischen Lösung</summary>
+    <div class="inner" id="check-body"></div>
+  </details>
+
+  <footer><a href="https://github.com/LukasSchreyoegg" style="text-decoration: underline; margin-right: 20px">GitHub</a><a href="mailto:lukas.schreyoegg@tum.de" style="text-decoration: underline">lukas.schreyoegg@tum.de</a></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const PI=Math.PI,TAU=2*PI,DEG=180/PI;
+const COL={panel:'#142035',line:'#26324A',text:'#d6d6d6',muted:'#8e8e94',strong:'#f4f4f4',faint:'rgba(214,214,214,0.22)',crest:'rgba(214,214,214,0.42)',grid:'rgba(214,214,214,0.07)'};
+const FONT='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+const $=id=>document.getElementById(id);
+const reduce=window.matchMedia&&window.matchMedia('(bevorzugt reduzierte Bewegung: reduzieren)').matches;
+
+/* speed of sound: air c = √(γRT/M): 20 °C → 343.2 m/s, 11 km (216.65 K) → 295.1 m/s; water 20 °C → 1482 m/s */
+const MEDIA={air:{c:343.2,name:'air, 20 °C'},alt:{c:295.1,name:'Luft in 11 km Entfernung, −56,5 °C'},water:{c:1482,name:'water, 20 °C'}};
+const PRE={
+  amb:{med:'air',f:700,vQ:25,vB:0,W:60,cross:1,xQ0:-25,yQ:0,xB:0,yB:-6},
+  drive:{med:'air',f:700,vQ:0,vB:-25,W:60,cross:1,xQ0:-12,yQ:0,xB:22,yB:0},
+  race:{med:'air',f:300,vQ:83.33,vB:0,W:60,cross:1,xQ0:-26,yQ:0,xB:0,yB:-5},
+  barrier:{med:'air',f:200,vQ:'M1',vB:0,W:20,cross:10,xQ0:-8,yQ:0,xB:6,yB:-2},
+  mach2:{med:'air',f:100,vQ:'M2',vB:0,W:200,cross:10,xQ0:-90,yQ:0,xB:10,yB:-18}
+};
+const FMIN=20,FMAX=5000;
+const logTo=(u,a,b)=>a*Math.pow(b/a,u/1000), logFrom=(x,a,b)=>Math.round(1000*Math.log(x/a)/Math.log(b/a));
+const VQMAX=2.5, VBMAX=0.9; // in units of c
+const sqTo=(u,max)=>Math.sign(u)*max*(u/1000)*(u/1000), sqFrom=(v,max)=>Math.round(Math.sign(v)*1000*Math.sqrt(Math.min(1,Math.abs(v)/max)));
+
+/* ---------- state ---------- */
+const S={med:'air',c:343.2,f:700,vQ:25,vB:0,W:60,cross:1,xQ0:-25,yQ:0,xB0:0,yB:-6,
+  t:0,running:!reduce,dragging:null,ghost:true,spacing:true,mach:true,sound:false,pre:'amb',
+  trace:[],acc:0};
+let P=null;
+
+function nice125(x){const e=Math.floor(Math.log10(x));const m=x/Math.pow(10,e);const opts=[1,2,5,10];let best=1,bd=1e9;for(const o of opts){const d=Math.abs(Math.log(m/o));if(d<bd){bd=d;best=o;}}return best*Math.pow(10,e);}
+function niceCeil(x){if(x<=1)return 1;const e=Math.floor(Math.log10(x));const m=x/Math.pow(10,e);const o=m<=1?1:m<=2?2:m<=5?5:10;return o*Math.pow(10,e);}
+function derive(){
+  const c=S.c,f=S.f,lam=c/f;
+  const slow=nice125(S.cross/(S.W/c));
+  const den1=c-S.vQ,den2=c+S.vQ;
+  return {c,f,lam,T0:1/f,slow,rate:1/slow,M:Math.abs(S.vQ)/c,
+    fPlus:den1>1e-9?f*(c-S.vB)/den1:NaN, fMinus:den2>1e-9?f*(c+S.vB)/den2:NaN,
+    lamPlus:den1>0?den1/f:NaN, lamMinus:den2>0?den2/f:NaN,
+    alpha:Math.abs(S.vQ)>c?Math.asin(c/Math.abs(S.vQ)):NaN};
+}
+
+/* ---------- kinematics and retarded time (pure functions of a configuration K) ---------- */
+const xQ=(K,te)=>K.xQ0+K.vQ*te;
+const xB=(K,t)=>K.xB0+K.vB*t;
+function hfun(K,te,t,bx,by){return Math.hypot(bx-xQ(K,te),by-K.yQ)-K.c*(t-te);}
+/* all emission times te in [0, t] whose wave is at the observer at time t */
+function emissions(K,t){
+  if(t<=0)return [];
+  const bx=xB(K,t),by=K.yB;
+  let a=0,b=t;
+  for(let i=0;i<110;i++){const m1=a+(b-a)/3,m2=b-(b-a)/3;if(hfun(K,m1,t,bx,by)<hfun(K,m2,t,bx,by))b=m2;else a=m1;}
+  const tm=0.5*(a+b),hm=hfun(K,tm,t,bx,by);
+  if(hm>=0)return [];
+  const out=[];
+  if(hfun(K,0,t,bx,by)>0){let lo=0,hi=tm;for(let i=0;i<80;i++){const m=0.5*(lo+hi);if(hfun(K,m,t,bx,by)>0)lo=m;else hi=m;}out.push(0.5*(lo+hi));}
+  {let lo=tm,hi=t;for(let i=0;i<80;i++){const m=0.5*(lo+hi);if(hfun(K,m,t,bx,by)<0)lo=m;else hi=m;}out.push(0.5*(lo+hi));}
+  return out.map(te=>{const dx=bx-xQ(K,te),dy=by-K.yQ,d=Math.hypot(dx,dy)||1e-12;const nx=dx/d;
+    return {te,nx,ny:dy/d,d,th:Math.atan2(dy,dx),fp:K.f*(K.c-K.vB*nx)/(K.c-K.vQ*nx)};});
+}
+/* time at which the wave emitted at te reaches the moving observer (|v_B| < c) */
+function arrival(K,te){
+  const x0=xQ(K,te),y0=K.yQ;
+  const g=T=>Math.hypot(xB(K,T)-x0,K.yB-y0)-K.c*(T-te);
+  let lo=te,step=Math.max(1e-9,2*Math.hypot(xB(K,te)-x0,K.yB-y0)/K.c),hi=te+step,n=0;
+  while(g(hi)>0&&n<200){lo=hi;step*=2;hi=te+step;n++;}
+  for(let i=0;i<200;i++){const m=0.5*(lo+hi);if(m<=lo||m>=hi)break;if(g(m)>0)lo=m;else hi=m;}
+  return 0.5*(lo+hi);
+}
+/* heard frequency from arrival times of emissions te ± δ (δ = half a period: two crests one period apart) */
+function counted(K,te,delta){
+  const d=delta||0.5/K.f;
+  if(te-d<0){const T1=arrival(K,te),T2=arrival(K,te+2*d);return K.f*2*d/(T2-T1);}
+  return K.f*2*d/(arrival(K,te+d)-arrival(K,te-d));
+}
+
+/* ---------- formatting ---------- */
+function f(x,n){if(!isFinite(x))return '—';return x.toFixed(n).replace('-','−');}
+function sig(x,s){if(!isFinite(x))return '—';if(Math.abs(x)<1e-12)return '0';const a=Math.abs(x);const dd=Math.max(0,s-1-Math.floor(Math.log10(a)));return x.toFixed(Math.min(dd,9)).replace('-','−');}
+function supr(n){const M={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};return String(n).split('').map(c=>M[c]).join('');}
+function sci(x){if(!isFinite(x))return '—';if(x===0)return '0';const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2)return sig(x,3);const m=x/Math.pow(10,e);return m.toFixed(1)+'·10'+supr(e);}
+function tm(s){const a=Math.abs(s);return a<1e-3?sig(s*1e6,3)+' µs':a<1?sig(s*1e3,3)+' ms':sig(s,3)+' s';}
+function hz(x){if(!isFinite(x))return '—';const a=Math.abs(x);return a<1000?sig(x,4)+' Hz':sig(x/1000,4)+' kHz';}
+function len(x){const a=Math.abs(x);return a<1?sig(x*100,3)+' cm':sig(x,3)+' m';}
+function spd(v){return sig(v,3)+' m/s ('+sig(v*3.6,3)+' km/h)';}
+function niceStep(span,n){const raw=span/n;const p=Math.pow(10,Math.floor(Math.log10(raw)));const m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;}
+function fmtTick(v,st){const dd=Math.max(0,-Math.floor(Math.log10(st)+1e-9));return v.toFixed(dd).replace('-','−');}
+function rateText(){const s=P.slow;if(Math.abs(s-1)<1e-9)return 'Echtzeit';if(s>1)return 'Wiedergabe mit 1/'+(s>=1000?s.toLocaleString('de-DE'):String(+s.toPrecision(3)))+' der Geschwindigkeit';return 'Wiedergabe mit '+String(+(1/s).toPrecision(3))+'-facher Geschwindigkeit';}
+function ord(k){return k===1?'jeder Kamm':'every '+k+(k%10===2&&k%100!==12?'nd':'th')+' crest';}
+
+/* ---------- canvas helpers ---------- */
+function setup(cv,h){const w=cv.clientWidth||cv.parentElement.clientWidth,dpr=window.devicePixelRatio||1;
+  cv.style.height=h+'px';const bw=Math.round(w*dpr),bh=Math.round(h*dpr);if(cv.width!==bw)cv.width=bw;if(cv.height!==bh)cv.height=bh;
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);c.fillStyle=COL.panel;c.fillRect(0,0,w,h);return {c,w,h};}
+let PAD={l:14,r:14};
+function txt(c,t,x,y,o){o=o||{};const size=o.size||12;c.font=(o.w||'400')+' '+size+'px '+FONT;c.fillStyle=o.c||COL.text;
+  c.textAlign=o.al||'left';c.textBaseline=o.bl||'alphabetic';
+  if(o.max){let sz=size;while(c.measureText(t).width>o.max&&sz>9.5){sz-=0.5;c.font=(o.w||'400')+' '+sz+'px '+FONT;}}
+  {const cw=c.canvas.clientWidth;if(cw){const wd=c.measureText(t).width;const al=c.textAlign;const left=al==='center'?x-wd/2:al==='right'?x-wd:x;
+    x+=Math.max(0,PAD.l-left)-Math.max(0,left+wd-(cw-PAD.r));}}
+  if(o.bg){const wd=c.measureText(t).width,hh=size+5;let bx=x;if(c.textAlign==='center')bx-=wd/2;else if(c.textAlign==='right')bx-=wd;
+    const by=c.textBaseline==='middle'?y-hh/2:c.textBaseline==='top'?y-2:y-size;c.save();c.fillStyle='rgba(20,32,53,0.88)';c.fillRect(bx-3,by-1,wd+6,hh);c.restore();c.fillStyle=o.c||COL.text;}
+  c.fillText(t,x,y);}
+function ln(c,x1,y1,x2,y2,col,w,dash){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=col;c.lineWidth=w||1;c.setLineDash(dash||[]);c.stroke();c.setLineDash([]);}
+function arrow(c,x1,y1,x2,y2,col,w){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,hl=Math.min(9,L*0.6);
+  ln(c,x1,y1,x2-ux*hl*0.6,y2-uy*hl*0.6,col,w);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-ux*hl-uy*hl*0.45,y2-uy*hl+ux*hl*0.45);c.lineTo(x2-ux*hl+uy*hl*0.45,y2-uy*hl-ux*hl*0.45);c.closePath();c.fillStyle=col;c.fill();}
+function ticks(r0,r1,toP,n,st){st=st||niceStep(r1-r0,n);const out=[];for(let v=Math.ceil(r0/st-1e-9)*st;v<=r1+1e-9;v+=st){const vv=Math.abs(v)<st*1e-6?0:v;out.push({p:toP(vv),l:fmtTick(vv,st),v:vv});}return out;}
+
+/* ---------- scene geometry ---------- */
+const scene=$('scene');let G=null;
+const RQ=9,RB=10;
+function geom(){
+  const w=scene.clientWidth||scene.parentElement.clientWidth;const narrow=w<560;
+  const h=narrow?420:460;
+  const L=narrow?34:46,R=12,T=narrow?74:56,B=34;
+  const sc=(w-L-R)/S.W;
+  const cx=L+(w-L-R)/2,cy=T+(h-T-B)/2;
+  const sv=Math.min(70,(w-L-R)*0.12)/S.c; // px per (m/s)
+  return {w,h,narrow,L,R,T,B,sc,cx,cy,sv,ymax:(h-T-B)/2/sc,
+    X:x=>cx+x*sc,Y:y=>cy-y*sc,xOf:px=>(px-cx)/sc,yOf:py=>(cy-py)/sc};
+}
+function crestSkip(){
+  const lamPx=P.lam*G.sc;const perFrame=P.c*P.rate/60;
+  return niceCeil(Math.max(6/lamPx,3*perFrame/P.lam,1));
+}
+const tipOff=(v,s)=>v===0?RQ+5:Math.sign(v)*(RQ+5+Math.abs(v)*s);
+const vFromOff=(d,s)=>Math.abs(d)<=RQ+5?0:Math.sign(d)*(Math.abs(d)-RQ-5)/s;
+
+/* ---------- scene ---------- */
+let EM=[]; // emissions heard now
+function drawScene(){
+  G=geom();const {c}=setup(scene,G.h);const {w,h,L,R,T,B,X,Y,sc}=G;const t=S.t;
+  const x0w=G.xOf(L),x1w=G.xOf(w-R),y0w=G.yOf(h-B),y1w=G.yOf(T);
+  // grid and axes
+  const xt=ticks(x0w,x1w,X,G.narrow?4:8),yt=ticks(y0w,y1w,Y,G.narrow?6:5,niceStep(x1w-x0w,G.narrow?4:8));
+  for(const tk of xt){ln(c,tk.p,T,tk.p,h-B,COL.grid,1);txt(c,tk.l,tk.p,h-B+16,{size:11,c:COL.muted,al:'center'});}
+  for(const tk of yt){ln(c,L,tk.p,w-R,tk.p,COL.grid,1);txt(c,tk.l,L-6,tk.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}
+  c.strokeStyle='#303E5F';c.lineWidth=1;c.strokeRect(L+0.5,T+0.5,w-L-R-1,h-T-B-1);
+  txt(c,'x in m',w-R-4,h-B-6,{size:11,c:COL.muted,al:'right'});
+  txt(c,'y in m',L+6,T+14,{size:11,c:COL.muted});
+  // header
+  const skip=crestSkip();const rt=rateText()+(S.running||S.dragging?'':' · paused');
+  txt(c,'t = '+tm(t),w-16,20,{size:13,w:'600',c:COL.strong,al:'right'});
+  if(G.narrow){
+    txt(c,'c = '+sig(P.c,4)+' m/s ('+MEDIA[S.med].name+')',16,20,{size:13,w:'600',c:COL.strong,max:w-110});
+    txt(c,'f = '+hz(S.f)+'   λ = '+len(P.lam)+'   M = '+f(P.M,2),16,38,{size:12,c:COL.muted,max:w-32});
+    txt(c,rt+' · '+ord(skip)+' drawn',16,56,{size:11.5,c:COL.muted,max:w-32});
+  }else{
+    txt(c,'Schallgeschwindigkeit c = '+sig(P.c,4)+' m/s in '+MEDIA[S.med].name,16,20,{size:13,w:'600',c:COL.strong,max:w*0.6});
+    txt(c,'f = '+hz(S.f)+'   λ = c/f = '+len(P.lam)+'   M = |v_Q|/c = '+f(P.M,2),16,38,{size:12,c:COL.muted,max:w*0.6});
+    txt(c,rt,w-16,38,{size:12,c:COL.muted,al:'right',max:w*0.36});
+    txt(c,ord(skip)+' drawn',w-R-6,T+14,{size:11,c:COL.muted,al:'right',bg:true});
+  }
+  c.save();c.beginPath();c.rect(L,T,w-L-R,h-T-B);c.clip();PAD={l:L+4,r:R+4};
+  // source path
+  ln(c,L,Y(S.yQ),w-R,Y(S.yQ),COL.grid,1,[2,4]);
+  // crests
+  const kMax=Math.floor(t*S.f+1e-9);
+  const rx0=x0w,rx1=x1w,ry0=y0w,ry1=y1w;
+  let kStart=0;const maxK=Math.ceil(kMax/skip);if(maxK>200000)kStart=(maxK-200000)*skip;
+  c.lineWidth=1.1;c.strokeStyle=COL.crest;
+  for(let k=kStart;k<=kMax;k+=skip){
+    const te=k/S.f,r=P.c*(t-te);if(r*sc<0.8)continue;const xc=xQ(S,te),yc=S.yQ;
+    const dx=Math.max(rx0-xc,0,xc-rx1),dy=Math.max(ry0-yc,0,yc-ry1);if(Math.hypot(dx,dy)>r)continue;
+    const fx=Math.max(Math.abs(xc-rx0),Math.abs(xc-rx1)),fy=Math.max(Math.abs(yc-ry0),Math.abs(yc-ry1));if(Math.hypot(fx,fy)<r)continue;
+    c.beginPath();c.arc(X(xc),Y(yc),r*sc,0,TAU);if(k===0){c.setLineDash([5,4]);c.stroke();c.setLineDash([]);}else c.stroke();
+  }
+  const xs=xQ(S,t),ys=S.yQ;
+  // crest spacing (subsonic)
+  if(S.spacing&&P.M<1&&t>0)drawSpacing(c,skip);
+  // Mach cone
+  if(P.M>1&&t>0)drawMach(c);
+  // ghost: where the heard sound was emitted
+  const bx=xB(S,t),by=S.yB;
+  if(S.ghost){EM.forEach((e,i)=>{
+    const gx=X(xQ(S,e.te)),gy=Y(S.yQ);
+    c.beginPath();c.arc(X(xQ(S,e.te)),gy,(t-e.te)*P.c*sc,0,TAU);c.strokeStyle='rgba(244,244,244,0.75)';c.lineWidth=1.4;c.setLineDash([6,4]);c.stroke();c.setLineDash([]);
+    ln(c,gx,gy,X(bx),Y(by),COL.text,1.2,[4,4]);
+    c.beginPath();c.arc(gx,gy,RQ,0,TAU);c.strokeStyle=COL.text;c.lineWidth=1.5;c.setLineDash([3,3]);c.stroke();c.setLineDash([]);
+    // angle θ from +x
+    const ar=26;ln(c,gx,gy,gx+ar+14,gy,COL.muted,1);
+    c.beginPath();c.arc(gx,gy,ar,0,-e.th,e.th>0);c.strokeStyle=COL.text;c.lineWidth=1;c.stroke();
+    const mid=-e.th/2;txt(c,'θ = '+f(Math.abs(e.th)*DEG,0)+'°',gx+(ar+12)*Math.cos(mid)+4,gy+(ar+12)*Math.sin(mid)+4,{size:11,c:COL.strong,bg:true});
+    const lab=(EM.length>1?(i===0?'1st: ':'2nd: '):'')+'sent '+tm(t-e.te)+' ago';
+    const mx=0.5*(gx+X(bx)),my=0.5*(gy+Y(by)),pl=Math.hypot(X(bx)-gx,Y(by)-gy);
+    if(pl>110)txt(c,lab,mx+10,my,{size:11,c:COL.text,bl:'middle',bg:true});
+  });}
+  // source
+  const sxp=X(xs),syp=Y(ys);
+  const tq=tipOff(S.vQ,G.sv);
+  if(S.vQ!==0)arrow(c,sxp+Math.sign(S.vQ)*RQ,syp,sxp+tq,syp,COL.strong,2);
+  c.beginPath();c.arc(sxp+tq,syp,4,0,TAU);c.fillStyle=S.dragging==='vQ'?COL.strong:COL.text;c.fill();
+  c.beginPath();c.arc(sxp,syp,RQ,0,TAU);c.fillStyle=S.dragging==='src'?'#ffffff':COL.strong;c.fill();
+  txt(c,G.narrow?'source':'source, f = '+hz(S.f),sxp,syp-RQ-24,{size:11.5,c:COL.strong,al:'center',bg:true});
+  if(S.vQ!==0)txt(c,'v_Q = '+sig(S.vQ,3)+' m/s',sxp+tq/2,syp-RQ-8,{size:11,c:COL.text,al:'center',bg:true});
+  // observer
+  const oxp=X(bx),oyp=Y(by);const tb=tipOff(S.vB,G.sv);
+  if(S.vB!==0)arrow(c,oxp+Math.sign(S.vB)*RB,oyp,oxp+tb,oyp,COL.text,1.8);
+  c.beginPath();c.arc(oxp+tb,oyp,4,0,TAU);c.fillStyle=S.dragging==='vB'?COL.strong:COL.muted;c.fill();
+  c.beginPath();c.arc(oxp,oyp,RB,0,TAU);c.strokeStyle=COL.strong;c.lineWidth=2.4;c.stroke();
+  c.beginPath();c.arc(oxp,oyp,2.6,0,TAU);c.fillStyle=COL.strong;c.fill();
+  const lines=[];
+  if(EM.length===0)lines.push(P.M>=1&&t>0?'Stille (außerhalb des Kegels)':'still: Ton noch nicht da');
+  else EM.forEach(e=>lines.push('hears '+hz(Math.abs(e.fp))+(e.fp<0?' (reversed)':'')));
+  const up=oyp>G.cy,onLine=Math.abs(oyp-syp)<34;
+  if(onLine){const below=oyp>=syp;const y0=below?oyp+RB+18:oyp-RB-10-14*lines.length;
+    lines.forEach((s,i)=>txt(c,s,oxp,y0+14*i,{size:11.5,c:COL.strong,al:'center',bg:true}));
+    txt(c,'observer'+(S.vB?', v_B = '+sig(S.vB,3)+' m/s':''),oxp,y0+14*lines.length,{size:11,c:COL.text,al:'center',bg:true});}
+  else{
+  lines.forEach((s,i)=>txt(c,s,oxp,up?oyp-RB-10-14*(lines.length-1-i):oyp+RB+18+14*i,{size:11.5,c:COL.strong,al:'center',bg:true}));
+  txt(c,'observer'+(S.vB?', v_B = '+sig(S.vB,3)+' m/s':''),oxp,up?oyp+RB+18:oyp-RB-10,{size:11,c:COL.text,al:'center',bg:true});}
+  c.restore();PAD={l:14,r:14};
+  // arrow scale legend
+  const ax=L+10,ay=h-B-12,al=P.c*G.sv;
+  arrow(c,ax,ay,ax+al,ay,COL.muted,1.4);txt(c,'Pfeil für c',ax+al+6,ay+4,{size:11,c:COL.muted});
+}
+function drawSpacing(c,skip){
+  const {X,Y,sc}=G;const t=S.t;const dir=S.vQ>=0?1:-1;
+  const kMax=Math.floor(t*S.f/skip)*skip;
+  // two drawn crests, the youngest one that is at least 40 px from the source
+  let k=kMax;while(k>=skip&&P.c*(t-k/S.f)*sc<40)k-=skip;
+  if(k<skip)return;
+  const k2=k-skip;
+  const xs=(kk,side)=>xQ(S,kk/S.f)+side*P.c*(t-kk/S.f);
+  const yq=Y(S.yQ);
+  const lab=(skip>1?skip+'λ':'λ');
+  // ahead
+  {const a=xs(k,dir),b=xs(k2,dir);const yy=yq-16;ln(c,X(a),yy,X(b),yy,COL.text,1);ln(c,X(a),yy-4,X(a),yy+4,COL.text,1);ln(c,X(b),yy-4,X(b),yy+4,COL.text,1);
+    txt(c,lab+' ahead = '+len(Math.abs(b-a)),(X(a)+X(b))/2,yy-6,{size:11,c:COL.strong,al:'center',bg:true});}
+  {const a=xs(k,-dir),b=xs(k2,-dir);const yy=yq+16;ln(c,X(a),yy,X(b),yy,COL.text,1);ln(c,X(a),yy-4,X(a),yy+4,COL.text,1);ln(c,X(b),yy-4,X(b),yy+4,COL.text,1);
+    txt(c,lab+' behind = '+len(Math.abs(b-a)),(X(a)+X(b))/2,yy+16,{size:11,c:COL.strong,al:'center',bg:true});}
+}
+function drawMach(c){
+  const {X,Y,sc}=G;const t=S.t;const v=Math.abs(S.vQ),dir=Math.sign(S.vQ),al=P.alpha;
+  const ax=xQ(S,t),ay=S.yQ;const Lc=t*Math.sqrt(v*v-P.c*P.c);
+  for(const s of [1,-1]){const ex=ax-dir*Lc*Math.cos(al),ey=ay+s*Lc*Math.sin(al);ln(c,X(ax),Y(ay),X(ex),Y(ey),COL.strong,1.6,[8,5]);}
+  let side=1,fr=0.3;const lim=G.ymax*0.85;
+  if(Math.abs(ay+Lc*fr*Math.sin(al))>lim)side=-1;
+  if(Math.abs(ay+side*Lc*fr*Math.sin(al))>lim)fr=Math.max(0.05,(lim-Math.abs(ay))/(Lc*Math.sin(al)));
+  const lx=ax-dir*Lc*fr*Math.cos(al),ly=ay+side*Lc*fr*Math.sin(al);
+  txt(c,'Mach-Kegel, α = '+f(al*DEG,1)+'°',X(lx),Y(ly)+(side>0?-10:20),{size:11.5,c:COL.strong,al:'center',bg:true});
+  if(!S.mach)return;
+  // right triangle for one crest emitted Δt ago
+  const dt=0.55*t;const px=ax-dir*v*dt,py=ay;const r=P.c*dt;
+  const tl=Math.sqrt(v*v-P.c*P.c)*dt;const tx=ax-dir*tl*Math.cos(al),ty=ay+tl*Math.sin(al);
+  c.beginPath();c.arc(X(px),Y(py),r*sc,0,TAU);c.strokeStyle='rgba(244,244,244,0.7)';c.lineWidth=1.3;c.stroke();
+  ln(c,X(px),Y(py),X(tx),Y(ty),COL.strong,1.4);ln(c,X(px),Y(py),X(ax),Y(ay),COL.strong,1.4);
+  c.beginPath();c.arc(X(px),Y(py),3,0,TAU);c.fillStyle=COL.strong;c.fill();
+  // right-angle mark at the tangent point
+  const ux=(ax-tx),uy=(ay-ty),ul=Math.hypot(ux,uy)||1,wx=(px-tx),wy=(py-ty),wl=Math.hypot(wx,wy)||1,q=8/sc;
+  const p1x=tx+ux/ul*q,p1y=ty+uy/ul*q,p2x=p1x+wx/wl*q,p2y=p1y+wy/wl*q,p3x=tx+wx/wl*q,p3y=ty+wy/wl*q;
+  c.beginPath();c.moveTo(X(p1x),Y(p1y));c.lineTo(X(p2x),Y(p2y));c.lineTo(X(p3x),Y(p3y));c.strokeStyle=COL.strong;c.lineWidth=1;c.stroke();
+  txt(c,'c·Δt = '+len(r),X((px+tx)/2)-dir*8,Y((py+ty)/2),{size:11,c:COL.strong,al:dir>0?'right':'left',bl:'middle',bg:true});
+  txt(c,'v_Q·Δt = '+len(v*dt),X((px+ax)/2),Y(py)+18,{size:11,c:COL.strong,al:'center',bg:true});
+  txt(c,'Δt = '+tm(dt),X(px),Y(py)+34,{size:11,c:COL.muted,al:'center',bg:true});
+}
+
+/* ---------- plots ---------- */
+const plotT=$('plotT'),plotA=$('plotA');
+function axes(c,A,xt,yt){
+  for(const t of xt)ln(c,t.p,A.y,t.p,A.y+A.h,COL.grid,1);
+  for(const t of yt)ln(c,A.x,t.p,A.x+A.w,t.p,COL.grid,1);
+  c.strokeStyle='#303E5F';c.lineWidth=1;c.strokeRect(A.x+0.5,A.y+0.5,A.w-1,A.h-1);
+  for(const t of xt){ln(c,t.p,A.y+A.h,t.p,A.y+A.h+4,COL.muted,1);txt(c,t.l,t.p,A.y+A.h+16,{size:11,c:COL.muted,al:'center'});}
+  for(const t of yt){ln(c,A.x-4,t.p,A.x,t.p,COL.muted,1);txt(c,t.l,A.x-7,t.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}
+}
+function drawPlotT(){
+  const {c,w,h}=setup(plotT,250);
+  txt(c,'Frequenz, die der Beobachter hört',16,22,{size:13,w:'600',c:COL.strong,max:w-32});
+  const A={x:58,y:36,w:w-58-16,h:h-36-44};
+  const tmin=20*P.rate,t1=Math.max(tmin,S.t);
+  let lo=S.f,hi=S.f;const cap=12*S.f;
+  const inc=v=>{if(isFinite(v)&&Math.abs(v)<cap){lo=Math.min(lo,Math.abs(v));hi=Math.max(hi,Math.abs(v));}};
+  inc(P.fPlus);inc(P.fMinus);for(const q of S.trace){for(const v of q.fa)inc(v);}
+  let pad=(hi-lo)*0.12||S.f*0.05;lo=Math.max(0,lo-pad);hi=hi+pad;
+  const sc=t1<2?1000:1;
+  const X=t=>A.x+t/t1*A.w,Yv=v=>A.y+A.h-(v-lo)/(hi-lo)*A.h;
+  const yt=ticks(lo,hi,Yv,4);const ft=yt.length&&yt[yt.length-1].v>=1000;
+  for(const k of yt)k.l=ft?fmtTick(k.v/1000,niceStep(hi-lo,4)/1000):k.l;
+  axes(c,A,ticks(0,t1*sc,v=>X(v/sc),Math.max(3,Math.floor(A.w/80))),yt);
+  txt(c,(sc>1?'t in ms':'t in s')+'   f′ in '+(ft?'kHz':'Hz'),A.x+A.w,h-6,{size:11,c:COL.muted,al:'right'});
+  c.save();c.beginPath();c.rect(A.x,A.y,A.w,A.h);c.clip();
+  const ref=(v,lab,dash,left)=>{if(!isFinite(v)||Math.abs(v)>=cap)return;const y=Yv(Math.abs(v));ln(c,A.x,y,A.x+A.w,y,COL.faint,1,dash);txt(c,lab,left?A.x+A.w*0.45:A.x+A.w-6,y-4,{size:10.5,c:COL.muted,al:'right',bg:true});};
+  ref(S.f,'emitted f = '+hz(S.f),[1,3],true);
+  ref(P.fPlus,'+x side: '+hz(P.fPlus),[5,4]);ref(P.fMinus,'−x side: '+hz(P.fMinus),[5,4]);
+  for(const q of S.trace){for(let i=0;i<q.fa.length;i++){const v=q.fa[i];if(Math.abs(v)>=cap*1.5)continue;const x=X(q.t),y=Yv(Math.abs(v));c.fillStyle=v<0?COL.muted:COL.strong;c.fillRect(x-1,y-1,2,2);}}
+  for(const q of S.trace){if(!q.mark)continue;for(const v of q.fn){if(Math.abs(v)>=cap*1.5)continue;c.beginPath();c.arc(X(q.t),Yv(Math.abs(v)),3.2,0,TAU);c.strokeStyle=COL.text;c.lineWidth=1;c.stroke();}}
+  c.restore();
+  txt(c,'· Formel ○ gezählt'+(S.trace.some(q=>q.fa.some(v=>v<0))?'  grau: umgekehrt':''),A.x-40,h-6,{size:11,c:COL.muted,max:A.w*0.55});
+}
+function drawPlotA(){
+  const {c,w,h}=setup(plotA,250);
+  txt(c,'Gehörtes f′/f im Vergleich zu Richtung θ des Schallpfades (von +x)',16,22,{size:13,w:'600',c:COL.strong,max:w-32});
+  const A={x:52,y:36,w:w-52-16,h:h-36-44};
+  const r=th=>(P.c-S.vB*Math.cos(th))/(P.c-S.vQ*Math.cos(th));
+  const N=360;const pts=[];let lo=1,hi=1;
+  for(let i=0;i<=N;i++){const th=PI*i/N;const v=r(th);pts.push(v);const a=Math.abs(v);if(isFinite(a)&&a>0.02&&a<50){lo=Math.min(lo,a);hi=Math.max(hi,a);}}
+  lo=Math.max(0.02,lo/1.06);hi=Math.min(50,hi*1.06);
+  const L0=Math.log(lo),L1=Math.log(hi);
+  const X=d=>A.x+d/180*A.w,Yv=v=>A.y+A.h-(Math.log(v)-L0)/(L1-L0)*A.h;
+  let yt;
+  if(hi/lo<4)yt=ticks(lo,hi,Yv,4);
+  else{yt=[];for(let e=-2;e<=2;e++)for(const m of [1,2,5]){const v=m*Math.pow(10,e);if(v>=lo&&v<=hi)yt.push({p:Yv(v),l:String(+v.toPrecision(2)),v});}}
+  axes(c,A,ticks(0,180,X,6,30),yt);
+  txt(c,'θ in °',A.x+A.w,h-6,{size:11,c:COL.muted,al:'right'});
+  c.save();c.beginPath();c.rect(A.x,A.y,A.w,A.h);c.clip();
+  const y1=Yv(1);ln(c,A.x,y1,A.x+A.w,y1,COL.faint,1,[1,3]);
+  for(const sgn of [1,-1]){c.beginPath();let on=false;
+    for(let i=0;i<=N;i++){const v=pts[i];const ok=isFinite(v)&&Math.sign(v)===sgn&&Math.abs(v)>lo*0.5&&Math.abs(v)<hi*2;
+      if(!ok){on=false;continue;}const x=X(180*i/N),y=Yv(Math.abs(v));on?c.lineTo(x,y):c.moveTo(x,y);on=true;}
+    c.strokeStyle=sgn>0?COL.strong:COL.muted;c.lineWidth=1.8;c.setLineDash(sgn>0?[]:[5,4]);c.stroke();c.setLineDash([]);}
+  if(Math.abs(S.vQ)>P.c){const thm=Math.acos(P.c/S.vQ)*DEG;ln(c,X(thm),A.y,X(thm),A.y+A.h,COL.text,1,[3,3]);
+    txt(c,'θ = 90° − α',X(thm)+5,A.y+A.h-8,{size:11,c:COL.text,bg:true});}
+  for(const e of EM){const d=Math.abs(e.th)*DEG,v=Math.abs(e.fp/S.f);if(v<lo*0.5||v>hi*2)continue;
+    c.beginPath();c.arc(X(d),Yv(v),5,0,TAU);c.fillStyle=COL.strong;c.fill();
+    txt(c,'Jetzt: θ = '+f(d,0)+'°',X(d)+(d>120?-8:8),Yv(v)+(Yv(v)<A.y+24?16:-8),{size:11,c:COL.strong,al:d>120?'right':'left',bg:true});}
+  c.restore();
+  txt(c,'(c − v_B cos θ)/(c − v_Q cos θ), logarithmische Skala'+(S.vQ>P.c||S.vQ<-P.c?', gestrichelt: umgekehrt':''),A.x-34,h-6,{size:11,c:COL.muted,max:A.w-30});
+}
+
+/* ---------- run control ---------- */
+function restart(){
+  P=derive();S.t=0;S.acc=0;S.trace=[];EM=[];checkCache=null;
+  if(!reduce&&S.dragging!=='src'&&S.dragging!=='vQ')S.running=true;
+  renderPanel();renderCheck();
+}
+function setObserverNow(x,y){S.xB0=x-S.vB*S.t;S.yB=y;S.trace=[];}
+let traceCount=0;
+function advance(dtReal){
+  if(dtReal<=0)return;
+  S.t+=dtReal*P.rate;
+}
+function sample(){
+  EM=emissions(S,S.t);
+  traceCount++;
+  const mark=traceCount%8===0;
+  const fn=mark?EM.map(e=>counted(S,e.te)):[];
+  const last=S.trace[S.trace.length-1];
+  if(!last||S.t>last.t){S.trace.push({t:S.t,fa:EM.map(e=>e.fp),fn,mark});if(S.trace.length>6000){S.trace=S.trace.filter((q,i)=>i%2===0||q.mark);}}
+}
+
+/* ---------- panel ---------- */
+function renderPanel(){
+  $('v-f').textContent=hz(S.f);$('v-vQ').textContent=sig(S.vQ,3)+' m/s · M '+f(Math.abs(S.vQ)/S.c,2);$('v-vB').textContent=sig(S.vB,3)+' m/s';
+  const setv=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v;};
+  setv('s-f',logFrom(S.f,FMIN,FMAX));setv('s-vQ',sqFrom(S.vQ,VQMAX*S.c));setv('s-vB',sqFrom(S.vB,VBMAX*S.c));
+  document.querySelectorAll('[data-med]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.med===S.med)));
+  document.querySelectorAll('[data-view]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.view===S.W)));
+  document.querySelectorAll('[data-cross]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.cross===S.cross)));
+  document.querySelectorAll('[data-pre]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.pre===S.pre)));
+  $('b-ghost').setAttribute('aria-pressed',String(S.ghost));$('b-spacing').setAttribute('aria-pressed',String(S.spacing));$('b-mach').setAttribute('aria-pressed',String(S.mach));
+  $('b-sound').setAttribute('aria-pressed',String(S.sound));$('sound-note').hidden=!S.sound;
+  $('b-pause').textContent=S.running?'⏸ Pause':'▶ Fortsetzen';
+  const kv=[];const add=(k,v)=>kv.push('<dt>'+k+'</dt><dd>'+v+'</dd>');
+  add('Schallgeschwindigkeit c',sig(P.c,4)+' m/s');
+  add('Ruhewellenlänge λ = c/f',len(P.lam));add('period T = 1/f',tm(P.T0));
+  add('Quellgeschwindigkeit v_Q',spd(S.vQ));add('Machzahl M = |v_Q|/c',f(P.M,3));
+  add('Beobachtergeschwindigkeit v_B',spd(S.vB));
+  kv.push('<div class="sep"></div>');
+  add('λ auf der +x-Seite (c − v_Q)/f',isFinite(P.lamPlus)?len(P.lamPlus):'keine Kuppen voraus');
+  add('λ auf der −x-Seite (c + v_Q)/f',isFinite(P.lamMinus)?len(P.lamMinus):'keine Kuppen voraus');
+  add('auf der +x-Seite gehört f(c − v_B)/(c − v_Q)',isFinite(P.fPlus)?hz(P.fPlus):'— (M ≥ 1)');
+  add('auf der −x gehört Seite f(c + v_B)/(c + v_Q)',isFinite(P.fMinus)?hz(P.fMinus):'— (M ≥ 1)');
+  if(P.M>1)add('Machwinkel α = arcsin(c/|v_Q|)',f(P.alpha*DEG,2)+'°');
+  kv.push('<div class="sep"></div>');
+  const bx=xB(S,S.t);
+  add('Beobachterabstand zur Quelle jetzt',len(Math.hypot(bx-xQ(S,S.t),S.yB-S.yQ)));
+  if(EM.length===0){
+    if(S.t>0&&P.M<1){const Ta=arrival(S,0);add('erster Ton kommt in',tm(Math.max(0,Ta-S.t)));}
+    else add('jetzt gehört',P.M>=1&&S.t>0?'Stille: außerhalb des Kegels':'—');
+  }else EM.forEach((e,i)=>{const pre=EM.length>1?(i===0?'1. Ton: ':'2. Ton: '):'';
+    add(pre+'sent '+tm(S.t-e.te)+' vor, bei θ',f(Math.abs(e.th)*DEG,1)+'°');
+    add(pre+'hörte f′, Formel',hz(e.fp)+(e.fp<0?' (reversed)':''));
+    add(pre+'hörte f′, gezählte Gipfel',hz(counted(S,e.te)));});
+  $('results').innerHTML=kv.join('');
+}
+
+/* ---------- check ---------- */
+let checkCache=null;
+function baseK(o){return Object.assign({c:S.c,f:S.f,vQ:S.vQ,vB:S.vB,xQ0:0,yQ:0,xB0:0,yB:0},o||{});}
+function computeOffline(){
+  const out={};const c=S.c,fr=S.f,lam=c/fr;
+  // 1. on the line of motion: crest arrival times k = 100 … 110
+  out.axis=[];
+  for(const side of [1,-1]){
+    const den=c-side*S.vQ;
+    if(den<=1e-9){out.axis.push({side,none:true});continue;}
+    const K=baseK({xB0:side*1000*lam});
+    const T1=arrival(K,100/fr),T2=arrival(K,110/fr);
+    const okSide=Math.sign(xB(K,T2)-xQ(K,110/fr))===side&&Math.sign(xB(K,T1)-xQ(K,100/fr))===side;
+    const num=10/(T2-T1),form=fr*(c-side*S.vB)/den;
+    out.axis.push({side,num,form,ok:okSide});
+  }
+  // 2. off the axis: shrinking δ
+  let K,te,label;
+  const cur=emissions(S,S.t).filter(e=>e.te>=0.5/fr&&Math.abs(e.ny)>0.05);
+  if(cur.length){K=S;te=cur[cur.length-1].te;label='aktueller Beobachter, Emission '+tm(S.t-te)+' vor jetzt';}
+  else{te=50/fr;const Tm=te+30*lam/c;const th=60/DEG;
+    K=baseK({});const ex=xQ(K,te)+30*lam*Math.cos(th),ey=30*lam*Math.sin(th);
+    if(Math.abs(S.vB)>0){K.xB0=ex-S.vB*Tm;}else K.xB0=ex;K.yB=ey;
+    label='Beispiel: Beobachter 30 λ vom Emissionspunkt, bei 60° vom +x-Achse';}
+  const Tarr=arrival(K,te);const dx=xB(K,Tarr)-xQ(K,te),dy=K.yB-K.yQ,d=Math.hypot(dx,dy),nx=dx/d;
+  out.offForm=fr*(c-K.vB*nx)/(c-K.vQ*nx);out.offTh=Math.atan2(dy,dx);out.offLabel=label;
+  out.off=[0.5,0.05,0.005].map(q=>({q,num:counted(K,te,q/fr)}));
+  // 3. Mach angle from the envelope of the crests
+  const v=Math.abs(S.vQ)>c*1.0001?Math.abs(S.vQ):2*c;out.machV=v;
+  {const ts=1,KK={c,f:fr,vQ:v,vB:0,xQ0:0,yQ:0,xB0:0,yB:0};const ax=v*ts;const s=0.4*(v*v-c*c)/v*ts;
+    const reached=y=>{const px=ax-s,py=y;const hh=te2=>Math.hypot(px-v*te2,py)-c*(ts-te2);
+      let a=0,b=ts;for(let i=0;i<120;i++){const m1=a+(b-a)/3,m2=b-(b-a)/3;if(hh(m1)<hh(m2))b=m2;else a=m1;}return hh(0.5*(a+b))<0;};
+    let lo=0,hi=s*Math.tan(Math.asin(c/v))*2;for(let i=0;i<80;i++){const m=0.5*(lo+hi);if(reached(m))lo=m;else hi=m;}
+    out.machNum=Math.atan(0.5*(lo+hi)/s);out.machForm=Math.asin(c/v);}
+  return out;
+}
+function renderCheck(){
+  const el=$('check-body');if(!$('check').open){el.innerHTML='';return;}
+  if(!checkCache)checkCache=computeOffline();const C=checkCache;
+  let h='<p>Die „gezählten“ Werte ergeben sich allein aus der Geometrie: Der Zeitpunkt, zu dem jede ausgesandte Welle den Beobachter erreicht, wird durch Bisektion aus |r_B(T) − r_Q(t_e)| = c(T − t_e). Die Doppler-Formel wird dabei nicht verwendet. Für alle Läufe gelten c = '+sig(S.c,4)+' m/s, f = '+hz(S.f)+', v_Q = '+sig(S.vQ,4)+' m/s, v_B = '+sig(S.vB,4)+' m/s.</p>';
+  h+='<p><b>1. Auf der Bewegungslinie.</b> Beobachter 1000 λ von der Quelle; Ankunftszeiten der Gipfel k = 100 und 110, f_counted = 10/(T₁₁₀ − T₁₀₀).</p><div class="tablewrap"><table><tr><th>Seite</th><th>Formel f(c ∓ v_B)/(c ∓ v_Q)</th><th>gezählt</th><th>relative Differenz</th></tr>';
+  for(const q of C.axis){const nm=q.side>0?'+x side':'−x side';
+    if(q.none){h+='<tr><td>'+nm+'</td><td colspan="3">kein Schall erreicht diese Seite vor der Quelle (M ≥ 1)</td></tr>';continue;}
+    if(!q.ok){h+='<tr><td>'+nm+'</td><td>'+hz(q.form)+'</td><td colspan="2">Beobachter passiert die Quelle zuerst, nicht auf dieser Seite</td></tr>';continue;}
+    h+='<tr><td>'+nm+'</td><td>'+q.form.toPrecision(10)+' Hz</td><td>'+q.num.toPrecision(10)+' Hz</td><td>'+sci(Math.abs(q.num-q.form)/Math.abs(q.form))+'</td></tr>';}
+  h+='</table></div><p class="note">Auf der Linie sind beide Bewegungen entlang des Schallpfads gleichmäßig, sodass die Ankunftszeiten genau gleichmäßig verteilt sind und die Übereinstimmung nur durch Rundung begrenzt ist.</p>';
+  h+='<p><b>2. Abseits der Bewegungsachse</b> ('+C.offLabel+', θ = '+f(C.offTh*DEG,2)+'°). Emissions t_e ± δ: f_counted = f · 2δ/(T(t_e + δ) − T(t_e − δ)).</p><div class="tablewrap"><table><tr><th>δ</th><th>gezählt</th><th>Formel (c − v_B cos θ)/(c − v_Q cos θ)·f</th><th>relative Differenz</th></tr>';
+  const e0=Math.abs(C.off[0].num-C.offForm),e1=Math.abs(C.off[1].num-C.offForm),e2=Math.abs(C.off[2].num-C.offForm);
+  for(const q of C.off)h+='<tr><td>'+(q.q===0.5?'T/2 (zwei Kämme)':q.q===0.05?'T/20':'T/200')+'</td><td>'+q.num.toPrecision(10)+' Hz</td><td>'+C.offForm.toPrecision(10)+' Hz</td><td>'+sci(Math.abs(q.num-C.offForm)/Math.abs(C.offForm))+'</td></tr>';
+  h+='</table></div><p class="note">Abseits der Bewegungsachse ändert sich θ während der Schallausbreitung. Zwei tatsächlich beobachtete Wellenberge ergeben daher einen leicht anderen Wert als die Momentanformel. Die Abweichung sinkt um den Faktor '+(e1>0?(e0/e1).toFixed(0):'—')+'× and '+(e2>0?(e1/e2).toFixed(0):'—')+'× je Verzehnfachung von δ. Der zentrale Differenzenquotient hat einen Fehler proportional zu δ² (Faktor 100), bis Rundungsfehler überwiegen.</p>';
+  h+='<p><b>3. Mach-Winkel</b> bei v = '+sig(C.machV,4)+' m/s (M = '+f(C.machV/S.c,3)+(Math.abs(S.vQ)>S.c?'':', Beispiel')+'). Der Rand des von den Wellenbergen erreichten Bereichs wird durch Bisektion bestimmt; er liegt bei 0,4 der Kegellänge hinter der Quelle.</p><div class="tablewrap"><table><tr><th>Methode</th><th>α in °</th></tr>';
+  h+='<tr><td>Formel arcsin(c/v)</td><td>'+(C.machForm*DEG).toPrecision(10)+'</td></tr><tr><td>Hüllkurve der Kämme</td><td>'+(C.machNum*DEG).toPrecision(10)+'</td></tr><tr><td>relative Differenz</td><td>'+sci(Math.abs(C.machNum-C.machForm)/C.machForm)+'</td></tr></table></div>';
+  h+='<div id="check-live"></div>';
+  el.innerHTML=h;renderCheckLive();
+}
+function renderCheckLive(){
+  const el=$('check-live');if(!el)return;
+  let h='<p><b>4. Der Live-Lauf</b>, t = '+tm(S.t)+'.</p>';
+  if(!EM.length){h+='<p class="note">Der Beobachter hört im Moment nichts.</p>';el.innerHTML=h;return;}
+  h+='<div class="tablewrap"><table><tr><th>Sound</th><th>Formel</th><th>gezählt (zwei Spitzen)</th><th>relative Differenz</th><th>check |r_B − r_Q(t_e)| − c(t − t_e)</th></tr>';
+  EM.forEach((e,i)=>{const n=counted(S,e.te);const res=hfun(S,e.te,S.t,xB(S,S.t),S.yB);
+    h+='<tr><td>'+(EM.length>1?(i===0?'1st':'2nd'):'—')+'</td><td>'+e.fp.toPrecision(8)+' Hz</td><td>'+n.toPrecision(8)+' Hz</td><td>'+sci(Math.abs(n-e.fp)/Math.abs(e.fp))+'</td><td>'+sci(res)+' m</td></tr>';});
+  h+='</table></div>';
+  el.innerHTML=h;
+}
+
+/* ---------- sound ---------- */
+let AC=null,OSC=[],GN=[];
+function soundStart(){
+  try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();for(let i=0;i<2;i++){const o=AC.createOscillator(),g=AC.createGain();o.type='sine';g.gain.value=0;o.connect(g);g.connect(AC.destination);o.start();OSC.push(o);GN.push(g);}}
+    if(AC.state==='suspended')AC.resume();}catch(err){S.sound=false;}
+}
+function soundUpdate(){
+  if(!AC)return;const now=AC.currentTime;
+  for(let i=0;i<2;i++){const e=EM[EM.length-1-i];const fr=e?Math.abs(e.fp):0;
+    const on=S.sound&&S.running&&e&&fr>=20&&fr<=18000;
+    if(on)OSC[i].frequency.setTargetAtTime(fr,now,0.015);
+    GN[i].gain.setTargetAtTime(on?0.05:0,now,0.03);}
+}
+
+/* ---------- loop ---------- */
+let lastT=null,lastPanel=0;
+function frame(ts){
+  if(lastT===null)lastT=ts;let dt=(ts-lastT)/1000;lastT=ts;if(dt>0.05)dt=0.05;
+  const hold=S.dragging==='src'||S.dragging==='vQ';
+  if(S.running&&!hold)advance(dt);
+  sample();
+  drawScene();drawPlotT();drawPlotA();soundUpdate();
+  if(ts-lastPanel>250){lastPanel=ts;renderPanel();if($('check').open)renderCheckLive();}
+  requestAnimationFrame(frame);
+}
+
+/* ---------- interaction ---------- */
+function pos(cv,e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
+function hitWhat(x,y){if(!G)return null;
+  const sx=G.X(xQ(S,S.t)),sy=G.Y(S.yQ),ox=G.X(xB(S,S.t)),oy=G.Y(S.yB);
+  const cand=[['vQ',sx+tipOff(S.vQ,G.sv),sy,11],['vB',ox+tipOff(S.vB,G.sv),oy,11],['src',sx,sy,RQ+8],['obs',ox,oy,RB+8]];
+  let best=null,bd=1e9;for(const [k,cx,cy,r] of cand){const d=Math.hypot(x-cx,y-cy);if(d<r&&d<bd){bd=d;best=k;}}
+  return best;}
+const clampX=x=>Math.max(-S.W/2,Math.min(S.W/2,x)),clampY=y=>Math.max(-G.ymax,Math.min(G.ymax,y));
+let dragAnchor=0;
+scene.addEventListener('pointerdown',e=>{const [x,y]=pos(scene,e);const what=hitWhat(x,y);if(!what)return;e.preventDefault();scene.setPointerCapture(e.pointerId);
+  S.dragging=what;S.pre=null;
+  if(what==='vQ'||what==='vB')dragAnchor=what==='vQ'?G.X(xQ(S,S.t)):G.X(xB(S,S.t));
+  onMove(x,y);});
+function onMove(x,y){
+  const w=S.dragging;
+  if(w==='src'){S.xQ0=clampX(G.xOf(x));S.yQ=clampY(G.yOf(y));restart();}
+  else if(w==='obs'){setObserverNow(clampX(G.xOf(x)),clampY(G.yOf(y)));}
+  else if(w==='vQ'){let v=vFromOff(x-dragAnchor,G.sv);v=Math.max(-VQMAX*S.c,Math.min(VQMAX*S.c,v));S.xQ0=xQ(S,S.t);S.vQ=Math.round(v);restart();}
+  else if(w==='vB'){let v=vFromOff(x-dragAnchor,G.sv);v=Math.max(-VBMAX*S.c,Math.min(VBMAX*S.c,v));const xn=xB(S,S.t);S.vB=Math.round(v);setObserverNow(xn,S.yB);P=derive();checkCache=null;}
+}
+scene.addEventListener('pointermove',e=>{const [x,y]=pos(scene,e);if(S.dragging){onMove(x,y);return;}
+  scene.style.cursor=hitWhat(x,y)?'grab':'default';});
+const endDrag=()=>{if(!S.dragging)return;const w=S.dragging;S.dragging=null;if((w==='src'||w==='vQ')&&!reduce)S.running=true;renderPanel();};
+scene.addEventListener('pointerup',endDrag);scene.addEventListener('pointercancel',endDrag);
+scene.addEventListener('keydown',e=>{const step=S.W/60;let dx=0,dy=0;
+  if(e.key==='ArrowLeft')dx=-step;else if(e.key==='ArrowRight')dx=step;else if(e.key==='ArrowUp')dy=step;else if(e.key==='ArrowDown')dy=-step;else return;
+  e.preventDefault();setObserverNow(clampX(xB(S,S.t)+dx),clampY(S.yB+dy));});
+
+$('s-f').addEventListener('input',e=>{S.f=+logTo(+e.target.value,FMIN,FMAX).toPrecision(3);S.pre=null;restart();});
+$('s-vQ').addEventListener('input',e=>{S.vQ=+sig(sqTo(+e.target.value,VQMAX*S.c),3);S.pre=null;restart();});
+$('s-vB').addEventListener('input',e=>{const xn=xB(S,S.t);S.vB=+sig(sqTo(+e.target.value,VBMAX*S.c),3);S.pre=null;setObserverNow(xn,S.yB);P=derive();checkCache=null;renderPanel();renderCheck();});
+document.querySelectorAll('[data-med]').forEach(b=>b.addEventListener('click',()=>{S.med=b.dataset.med;const old=S.c;S.c=MEDIA[S.med].c;
+  S.vQ=Math.max(-VQMAX*S.c,Math.min(VQMAX*S.c,S.vQ));S.vB=Math.max(-VBMAX*S.c,Math.min(VBMAX*S.c,S.vB));S.pre=null;restart();}));
+document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{S.W=+b.dataset.view;G=geom();
+  S.xQ0=clampX(S.xQ0);S.yQ=clampY(S.yQ);S.xB0=clampX(S.xB0);S.yB=clampY(S.yB);restart();}));
+document.querySelectorAll('[data-cross]').forEach(b=>b.addEventListener('click',()=>{S.cross=+b.dataset.cross;restart();}));
+document.querySelectorAll('[data-pre]').forEach(b=>b.addEventListener('click',()=>applyPreset(b.dataset.pre)));
+$('b-start').addEventListener('click',()=>{if(!reduce)S.running=true;restart();S.running=true;});
+$('b-pause').addEventListener('click',()=>{S.running=!S.running;renderPanel();});
+$('b-ghost').addEventListener('click',()=>{S.ghost=!S.ghost;renderPanel();});
+$('b-spacing').addEventListener('click',()=>{S.spacing=!S.spacing;renderPanel();});
+$('b-mach').addEventListener('click',()=>{S.mach=!S.mach;renderPanel();});
+$('b-sound').addEventListener('click',()=>{S.sound=!S.sound;if(S.sound)soundStart();renderPanel();});
+$('check').addEventListener('toggle',renderCheck);
+
+function applyPreset(k){const p=PRE[k];S.pre=k;S.med=p.med;S.c=MEDIA[p.med].c;S.f=p.f;
+  S.vQ=p.vQ==='M1'?S.c:p.vQ==='M2'?+(2*S.c).toFixed(1):p.vQ;S.vB=p.vB;S.W=p.W;S.cross=p.cross;
+  S.xQ0=p.xQ0;S.yQ=p.yQ;S.xB0=p.xB;S.yB=p.yB;G=geom();S.yB=clampY(S.yB);restart();}
+
+applyPreset('amb');
+requestAnimationFrame(frame);
+window.__doppler={S,emissions,arrival,counted,computeOffline,get P(){return P;}};
+})();
+</script>
+
+</body></html>

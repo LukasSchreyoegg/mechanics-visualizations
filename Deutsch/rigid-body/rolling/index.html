@@ -1,0 +1,639 @@
+<!doctype html><html lang="de"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#090E1A}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style id="language-switch-style">.language-switch{position:fixed;z-index:9999;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));margin:0}.language-switch a{display:inline-block;padding:8px 14px;border:1px solid rgba(200,215,245,.45);border-radius:999px;background:rgba(14,22,38,.94);color:#f4f6fb;text-decoration:none;font:600 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.02em;box-shadow:0 2px 10px rgba(0,0,0,.16);backdrop-filter:blur(8px)}.language-switch a:hover{background:#263653;border-color:#fff}.language-switch a:focus-visible{outline:2px solid #fff;outline-offset:3px}</style></head><body><nav class="language-switch" aria-label="Sprache"><a href="../../../rigid-body/rolling/index.html" hreflang="en" lang="en">English</a></nav>
+<!-- target: mechanics-visualizations/rigid-body/rolling/index.html -->
+<title>Rollendes Rennen</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Kugel, Zylinder, Röhre und Ring rollen die gleiche Steigung hinunter: Derjenige mit dem kleinsten I/(mr²) gewinnt, unabhängig von seiner Masse oder Größe.">
+<style>
+/* Layout: question title + one sentence, full-width race scene (parallel lanes on one incline), three panels (v(t) | energy split | free-body diagram), control row sliders | results | options, folded details, footer. Fixed dark design (Lukas' palette). */
+:root{
+  color-scheme:dark;
+  --bg:#0E1626; --panel:#142035; --line:#26324A; --text:#d6d6d6;
+  --muted:#8e8e94; --strong:#f4f4f4; --radius:14px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html,body{background:var(--bg);color:var(--text)}
+body{font:15px/1.55 var(--font)}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 36px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:1.65rem;line-height:1.25;font-weight:600;margin:0 0 6px;color:var(--strong);text-wrap:balance}
+.lead{margin:0 0 16px;color:var(--muted);max-width:72ch}
+canvas{display:block;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);user-select:none;-webkit-user-select:none}
+.plots{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:1000px){.plots{grid-template-columns:1fr 1fr}.plots canvas:last-child{grid-column:1/-1}}
+@media (max-width:700px){.plots{grid-template-columns:1fr}.plots canvas:last-child{grid-column:auto}}
+.controls{display:grid;grid-template-columns:1fr 1.6fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:1000px){.controls{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px 16px;min-width:0}
+.box h2{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:600}
+.slider{margin-bottom:14px}
+.slider .row{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.slider .row span:last-child{color:var(--strong);white-space:nowrap}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:#d6d6d6}
+.kv{display:grid;grid-template-columns:1fr auto;gap:5px 14px;font-variant-numeric:tabular-nums;margin:10px 0 0}
+.kv dt{color:var(--muted);min-width:0}
+.kv dd{margin:0;text-align:right;color:var(--strong)}
+.kv .sep{grid-column:1/-1;border-top:1px solid var(--line);margin:3px 0}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pill,.btn{border:1px solid #36456A;background:transparent;color:var(--text);border-radius:999px;padding:6px 13px;font:inherit;font-size:.9rem;cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.primary{background:var(--strong);color:var(--bg);border-color:var(--strong)}
+.pill:hover,.btn:hover{border-color:#5C6B88}
+.pill:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible,tr:focus-visible{outline:2px solid #f4f4f4;outline-offset:2px}
+.sub{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:4px 0 8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.note{font-size:.85rem;color:var(--muted);margin:10px 0 0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-top:14px;padding:0 16px}
+summary{cursor:pointer;padding:13px 0;font-weight:600;color:var(--strong)}
+details[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+details .inner{padding-bottom:14px;max-width:84ch}
+.f{font-family:var(--mono);font-size:.9rem;color:var(--strong);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:block;overflow-x:auto;white-space:nowrap;margin:8px 0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:4px 0;width:100%}
+#restab{font-size:.84rem;min-width:470px}
+details table{min-width:520px;width:auto}
+th,td{padding:5px 8px 5px 0;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+#restab tbody tr{cursor:pointer}
+#restab tbody tr:hover td{color:var(--strong)}
+#restab tbody tr.sel td{color:var(--strong);font-weight:600}
+#restab td.slip{color:var(--strong)}
+footer{margin-top:26px;color:var(--muted);font-size:.85rem}
+</style>
+
+<div class="wrap">
+  <h1>Welche Form rollt zuerst die Rampe hinunter?</h1>
+  <p class="lead">Ziehen Sie den runden Griff oben auf der Rampe, um die Steigung zu ändern, und beobachten Sie dann das Rennen: Masse und Größe spielen keine Rolle, nur wie weit die Masse von der Achse entfernt ist.</p>
+
+  <canvas id="scene" tabindex="0" aria-label="Rennen rollender Körper eine Steigung hinab, jeweils eine Spur. Ziehen Sie den Griff oben an der Rampe, um den Winkel zu ändern. Klicken Sie auf einen Körper, um seine Kräfte anzuzeigen."></canvas>
+
+  <div class="plots">
+    <canvas id="plotV" aria-label="Geschwindigkeit gegen Zeit für jeden Körper"></canvas>
+    <canvas id="plotE" aria-label="Energieaufteilung jedes Körpers: verbleibende potentielle Energie, Translation, Rotation und Wärme"></canvas>
+    <canvas id="plotF" aria-label="Freikörperdiagramm des ausgewählten Körpers"></canvas>
+  </div>
+
+  <div class="controls">
+    <section class="box" aria-labelledby="h-sl">
+      <h2 id="h-sl">Einrichten</h2>
+      <div class="slider"><div class="row"><span>Neigungswinkel α</span><span id="v-al"></span></div>
+        <input type="range" id="s-al" min="1" max="60" step="0.5" value="20"></div>
+      <div class="slider"><div class="row"><span>Rampenlänge L</span><span id="v-L"></span></div>
+        <input type="range" id="s-L" min="0.5" max="5" step="0.05" value="2"></div>
+      <div class="slider"><div class="row"><span>Reibungskoeffizient μ</span><span id="v-mu"></span></div>
+        <input type="range" id="s-mu" min="0" max="1" step="0.01" value="0.4"></div>
+      <div class="slider"><div class="row"><span>Masse m (jeder Körper)</span><span id="v-m"></span></div>
+        <input type="range" id="s-m" min="0.1" max="10" step="0.1" value="1"></div>
+      <div class="slider"><div class="row"><span>Radius r (jeder Körper)</span><span id="v-r"></span></div>
+        <input type="range" id="s-r" min="1" max="20" step="0.5" value="5"></div>
+      <div class="slider"><div class="row"><span>Innenradius des Rohrs rᵢ</span><span id="v-k"></span></div>
+        <input type="range" id="s-k" min="0" max="0.95" step="0.01" value="0.6"></div>
+      <div class="sub">Oberfläche</div>
+      <div class="pills" role="group" aria-label="Oberflächenvoreinstellungen">
+        <button class="pill" type="button" data-mu="0.8">Gummi auf Beton</button>
+        <button class="pill" type="button" data-mu="0.4">Holz auf Holz</button>
+        <button class="pill" type="button" data-mu="0.05">Stahl auf Eis</button>
+        <button class="pill" type="button" data-mu="0">Keine Reibung</button>
+      </div>
+    </section>
+
+    <section class="box" aria-labelledby="h-res">
+      <h2 id="h-res">Ergebnisse</h2>
+      <div class="tablewrap"><table id="restab">
+        <thead><tr><th>Körper</th><th>I/(mr²)</th><th>a in m/s²</th><th>t in s</th><th>v_end in m/s</th><th>E_rot/E_kin</th><th>μ benötigt</th></tr></thead>
+        <tbody id="resbody"></tbody>
+      </table></div>
+      <dl class="kv" id="results"></dl>
+      <p class="note">a, t und v_end hängen ab Nur α, L, μ und I/(mr²). Ändern Sie m oder r: Die Rasse bleibt gleich, nur Kräfte, Energien und ω ändern sich.</p>
+    </section>
+
+    <section class="box" aria-labelledby="h-op">
+      <h2 id="h-op">Optionen</h2>
+      <div class="btns">
+        <button class="btn primary" type="button" id="b-start">▶ Erneut starten</button>
+        <button class="btn" type="button" id="b-pause">⏸ Pause</button>
+      </div>
+      <div class="sub">Wiedergaberate</div>
+      <div class="pills" role="group" aria-label="Wiedergaberate">
+        <button class="pill" type="button" data-rate="0.125">⅛×</button>
+        <button class="pill" type="button" data-rate="0.25">¼×</button>
+        <button class="pill" type="button" data-rate="0.5">½×</button>
+        <button class="pill" type="button" data-rate="1">1×</button>
+      </div>
+      <div class="sub">Körper im Rennen</div>
+      <div class="pills" role="group" aria-label="Körper im Rennen" id="bodypills"></div>
+      <div class="sub">Freikörperdiagramm zeigt</div>
+      <div class="pills" role="group" aria-label="Freikörperdiagramm zeigt">
+        <button class="pill" type="button" data-fbd="forces">Kräfte</button>
+        <button class="pill" type="button" data-fbd="comp">Kräfte, mg-Split</button>
+        <button class="pill" type="button" data-fbd="vel">Punktgeschwindigkeiten</button>
+      </div>
+    </section>
+  </div>
+
+  <details id="how">
+    <summary>Wie es funktioniert</summary>
+    <div class="inner">
+      <p><b>Bedienung.</b> Ziehen Sie den runden Griff oben auf der Rampe (oder verwenden Sie den Schieberegler oder die Pfeiltasten bei fokussierter Szene), um den Winkel α festzulegen. Jeder Körper startet aus der Ruhephase an der Startlinie; Das Rennen endet, wenn der Mittelpunkt eines Körpers die Rampenlänge L zurückgelegt hat. Klicken Sie auf einen Körper in der Szene oder auf eine Zeile der Tabelle, um ihn im Freikörperdiagramm anzuzeigen. Jede Veränderung beginnt das Rennen erneut. Die Wiedergaberate bleibt ein ganzes Rennen lang gleich und wird in der Szene angezeigt.</p>
+      <p><b>Energiebild.</b> Alle Körper verlieren die gleiche potentielle Energie m g h mit h = L sin α. Ein rollender Körper muss sich die Zeit zwischen Vorwärtsbewegung und Drehung aufteilen. Rollen ohne Schlupf bedeutet, dass der Kontaktpunkt ruht, also v = ω r. Mit I = β m r²:</p>
+      <span class="f">m g h = ½ m v² + ½ I ω² = ½ m v² (1 + β) ⇒ v_end = √(2 g h / (1 + β))</span>
+      <p>m und r streichen. Nur β = I/(mr²), das dimensionslose Maß dafür, wie weit draußen die Masse sitzt, entscheidet über die Geschwindigkeit. Der Rotationsanteil beträgt E_rot/E_kin = β/(1 + β): 2/7 = 28,6 % für die Kugel, 1/3 für den Zylinder, 1/2 für den Ring.</p>
+      <p><b>Bild erzwingen.</b> Entlang des Hangs zieht die Schwerkraft m g sin α nach unten und die Haftreibung f drückt am Kontaktpunkt nach oben. Reibung ist die einzige Kraft mit einem Drehmoment um den Mittelpunkt:</p>
+      <span class="f">m a = m g sin α − f, I ω̇ = f r, a = r ω̇ ⇒ a = g sin α / (1 + β), f = m g sin α · β/(1 + β)</span>
+      <p>Da die Beschleunigung konstant ist, ist t = √(2L/a) und v_end = ein t.</p>
+      <p><b>Gleiches Ergebnis bezüglich des Kontaktpunkts (Steiner).</b> Ein rollender Körper dreht sich zu jedem Zeitpunkt um seinen Kontaktpunkt P. Bei P wirken Reibung und Normalkraft und haben dort kein Drehmoment; Das tut nur die Schwerkraft mit dem Hebelarm r sin α. Das Trägheitsmoment um P folgt aus dem Parallelachsensatz:</p>
+      <span class="f">I_P = I_S + m r² = (1 + β) m r², m g r sin α = I_P ω̇ ⇒ a = r ω̇ = g sin α / (1 + β)</span>
+      <p>Dies ist auch der Grund, warum in „Punktgeschwindigkeiten“ der Kontaktpunkt bei liegt Rest bewegt sich die Mitte mit v und die Spitze mit 2v.</p>
+      <p><b>Trägheitsmomente.</b> I = ∫ ρ² dm mit ρ dem Abstand von der Achse.</p>
+      <ul>
+        <li>Vollzylinder: dm = (m / (π r²)) · 2π ρ dρ, also I = (2m/r²) ∫₀ʳ ρ³ dρ = ½ m r².</li>
+        <li>Dickes Rohr mit Innenradius rᵢ: Das gleiche Integral von rᵢ nach r mit dm = m · 2ρ dρ / (r² − rᵢ²) ergibt I = ½ m (r² + rᵢ²), also β = (1 + (rᵢ/r)²)/2. Bei rᵢ = 0 handelt es sich um den Vollzylinder, bei rᵢ → r um den dünnen Ring.</li>
+        <li>Massive Kugel: in Scheiben schneiden, I = ∫ ½ (r² − z²) dm(z) = 2/5 m r². Dünne Hohlkugel: 2/3 m r². Dünner Ring: alle Masse im Abstand r, I = m r².</li>
+        <li>Block: Er gleitet ohne Rotation auf einer reibungsfreien Oberfläche, β = 0, a = g sin α. Es ist der Geist, der zeigt, wie schnell reines Gleiten wäre.</li>
+      </ul>
+      <p><b>Rollen oder Rutschen.</b> Haftreibung kann höchstens μ m g cos α liefern. Das Rollen erfordert f = m g sin α · β/(1 + β), also rollt ein Körper nur, wenn</p>
+      <span class="f">μ ≥ μ_needed = tan α · β/(1 + β)</span>
+      <p>Der Ring benötigt die meiste Reibung und beginnt zuerst zu rutschen. Ein rutschender Körper erfährt Bewegungsreibung μ m g cos α (hier μ_statisch = μ_kinetisch): a = g (sin α − μ cos α), ω̇ = μ g cos α / (β r). Dann dreht es sich für seine Geschwindigkeit zu langsam, v − ω r wächst und die Reibungsarbeit wird in Wärme Q = μ m g cos α · (Schlupfstrecke). Bei μ = 0 dreht sich nichts und jeder Körper ist mit dem Block verbunden.</p>
+      <p><b>Energiebuchhaltung.</b> Beim reinen Rollen leistet die Haftreibung keine Arbeit (sie wirkt an einem Ruhepunkt), also ist m g h = E_trans + E_rot genau. Das Energiediagramm zeigt für jeden Körper im aktuellen Moment die noch verbleibende potentielle Energie, Translation, Rotation und Wärme.</p>
+      <p><b>Lagrange (Theo 1).</b> Die Rollbedingung x = r φ ist eine holonome Einschränkung. Mit x entlang der Steigung ist L = ½ (m + I/r²) ẋ² + m g x sin α, und die Euler-Lagrange-Gleichung ergibt (m + I/r²) ẍ = m g sin α, das gleiche a, ohne jemals die Reibungskraft zu berechnen.</p>
+      <p><b>Numerik.</b> Die Simulation verwendet nicht in jedem Zeitschritt die oben genannten Formeln. Es löst das Kontaktproblem: Zuerst geht es vom Rollen aus und löst m a = m g sin α − f, I ω̇ = f r, a = r ω̇ für f; wenn f größer ist als μ N, wird auf Schlupf mit f = μ N umgeschaltet. Positionen und Winkel werden mit der Geschwindigkeit Verlet bei Δt = 0,25 ms vorgeschoben; Für konstante Kräfte ist dies genau, und die Endzeit wird durch Lösen der quadratischen Gleichung im letzten Schritt ermittelt. Die folgende Prüfung führt auch einen gröberen Integrator erster Ordnung aus, um die Konvergenz zu zeigen.</p>
+      <p><b>Echte Werte.</b> Typische Haftreibungskoeffizienten: Gummi auf trockenem Beton 0,6–0,85, Holz auf Holz 0,25–0,5, Stahl auf Eis etwa 0,03–0,05. Die Voreinstellungen verwenden 0,8, 0,4 und 0,05.</p>
+      <p><b>Modell und Grenzen.</b> Starre Körper auf einer starren Oberfläche; kein Rollwiderstand (in Wirklichkeit verformt sich der Kontakt und ein weicher Reifen oder ein Gummiball verliert bei jeder Drehung etwas Energie); kein Luftwiderstand; ein Koeffizient für statische und kinetische Reibung; einheitliche Körper mit gleicher Masse und gleichem Radius; Das Rennen endet an der Ziellinie. Körper werden größer als maßstabsgetreu gezeichnet, wenn der wahre Radius zu klein wäre, um gesehen zu werden. Ein echter Hohlzylinder mit geschlossenen Enden oder einer unebenen Wand weist einen β-Wert zwischen den angezeigten Werten auf.</p>
+      <p><b>Weitere Anwendungen</b> Die Neigungsseite (der Gleitblock mit Reibung), die Energielandschaft (eine rollende Kugel hat eine effektive Masse m(1 + β)), die freie Rotation und das Gyroskop (Trägheitsmomente und L = I ω), das physikalische Pendel mit T = 2π √(I_P/(m g d)) und Steiner und in Theo 1 jedes Problem mit einer Rollbeschränkung.</p>
+    </div>
+  </details>
+
+  <details id="check">
+    <summary>Numerischer Vergleich mit der analytischen Lösung</summary>
+    <div class="inner" id="check-body"></div>
+  </details>
+
+  <footer><a href="https://github.com/LukasSchreyoegg" style="text-decoration: underline; margin-right: 20px">GitHub</a><a href="mailto:lukas.schreyoegg@tum.de" style="text-decoration: underline">lukas.schreyoegg@tum.de</a></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const PI=Math.PI, TAU=2*PI, DEG=PI/180, G=9.81;
+const COL={panel:'#142035',line:'#26324A',text:'#d6d6d6',muted:'#8e8e94',strong:'#f4f4f4',faint:'rgba(214,214,214,0.18)',grid:'rgba(214,214,214,0.07)',bgT:'rgba(20,32,53,0.85)'};
+const FONT='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+const $=id=>document.getElementById(id);
+const reduce=window.matchMedia&&window.matchMedia('(bevorzugt reduzierte Bewegung: reduzieren)').matches;
+
+/* ---------- bodies ---------- */
+const BODIES=[
+  {id:'block',name:'Block, keine Reibung',short:'Klotz',beta:()=>0,frac:'0',shade:'#8e8e94',dash:[2,3]},
+  {id:'sphere',name:'Massive Kugel',short:'Kugel',beta:()=>0.4,frac:'2/5',shade:'#f4f4f4',dash:[]},
+  {id:'cyl',name:'Vollzylinder',short:'Zylinder',beta:()=>0.5,frac:'1/2',shade:'#c8c8cc',dash:[]},
+  {id:'shell',name:'Hohlkugel',short:'Schale',beta:()=>2/3,frac:'2/3',shade:'#b4b4ba',dash:[7,3]},
+  {id:'tube',name:'Dickes Rohr',short:'Rohr',beta:()=>(1+S.k*S.k)/2,frac:null,shade:'#a8a8ae',dash:[9,3,2,3]},
+  {id:'ring',name:'Dünner Ring',short:'Ring',beta:()=>1,frac:'1',shade:'#e4e4e8',dash:[1.5,3]}];
+const BY={};BODIES.forEach(b=>BY[b.id]=b);
+
+/* ---------- state ---------- */
+const S={al:20*DEG,L:2,mu:0.4,m:1,r:0.05,k:0.6,rate:1,
+  show:{block:true,sphere:true,cyl:true,shell:false,tube:true,ring:true},
+  sel:'ring',fbd:'forces',
+  running:!reduce,t:0,done:false,st:{},hist:{},dragging:null,frozen:null};
+const DT=2.5e-4;
+
+function shown(){return BODIES.filter(b=>S.show[b.id]);}
+
+/* ---------- analytic solution ---------- */
+function analytic(b){
+  const gs=G*Math.sin(S.al),gc=G*Math.cos(S.al),m=S.m,r=S.r,L=S.L,beta=b.beta(),E0=m*G*L*Math.sin(S.al);
+  let a,aw,f,rolls,muReq;
+  if(b.id==='block'){a=gs;aw=0;f=0;rolls=false;muReq=0;}
+  else{
+    muReq=Math.tan(S.al)*beta/(1+beta);
+    if(S.mu>=muReq-1e-12){rolls=true;a=gs/(1+beta);f=m*gs*beta/(1+beta);aw=a/r;}
+    else{rolls=false;a=gs-S.mu*gc;f=S.mu*m*gc;aw=S.mu*gc/(beta*r);}
+  }
+  const t=Math.sqrt(2*L/a),v=a*t,w=aw*t,I=beta*m*r*r;
+  const Etr=0.5*m*v*v,Erot=0.5*I*w*w,slipDist=0.5*(a-r*aw)*t*t,Q=f*slipDist;
+  const aSteiner=b.id==='block'?gs:(rolls?m*G*r*r*Math.sin(S.al)/(I+m*r*r):NaN);
+  return {a,aw,f,rolls,muReq,t,v,w,I,beta,Etr,Erot,Q,E0,N:m*gc,aSteiner,slipDist};
+}
+
+/* ---------- simulation: contact problem solved every step ---------- */
+function forces(b,st){
+  const m=S.m,r=S.r,gs=G*Math.sin(S.al),N=m*G*Math.cos(S.al);
+  if(b.id==='block')return {a:gs,aw:0,f:0,mode:'slides'};
+  const I=b.beta()*m*r*r,slip=st.v-st.w*r;
+  if(Math.abs(slip)<1e-10){
+    // assume rolling: m a = m g sinα − f,  I ω̇ = f r,  a = r ω̇  →  f = m g sinα / (1 + m r²/I)
+    const f=m*gs/(1+m*r*r/I);
+    if(f<=S.mu*N*(1+1e-12))return {a:gs-f/m,aw:f*r/I,f,mode:'rolls'};
+    const fk=S.mu*N;return {a:gs-fk/m,aw:fk*r/I,f:fk,mode:'slips'};
+  }
+  const fk=S.mu*N*Math.sign(slip);return {a:gs-fk/m,aw:fk*r/I,f:fk,mode:'slips'};
+}
+function newState(){return {s:0,v:0,phi:0,w:0,Q:0,tf:null,mode:'',f:0,a:0,aw:0};}
+function stepBody(b,st,h,t0){
+  if(st.tf!==null)return;
+  const F=forces(b,st);st.mode=F.mode;st.f=F.f;st.a=F.a;st.aw=F.aw;
+  let tau=h;const rem=S.L-st.s;
+  if(st.v*h+0.5*F.a*h*h>=rem){tau=F.a>0?(-st.v+Math.sqrt(st.v*st.v+2*F.a*rem))/F.a:rem/st.v;}
+  const slip=st.v-st.w*S.r,slipRate=F.a-S.r*F.aw;
+  st.Q+=F.f*(slip*tau+0.5*slipRate*tau*tau);
+  st.s+=st.v*tau+0.5*F.a*tau*tau;st.v+=F.a*tau;
+  st.phi+=st.w*tau+0.5*F.aw*tau*tau;st.w+=F.aw*tau;
+  if(F.mode==='rolls')st.w=st.v/S.r; // keep the constraint free of rounding drift
+  if(tau<h){st.s=S.L;st.tf=t0+tau;}
+}
+/* first-order comparison integrator (semi-implicit Euler), same force solver */
+function eulerFinish(b,dt){
+  const st=newState();let t=0;
+  for(let i=0;i<5e7;i++){const F=forces(b,st);const v1=st.v+F.a*dt,s1=st.s+v1*dt;
+    if(s1>=S.L)return t+dt*(S.L-st.s)/(s1-st.s);
+    st.v=v1;st.s=s1;st.w+=F.aw*dt;if(F.mode==='rolls')st.w=st.v/S.r;t+=dt;}
+  return NaN;}
+
+let AN={};
+function restart(keepPaused){
+  AN={};BODIES.forEach(b=>AN[b.id]=analytic(b));
+  S.t=0;S.done=false;S.st={};S.hist={};
+  BODIES.forEach(b=>{S.st[b.id]=newState();S.hist[b.id]=[[0,0]];});
+  if(!keepPaused)S.running=true;
+  renderPanel();renderCheck();
+}
+function advance(dtReal){
+  if(S.done)return;
+  const simT=dtReal*S.rate,n=Math.max(1,Math.ceil(simT/DT-1e-9)),h=simT/n;
+  const list=shown();
+  for(let i=0;i<n;i++){
+    for(const b of list)stepBody(b,S.st[b.id],h,S.t);
+    S.t+=h;
+    if(list.every(b=>S.st[b.id].tf!==null)){S.done=true;S.t=Math.max(...list.map(b=>S.st[b.id].tf));break;}
+  }
+  for(const b of list){const st=S.st[b.id];const H=S.hist[b.id];
+    const tt=st.tf!==null?st.tf:S.t;if(H[H.length-1][0]<tt)H.push([tt,st.v]);}
+}
+
+/* ---------- formatting ---------- */
+function f(x,n){if(!isFinite(x))return '—';return x.toFixed(n).replace('-','−');}
+function sig(x,s){if(!isFinite(x))return '—';if(Math.abs(x)<1e-12)return '0';const a=Math.abs(x);const dd=Math.max(0,s-1-Math.floor(Math.log10(a)));return x.toFixed(Math.min(dd,8)).replace('-','−');}
+function supr(n){const M={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};return String(n).split('').map(c=>M[c]).join('');}
+function sci(x){if(!isFinite(x))return '—';if(x===0)return '0 (exact)';if(Math.abs(x)<2e-15)return '< 2·10⁻¹⁵ (rounding)';const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2)return sig(x,3);const m=x/Math.pow(10,e);return m.toFixed(1)+'·10'+supr(e);}
+function pct(x){return (x*100).toFixed(1)+' %';}
+function ordinal(n){return n+(n===1?'st':n===2?'nd':n===3?'rd':'th');}
+function niceStep(span,n){const raw=span/n;const p=Math.pow(10,Math.floor(Math.log10(raw)));const m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;}
+function fmtTick(v,st){const dd=Math.max(0,-Math.floor(Math.log10(st)+1e-9));return v.toFixed(dd).replace('-','−');}
+function rateText(){return S.rate===1?'Echtzeit':S.rate===0.5?'½ speed':S.rate===0.25?'¼ speed':'⅛ speed';}
+function betaText(b){return b.frac||f(b.beta(),3);}
+
+/* ---------- canvas helpers ---------- */
+function setup(cv,h){const w=cv.clientWidth||cv.parentElement.clientWidth,dpr=window.devicePixelRatio||1;
+  cv.style.height=h+'px';const bw=Math.round(w*dpr),bh=Math.round(h*dpr);if(cv.width!==bw)cv.width=bw;if(cv.height!==bh)cv.height=bh;
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);c.fillStyle=COL.panel;c.fillRect(0,0,w,h);return {c,w,h};}
+function txt(c,t,x,y,o){o=o||{};const size=o.size||12;c.font=(o.w||'400')+' '+size+'px '+FONT;c.fillStyle=o.c||COL.text;
+  c.textAlign=o.al||'left';c.textBaseline=o.bl||'alphabetic';
+  if(o.max){let sz=size;while(c.measureText(t).width>o.max&&sz>9.5){sz-=0.5;c.font=(o.w||'400')+' '+sz+'px '+FONT;}}
+  if(!o.rot){const cw=c.canvas.clientWidth;if(cw){const wd=c.measureText(t).width;const al=c.textAlign;const left=al==='center'?x-wd/2:al==='right'?x-wd:x;
+    x+=Math.max(0,4-left)-Math.max(0,left+wd-(cw-4));}}
+  c.save();if(o.rot){c.translate(x,y);c.rotate(o.rot);x=0;y=0;}
+  if(o.bg){const wd=c.measureText(t).width,hh=size+5;let bx=x;if(c.textAlign==='center')bx-=wd/2;else if(c.textAlign==='right')bx-=wd;
+    const by=c.textBaseline==='middle'?y-hh/2:c.textBaseline==='top'?y-2:y-size;c.fillStyle=COL.bgT;c.fillRect(bx-3,by-1,wd+6,hh);c.fillStyle=o.c||COL.text;}
+  c.fillText(t,x,y);c.restore();}
+function ln(c,x1,y1,x2,y2,col,w,dash){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=col;c.lineWidth=w||1;c.setLineDash(dash||[]);c.stroke();c.setLineDash([]);}
+function arrow(c,x1,y1,x2,y2,col,w){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,hl=Math.min(10,L*0.45);
+  ln(c,x1,y1,x2-ux*hl*0.6,y2-uy*hl*0.6,col,w);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-ux*hl-uy*hl*0.45,y2-uy*hl+ux*hl*0.45);c.lineTo(x2-ux*hl+uy*hl*0.45,y2-uy*hl-ux*hl*0.45);c.closePath();c.fillStyle=col;c.fill();}
+
+/* draws one body (centre x,y, drawn radius R, display angle phi) */
+function drawBody(c,b,x,y,R,phi,sel){
+  const s=b.shade;c.save();
+  if(b.id==='block'){
+    const a=S.al;c.translate(x,y);c.rotate(a);
+    c.beginPath();c.roundRect?c.roundRect(-R,-R,2*R,2*R,3):c.rect(-R,-R,2*R,2*R);
+    c.fillStyle='rgba(142,142,148,0.12)';c.fill();c.setLineDash([4,3]);c.strokeStyle=sel?COL.strong:s;c.lineWidth=sel?2:1.5;c.stroke();c.setLineDash([]);
+    c.restore();return;}
+  if(b.id==='sphere'){const g=c.createRadialGradient(x-R*0.35,y-R*0.4,R*0.1,x,y,R);g.addColorStop(0,'#ffffff');g.addColorStop(0.55,'#bdbdc2');g.addColorStop(1,'#5F6E8B');
+    c.beginPath();c.arc(x,y,R,0,TAU);c.fillStyle=g;c.fill();}
+  else if(b.id==='cyl'){c.beginPath();c.arc(x,y,R,0,TAU);c.fillStyle=s;c.fill();}
+  else if(b.id==='shell'){const g=c.createRadialGradient(x-R*0.35,y-R*0.4,R*0.1,x,y,R);g.addColorStop(0,'rgba(255,255,255,0.28)');g.addColorStop(1,'rgba(180,180,186,0.05)');
+    c.beginPath();c.arc(x,y,R,0,TAU);c.fillStyle=g;c.fill();c.lineWidth=Math.max(1.5,R*0.1);c.strokeStyle=s;c.beginPath();c.arc(x,y,R-c.lineWidth/2,0,TAU);c.stroke();}
+  else if(b.id==='tube'){const ri=Math.max(S.k*R,0);c.beginPath();c.arc(x,y,R,0,TAU);c.arc(x,y,ri,0,TAU,true);c.fillStyle=s;c.fill('evenodd');}
+  else if(b.id==='ring'){const wdt=Math.max(2,R*0.12);c.beginPath();c.arc(x,y,R,0,TAU);c.arc(x,y,R-wdt,0,TAU,true);c.fillStyle=s;c.fill('evenodd');}
+  // rotation marker: spoke and a dot on the rim
+  const ex=x+Math.cos(phi)*R*0.82,ey=y+Math.sin(phi)*R*0.82;
+  const dark=(b.id==='sphere'||b.id==='cyl');
+  ln(c,x,y,ex,ey,dark?'#18233A':'rgba(214,214,214,0.55)',Math.max(1.5,R*0.09));
+  c.beginPath();c.arc(ex,ey,Math.max(1.8,R*0.13),0,TAU);c.fillStyle=dark?'#18233A':COL.strong;c.fill();
+  c.beginPath();c.arc(x,y,Math.max(1.2,R*0.07),0,TAU);c.fillStyle=dark?'#18233A':COL.text;c.fill();
+  if(sel){c.beginPath();c.arc(x,y,R+4,0,TAU);c.strokeStyle=COL.strong;c.lineWidth=1.3;c.setLineDash([3,3]);c.stroke();c.setLineDash([]);}
+  c.restore();
+}
+
+/* ---------- scene layout ---------- */
+const scene=$('scene');let SL=null;
+function labelFor(b,narrow,withTime){
+  let t=narrow?b.short:b.name;
+  if(withTime){const st=S.st[b.id];if(st&&st.tf!==null){t+=narrow?' '+ordinal(rankOf(b)):' · '+f(st.tf,3)+' s · '+ordinal(rankOf(b));}}
+  return t;}
+function rankOf(b){const me=S.st[b.id].tf;let r=1;for(const o of shown()){const t=S.st[o.id].tf;if(o.id!==b.id&&t!==null&&t<me-1e-9)r++;}return r;}
+function layout(al,frozen){
+  const w=scene.clientWidth||scene.parentElement.clientWidth,narrow=w<620,h=narrow?340:470;
+  const c=Math.cos(al),s=Math.sin(al),list=shown(),N=list.length;
+  const ctx=scene.getContext('2d');ctx.font='400 '+(narrow?11.5:12.5)+'px '+FONT;
+  let LabW=0;for(const b of list)LabW=Math.max(LabW,ctx.measureText(labelFor(b,narrow,false)+(narrow?' 1st':' · 0.000 s · 1st')).width);
+  LabW*=1.06;
+  const mL=14,mR=16,mT=36,mB=46,W=w-mL-mR,H=h-mT-mB,tail=28;
+  let rpx=14,Lpx=100,sp,Q,gapL;
+  const calc=()=>{sp=2*rpx+(narrow?14:18);Q=(N-1)*sp+2*rpx+8;gapL=rpx+12;};
+  if(frozen){
+    rpx=frozen.rpx;calc();Lpx=frozen.Lpx;
+    Lpx=Math.min(Lpx,(frozen.By-mT-Q*c)/Math.max(s,1e-6),(frozen.Bx-mL-LabW-gapL)/c);
+    Lpx=Math.max(Lpx,60);
+    const P0x=frozen.Bx-Lpx*c,P0y=frozen.By-Lpx*s;
+    return {w,h,narrow,c,s,Lpx,rpx,sp,Q,P0x,P0y,Bx:frozen.Bx,By:frozen.By,N,list,LabW,gapL};}
+  for(let it=0;it<4;it++){calc();
+    const Lw=(W-LabW-gapL-Q*s-tail)/c,Lh=s>1e-6?(H-Q*c)/s:1e9;Lpx=Math.max(60,Math.min(Lw,Lh));
+    rpx=Math.min(narrow?13:18,Math.max(7,S.r/S.L*Lpx));}
+  calc();
+  const bw=LabW+gapL+Lpx*c+Q*s+tail,bh=Q*c+Lpx*s;
+  const P0x=mL+Math.max(0,(W-bw)/2)+LabW+gapL,P0y=mT+Math.max(0,(H-bh)/2)+Q*c;
+  return {w,h,narrow,c,s,Lpx,rpx,sp,Q,P0x,P0y,Bx:P0x+Lpx*c,By:P0y+Lpx*s,N,list,LabW,gapL};
+}
+function laneQ(i){return (SL.N-1-i)*SL.sp;}
+function bodyCenter(i,sm){const t=sm/S.L*SL.Lpx,q=laneQ(i)+SL.rpx;return [SL.P0x+t*SL.c+q*SL.s,SL.P0y+t*SL.s-q*SL.c];}
+const HOFF=15;
+function handlePos(){return [SL.P0x,SL.P0y+HOFF];}
+function dispPhi(b,phi){return b.id==='block'?0:phi*(S.r*SL.Lpx/S.L)/SL.rpx;}
+
+function drawScene(){
+  SL=layout(S.al,S.frozen);const {c,w,h}=setup(scene,SL.h);
+  const {P0x,P0y,Bx,By,Lpx,Q,rpx}=SL,cs=SL.c,sn=SL.s;
+  // wedge and floor
+  c.beginPath();c.moveTo(P0x,P0y);c.lineTo(P0x,By);c.lineTo(Bx,By);c.closePath();c.fillStyle='#172238';c.fill();
+  c.save();c.clip();c.strokeStyle='rgba(214,214,214,0.06)';c.lineWidth=1;for(let x=P0x-400;x<Bx+400;x+=10){c.beginPath();c.moveTo(x,By);c.lineTo(x+400,By-400);c.stroke();}c.restore();
+  ln(c,P0x,P0y,P0x,By,COL.muted,1);
+  ln(c,Math.max(8,P0x-20),By,Math.min(w-8,Bx+Q*sn+24),By,COL.text,1.5);
+  // lanes
+  SL.list.forEach((b,i)=>{const q=laneQ(i);
+    const x0=P0x+q*sn,y0=P0y-q*cs,x1=Bx+q*sn,y1=By-q*cs;ln(c,x0,y0,x1,y1,i===SL.N-1?COL.strong:COL.text,i===SL.N-1?2:1.4);});
+  // start / finish lines
+  ln(c,P0x,P0y,P0x+(Q+4)*sn,P0y-(Q+4)*cs,COL.faint,1,[4,4]);
+  ln(c,Bx,By,Bx+(Q+4)*sn,By-(Q+4)*cs,COL.muted,1,[4,4]);
+  txt(c,'start',P0x+(Q+8)*sn,P0y-(Q+8)*cs,{size:11.5,c:COL.muted,al:'center',bl:'bottom'});
+  txt(c,'finish',Bx+(Q+8)*sn,By-(Q+8)*cs,{size:11.5,c:COL.muted,al:'center',bl:'bottom'});
+  // dimensions
+  const hm=S.L*Math.sin(S.al);
+  txt(c,'h = '+f(hm,2)+' m',P0x-8,Math.max((P0y+By)/2,P0y+HOFF+20),{size:11.5,c:COL.text,al:'right',bl:'middle',bg:true});
+  const mx=(P0x+Bx)/2,my=(P0y+By)/2;
+  if(!SL.narrow)txt(c,'L = '+f(S.L,2)+' m',mx-sn*14,my+cs*14,{size:11.5,c:COL.text,al:'center',bl:'middle',rot:S.al,bg:true});
+  const ar=Math.min(46,Lpx*0.22);c.beginPath();c.arc(Bx,By,ar,PI,PI+S.al);c.strokeStyle=COL.text;c.lineWidth=1.2;c.stroke();
+  const am=PI+S.al/2,small=S.al<14*DEG;
+  txt(c,'α = '+f(S.al/DEG,1)+'°',small?Bx-ar-8:Bx+Math.cos(am)*(ar+10),small?By+14:By+Math.sin(am)*(ar+10),{size:12,c:COL.strong,al:'right',bl:small?'top':'middle',bg:true});
+  // handle
+  const [hx,hy]=handlePos();c.beginPath();c.arc(hx,hy,9,0,TAU);c.fillStyle=S.dragging?COL.strong:COL.panel;c.fill();c.lineWidth=2;c.strokeStyle=COL.strong;c.stroke();
+  c.beginPath();c.arc(hx,hy,3,0,TAU);c.fillStyle=S.dragging?COL.panel:COL.strong;c.fill();
+  // labels and bodies
+  SL.list.forEach((b,i)=>{const [sx,sy]=bodyCenter(i,0);
+    const lx=sx-rpx-8,ly=sy;
+    txt(c,labelFor(b,SL.narrow,true),lx,ly,{size:SL.narrow?11.5:12.5,c:b.id===S.sel?COL.strong:COL.text,w:b.id===S.sel?'600':'400',al:'right',bl:'middle'});});
+  SL.list.forEach((b,i)=>{const st=S.dragging?newState():S.st[b.id];const [x,y]=bodyCenter(i,st.s);drawBody(c,b,x,y,rpx,dispPhi(b,st.phi),b.id===S.sel);});
+  // bottom row
+  txt(c,'t = '+f(S.t,3)+' s',16,h-14,{size:13,c:COL.strong,w:'600'});
+  txt(c,rateText()+(S.done?'  · Rennen über':S.running||S.dragging?'':'  ·  pausiert'),w-16,h-14,{size:12.5,c:COL.muted,al:'right'});
+  if(!SL.narrow)txt(c,'g = 9.81 m/s²   μ = '+f(S.mu,2)+'   r = '+sig(S.r*100,3)+' cm'+(rpx>S.r/S.L*Lpx+0.5?' (größer dargestellt)':''),w/2,h-14,{size:12,c:COL.muted,al:'center'});
+  else txt(c,'L = '+f(S.L,2)+' m   μ = '+f(S.mu,2)+'   g = 9.81 m/s²',16,20,{size:12,c:COL.muted});
+}
+
+/* ---------- plot v(t) ---------- */
+const plotV=$('plotV'),plotE=$('plotE'),plotF=$('plotF');
+function axes(c,A,xt,yt){
+  for(const t of xt)ln(c,t.p,A.y,t.p,A.y+A.h,COL.grid,1);
+  for(const t of yt)ln(c,A.x,t.p,A.x+A.w,t.p,COL.grid,1);
+  c.strokeStyle='#303E5F';c.lineWidth=1;c.strokeRect(A.x+0.5,A.y+0.5,A.w-1,A.h-1);
+  for(const t of xt){ln(c,t.p,A.y+A.h,t.p,A.y+A.h+4,COL.muted,1);txt(c,t.l,t.p,A.y+A.h+16,{size:11,c:COL.muted,al:'center'});}
+  for(const t of yt){ln(c,A.x-4,t.p,A.x,t.p,COL.muted,1);txt(c,t.l,A.x-7,t.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}
+}
+function ticks(r0,r1,toP,n){const st=niceStep(r1-r0,n);const out=[];for(let v=Math.ceil(r0/st-1e-9)*st;v<=r1+1e-9;v+=st){const vv=Math.abs(v)<st*1e-6?0:v;out.push({p:toP(vv),l:fmtTick(vv,st)});}return out;}
+const PH=260;
+function drawPlotV(){
+  const {c,w,h}=setup(plotV,PH);const list=shown();
+  txt(c,'Geschwindigkeit v(t) in m/s',16,22,{size:13,w:'600',c:COL.strong});
+  txt(c,'— Lauf - - exakt',w-16,22,{size:11.5,c:COL.muted,al:'right'});
+  const A={x:44,y:36,w:w-44-78,h:h-36-42};
+  const tmax=Math.max(...list.map(b=>AN[b.id].t))*1.04,vmax=Math.max(...list.map(b=>AN[b.id].v))*1.08;
+  const X=t=>A.x+t/tmax*A.w,Y=v=>A.y+A.h-v/vmax*A.h;
+  axes(c,A,ticks(0,tmax,X,Math.max(3,Math.floor(A.w/70))),ticks(0,vmax,Y,4));
+  txt(c,'t in s',A.x+A.w,h-6,{size:11,c:COL.muted,al:'right'});
+  const ends=[];
+  for(const b of list){const an=AN[b.id];
+    ln(c,X(0),Y(0),X(an.t),Y(an.v),COL.faint,1.2,[5,4]);
+    const H=S.hist[b.id];c.beginPath();H.forEach((p,i)=>i?c.lineTo(X(p[0]),Y(p[1])):c.moveTo(X(p[0]),Y(p[1])));
+    c.strokeStyle=b.id===S.sel?COL.strong:b.shade;c.lineWidth=b.id===S.sel?2.6:1.7;c.setLineDash(b.dash);c.stroke();c.setLineDash([]);
+    c.beginPath();c.arc(X(an.t),Y(an.v),3,0,TAU);c.fillStyle=b.shade;c.fill();
+    ends.push({b,x:X(an.t),y:Y(an.v)});}
+  // labels right of the end points, pushed apart vertically
+  // labels in a column right of the plot, pushed apart vertically, with leader lines
+  ends.forEach(e=>e.ly=e.y);ends.sort((p,q)=>p.ly-q.ly);for(let i=1;i<ends.length;i++)if(ends[i].ly-ends[i-1].ly<14)ends[i].ly=ends[i-1].ly+14;
+  const over=ends.length?Math.max(0,ends[ends.length-1].ly-(A.y+A.h)):0;ends.forEach(e=>e.ly-=over);
+  const lx=A.x+A.w+10;
+  for(const e of ends){ln(c,e.x+3,e.y,lx-3,e.ly,COL.faint,1);txt(c,e.b.short,lx,e.ly,{size:11,c:e.b.id===S.sel?COL.strong:COL.text,bl:'middle',w:e.b.id===S.sel?'600':'400'});}
+}
+/* ---------- plot energy ---------- */
+function drawPlotE(){
+  const {c,w,h}=setup(plotE,PH);const list=shown();
+  const E0=S.m*G*S.L*Math.sin(S.al);
+  txt(c,'Energieaufteilung, m g h = '+sig(E0,3)+' J',16,22,{size:13,w:'600',c:COL.strong,max:w-32});
+  // legend
+  const lg=[['translation',COL.strong,'fill'],['rotation','#7a7a80','fill'],['heat','hatch','hatch'],['Potenzial übrig',null,'outline']];
+  let lx=16;const ly=40;c.font='400 11px '+FONT;
+  for(const [name,col,kind] of lg){drawSeg(c,lx,ly-8,12,10,kind,col);txt(c,name,lx+16,ly,{size:11,c:COL.muted});lx+=16+c.measureText(name).width+14;}
+  const top=54,rowH=Math.min(30,(h-top-10)/Math.max(1,list.length)),labW=w<420?62:96,valW=w<420?76:92;
+  const bx=16+labW,bw=w-bx-valW-12;
+  list.forEach((b,i)=>{const st=S.dragging?newState():S.st[b.id];const y=top+i*rowH,bh=Math.min(14,rowH-10);
+    const I=b.beta()*S.m*S.r*S.r,Et=0.5*S.m*st.v*st.v,Er=0.5*I*st.w*st.w,Q=st.Q,Ep=Math.max(0,E0-Et-Er-Q);
+    txt(c,w<420?b.short:b.name,16,y+bh/2+1,{size:11.5,c:b.id===S.sel?COL.strong:COL.text,bl:'middle',max:labW-6,w:b.id===S.sel?'600':'400'});
+    let x=bx;const sc=bw/E0;
+    drawSeg(c,x,y,Et*sc,bh,'fill',COL.strong);x+=Et*sc;
+    drawSeg(c,x,y,Er*sc,bh,'fill','#7a7a80');x+=Er*sc;
+    drawSeg(c,x,y,Q*sc,bh,'hatch');x+=Q*sc;
+    drawSeg(c,x,y,Ep*sc,bh,'outline');
+    const ek=Et+Er;txt(c,ek>1e-12?'rot '+pct(Er/ek):'rot —',w-12,y+bh/2+1,{size:11,c:COL.muted,al:'right',bl:'middle'});
+  });
+}
+function drawSeg(c,x,y,wd,hh,kind,col){if(wd<=0.2)return;
+  if(kind==='fill'){c.fillStyle=col;c.fillRect(x,y,wd,hh);}
+  else if(kind==='hatch'){c.save();c.beginPath();c.rect(x,y,wd,hh);c.clip();c.fillStyle='rgba(214,214,214,0.12)';c.fillRect(x,y,wd,hh);c.strokeStyle=COL.text;c.lineWidth=1;for(let k=x-hh;k<x+wd;k+=4){c.beginPath();c.moveTo(k,y+hh);c.lineTo(k+hh,y);c.stroke();}c.restore();}
+  else{c.strokeStyle='#515F7A';c.lineWidth=1;c.strokeRect(x+0.5,y+0.5,Math.max(0,wd-1),hh-1);}}
+
+/* ---------- free-body diagram ---------- */
+function drawPlotF(){
+  const {c,w,h}=setup(plotF,PH);const b=BY[S.sel];if(!b||!S.show[b.id]){txt(c,'Wählen Sie einen Körper aus',16,22,{size:13,c:COL.muted});return;}
+  const an=AN[b.id],st=S.dragging?newState():S.st[b.id],F=S.dragging?forces(b,newState()):forces(b,st);
+  const mode=st.tf!==null?(an.rolls?'rolls':b.id==='block'?'slides':'slips'):F.mode;
+  txt(c,b.name+(b.id==='block'?' (gleitet, keine Reibung)':' · '+(mode==='rolls'?'rolls':'slips')),16,22,{size:13,w:'600',c:COL.strong,max:w-32});
+  const cs=Math.cos(S.al),sn=Math.sin(S.al),u=[cs,sn],n=[sn,-cs];
+  const R=Math.min(46,h*0.17),cx=w*0.47,cy=h*0.52;
+  c.save();c.beginPath();c.rect(0,32,w,h-32-26);c.clip();
+  const P=[cx-R*n[0],cy-R*n[1]];
+  // slope through the contact point
+  const Ls=Math.max(w,h);ln(c,P[0]-u[0]*Ls,P[1]-u[1]*Ls,P[0]+u[0]*Ls,P[1]+u[1]*Ls,COL.text,1.6);
+  c.save();c.beginPath();c.moveTo(P[0]-u[0]*Ls,P[1]-u[1]*Ls);c.lineTo(P[0]+u[0]*Ls,P[1]+u[1]*Ls);c.lineTo(P[0]+u[0]*Ls+Ls*0,h+Ls);c.lineTo(P[0]-u[0]*Ls,h+Ls);c.closePath();c.fillStyle='#172238';c.fill();c.restore();
+  ln(c,P[0]-u[0]*Ls,P[1]-u[1]*Ls,P[0]+u[0]*Ls,P[1]+u[1]*Ls,COL.text,1.6);
+  const phi=b.id==='block'?0:st.phi*(S.r>0?1:0);
+  // draw body at fixed size; the marker turns with the physical angle
+  drawBody(c,b,cx,cy,R,phi,false);
+  const mg=S.m*G,kF=Math.min(76,h*0.29)/mg;
+  if(S.fbd!=='vel'){
+    // weight
+    arrow(c,cx,cy,cx,cy+mg*kF,COL.strong,2.2);
+    txt(c,'mg = '+sig(mg,3)+' N',cx+8,cy+mg*kF-2,{size:11.5,c:COL.strong,bg:true});
+    if(S.fbd==='comp'){const gp=mg*sn*kF,gn=mg*cs*kF;
+      arrow(c,cx,cy,cx+u[0]*gp,cy+u[1]*gp,COL.muted,1.5);arrow(c,cx,cy,cx-n[0]*gn,cy-n[1]*gn,COL.muted,1.5);
+      ln(c,cx+u[0]*gp,cy+u[1]*gp,cx,cy+mg*kF,COL.faint,1,[3,3]);ln(c,cx-n[0]*gn,cy-n[1]*gn,cx,cy+mg*kF,COL.faint,1,[3,3]);
+      txt(c,'mg sin α = '+sig(mg*sn,3)+' N',cx+u[0]*gp+6,cy+u[1]*gp+4,{size:11,c:COL.muted,bl:'top',bg:true});
+      // angle α between mg and −n
+      const a0=Math.atan2(-n[1],-n[0]);c.beginPath();c.arc(cx,cy,22,Math.min(a0,PI/2),Math.max(a0,PI/2));c.strokeStyle=COL.muted;c.lineWidth=1;c.stroke();
+      txt(c,'α',cx+Math.cos((a0+PI/2)/2)*32,cy+Math.sin((a0+PI/2)/2)*32,{size:11,c:COL.muted,al:'center',bl:'middle'});
+      txt(c,'mg cos α = '+sig(mg*cs,3)+' N',cx-n[0]*gn-8,cy-n[1]*gn+10,{size:11,c:COL.muted,al:'right',bl:'top',bg:true});}
+    // normal force from the contact point
+    const Nn=S.m*G*cs;arrow(c,P[0],P[1],P[0]+n[0]*Nn*kF,P[1]+n[1]*Nn*kF,COL.text,2);
+    const nl=Math.max(Nn*kF,2*R)+12;txt(c,'N = '+sig(Nn,3)+' N',P[0]+n[0]*nl,P[1]+n[1]*nl,{size:11.5,c:COL.text,al:'center',bl:'middle',bg:true});
+    // friction along −u
+    const fr=F.f;if(Math.abs(fr)>1e-9){const L=fr*kF;const ex=P[0]-u[0]*L,ey=P[1]-u[1]*L;arrow(c,P[0],P[1],ex,ey,COL.strong,2.2);
+      txt(c,(mode==='rolls'?'f_static = ':'f_kinetic = ')+sig(fr,3)+' N',ex-4,ey-8,{size:11.5,c:COL.strong,al:'right',bg:true});
+      if(mode==='rolls')txt(c,'max μN = '+sig(S.mu*Nn,3)+' N',ex-4,ey-24,{size:11,c:COL.muted,al:'right',bg:true});}
+    else if(b.id!=='block'&&S.mu===0)txt(c,'f = 0',P[0]-u[0]*30,P[1]-u[1]*30+6,{size:11.5,c:COL.muted,al:'right',bl:'top',bg:true});
+  }
+  if(S.fbd==='vel'){
+    const vC=st.v,wr=st.w*S.r,vmaxB=Math.max(AN[b.id].v*2,1e-9),kv=Math.min(70,w*0.18)/vmaxB;
+    const T=[cx+R*n[0],cy+R*n[1]];
+    const pts=b.id==='block'?[[[cx,cy],vC,'v']]:[[T,vC+wr,'top'],[[cx,cy],vC,'centre'],[P,vC-wr,'contact']];
+    for(const [p,vv,nm] of pts){const L=vv*kv;if(Math.abs(L)>2)arrow(c,p[0],p[1],p[0]+u[0]*L,p[1]+u[1]*L,'#a9a9b0',2);
+      else{c.beginPath();c.arc(p[0],p[1],3.5,0,TAU);c.fillStyle='#a9a9b0';c.fill();}
+      txt(c,nm+': '+f(vv,2)+' m/s',p[0]+u[0]*Math.max(L,0)+8,p[1]+u[1]*Math.max(L,0)-6,{size:11,c:'#c4c4ca',bg:true});}
+  }
+  c.restore();
+  txt(c,'α = '+f(S.al/DEG,1)+'°   a = '+f(F.a,3)+' m/s²',16,h-10,{size:11.5,c:COL.muted});
+}
+
+/* ---------- panel ---------- */
+function renderPills(){
+  const bp=$('bodypills');bp.innerHTML='';
+  for(const b of BODIES){const el=document.createElement('button');el.className='pill';el.type='button';el.textContent=b.name.replace(', keine Reibung','');
+    el.setAttribute('aria-pressed',String(!!S.show[b.id]));
+    el.addEventListener('click',()=>{if(S.show[b.id]&&shown().length<=1)return;S.show[b.id]=!S.show[b.id];
+      if(!S.show[S.sel])S.sel=shown().slice(-1)[0].id;renderPills();restart();});bp.appendChild(el);}
+}
+function renderPanel(){
+  $('v-al').textContent=f(S.al/DEG,1)+'°';$('v-L').textContent=f(S.L,2)+' m';$('v-mu').textContent=f(S.mu,2);
+  $('v-m').textContent=sig(S.m,2)+' kg';$('v-r').textContent=sig(S.r*100,3)+' cm';
+  $('v-k').textContent=f(S.k*S.r*100,1)+' cm ('+f(S.k,2)+' r)';
+  const sync=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v;};
+  sync('s-al',S.al/DEG);sync('s-L',S.L);sync('s-mu',S.mu);sync('s-m',S.m);sync('s-r',S.r*100);sync('s-k',S.k);
+  document.querySelectorAll('[data-rate]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.rate===S.rate)));
+  document.querySelectorAll('[data-mu]').forEach(b=>b.setAttribute('aria-pressed',String(Math.abs(+b.dataset.mu-S.mu)<1e-9)));
+  document.querySelectorAll('[data-fbd]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.fbd===S.fbd)));
+  $('b-pause').textContent=S.running?'⏸ Pause':'▶ Fortsetzen';
+  // table
+  const rows=[];
+  for(const b of shown()){const an=AN[b.id];
+    const need=b.id==='block'?'—':f(an.muReq,3)+(an.rolls?'':' slips');
+    rows.push('<tr data-id="'+b.id+'" tabindex="0" class="'+(b.id===S.sel?'sel':'')+'"><td>'+b.name+'</td><td>'+betaText(b)+'</td><td>'+f(an.a,3)+'</td><td>'+f(an.t,3)+'</td><td>'+f(an.v,3)+'</td><td>'+(b.id==='block'?'0 %':pct(an.Erot/(an.Etr+an.Erot)))+'</td><td'+(an.rolls||b.id==='block'?'':' class="slip"')+'>'+need+'</td></tr>');}
+  $('resbody').innerHTML=rows.join('');
+  $('resbody').querySelectorAll('tr').forEach(tr=>{const go=()=>{S.sel=tr.dataset.id;renderPanel();};tr.addEventListener('click',go);tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();go();}});});
+  // selected body and race summary
+  const b=BY[S.sel],an=AN[S.sel],kv=[];const add=(k,v)=>kv.push('<dt>'+k+'</dt><dd>'+v+'</dd>');
+  const order=shown().slice().sort((p,q)=>AN[p.id].t-AN[q.id].t);const rollers=order.filter(x=>x.id!=='block');
+  if(rollers.length>=2){const w1=rollers[0],last=rollers[rollers.length-1];
+    add('mit dem schnellsten runden Körper ein.',w1.name);
+    const dtGap=AN[last.id].t-AN[w1.id].t,sLast=0.5*AN[last.id].a*AN[w1.id].t*AN[w1.id].t;
+    add(last.name+' kommt später an, indem',f(dtGap,3)+' s');
+    add('… when '+w1.short.toLowerCase()+' ins Ziel kommt, es ist immer noch',f(S.L-sLast,3)+' m short');}
+  kv.push('<div class="sep"></div>');
+  add('selected',b.name+(b.id==='block'?'':an.rolls?' (rolls)':' (slips)'));
+  add('Höhenunterschied h = L sin α',f(S.L*Math.sin(S.al),3)+' m');
+  if(b.id!=='block'){
+    add('ω im Ziel',sig(an.w,3)+' rad/s ('+sig(an.w*60/TAU,3)+' rpm)');
+    add('Zum Rollen erforderliche Reibung',sig(S.m*G*Math.sin(S.al)*an.beta/(1+an.beta),3)+' N');
+    add('verfügbare Reibung μN',sig(S.mu*an.N,3)+' N');
+    add('E_trans / E_rot im Ziel',sig(an.Etr,3)+' J / '+sig(an.Erot,3)+' J');
+    add('heat Q',an.rolls?'0 J (kein Schlupf)':sig(an.Q,3)+' J');
+  }else{add('E_trans im Ziel',sig(an.Etr,3)+' J');}
+  $('results').innerHTML=kv.join('');
+}
+let lastPanel=0;
+
+/* ---------- check ---------- */
+function renderCheck(){
+  const el=$('check-body');if(!$('check').open){el.innerHTML='';return;}
+  const list=shown();let h='';
+  h+='<p><b>1. Rennen: Simulation gegen die genauen Formeln</b> für α = '+f(S.al/DEG,1)+'°, L = '+f(S.L,2)+' m, μ = '+f(S.mu,2)+'. In jedem Zeitschritt wird die Kontaktbedingung gelöst und die Bewegung mit Velocity-Verlet bei Δt = 0,25 ms integriert. Die exakte Ankunftszeit ist t = √(2L/a), mit a = g sin α/(1 + β) beim Rollen und a = g(sin α − μ cos α) beim Rutschen.</p>';
+  h+='<div class="tablewrap"><table><tr><th>Körper</th><th>a vom Kraftlöser</th><th>a exakt</th><th>a über Steiner, ungefähr P</th><th>t simuliert</th><th>t exakt</th><th>relativer Fehler von t</th></tr>';
+  const sim={};
+  for(const b of list){const st=newState();let t=0;for(let i=0;i<4e6&&st.tf===null;i++){stepBody(b,st,DT,t);t+=DT;}sim[b.id]=st;
+    const an=AN[b.id],F0=forces(b,newState());
+    h+='<tr><td>'+b.name+'</td><td>'+F0.a.toPrecision(10)+'</td><td>'+an.a.toPrecision(10)+'</td><td>'+(isFinite(an.aSteiner)?an.aSteiner.toPrecision(10):'— (slips)')+'</td><td>'+st.tf.toPrecision(10)+' s</td><td>'+an.t.toPrecision(10)+' s</td><td>'+sci(Math.abs(st.tf-an.t)/an.t)+'</td></tr>';}
+  h+='</table></div>';
+  const live=list.filter(b=>S.st[b.id].tf!==null);
+  if(live.length){h+='<p class="note">Lauf aus der Animation (variable Teilschritte abhängig von der Bildrate): ';
+    h+=live.map(b=>b.short+' '+sci(Math.abs(S.st[b.id].tf-AN[b.id].t)/AN[b.id].t)).join(', ')+' relativer Fehler der Ankunftszeit.</p>';}
+  else h+='<p class="note">Der Live-Lauf zeigt hier seine Endzeiten an, sobald die Körper am Ziel ankommen.</p>';
+  // energy and constraint
+  h+='<p><b>2. Energie und Rollzustand am Ziel</b> (simulierte Werte).</p><div class="tablewrap"><table><tr><th>Körper</th><th>E_trans + E_rot + Q</th><th>m g h</th><th>relative Abweichung</th><th>Schlupf v − ωr</th><th>Schlupf exakt</th><th>Q simuliert</th><th>Q genau</th></tr>';
+  for(const b of list){const st=sim[b.id],an=AN[b.id],I=an.I;const E=0.5*S.m*st.v*st.v+0.5*I*st.w*st.w+st.Q;
+    const slip=b.id==='block'?st.v:st.v-st.w*S.r,slipEx=b.id==='block'?an.v:an.v-an.w*S.r;
+    h+='<tr><td>'+b.name+'</td><td>'+E.toPrecision(10)+' J</td><td>'+an.E0.toPrecision(10)+' J</td><td>'+sci(Math.abs(E-an.E0)/an.E0)+'</td><td>'+(b.id==='block'?'(keine Rotation)':f(slip,6)+' m/s')+'</td><td>'+(b.id==='block'?'':f(slipEx,6)+' m/s')+'</td><td>'+sig(st.Q,6)+' J</td><td>'+sig(an.Q,6)+' J</td></tr>';}
+  h+='</table></div>';
+  // convergence of a first-order integrator
+  const b=BY[S.sel]&&S.show[S.sel]?BY[S.sel]:list[0],an=AN[b.id];
+  const dts=[4e-3,2e-3,1e-3,5e-4],errs=dts.map(d=>Math.abs(eulerFinish(b,d)-an.t)/an.t);
+  h+='<p><b>3. Konvergenz mit einem gröberen Integrator</b> (semi-implizites Euler-Verfahren mit demselben Kraftlöser), '+b.name.toLowerCase()+'. 1. Ordnung: Bei einer Halbierung von Δt halbiert sich der Fehler.</p><div class="tablewrap"><table><tr><th>Δt</th><th>relativer Fehler von t</th><th>Verhältnis zur vorherigen Zeile</th></tr>';
+  errs.forEach((e,i)=>{h+='<tr><td>'+(dts[i]*1000)+' ms</td><td>'+sci(e)+'</td><td>'+(i?(errs[i-1]/e).toFixed(2):'')+'</td></tr>';});
+  h+='</table></div>';
+  h+='<p class="note">Referenzwerte für α = 30°, rollend: a = 5/7 · g/2 = 3,504 m/s² (Kugel), g/3 = 3,270 m/s² (Zylinder), g/4 = 2,453 m/s² (Ring). μ benötigt bei 30°: 0,165 (Kugel), 0,192 (Zylinder), 0,289 (Ring).</p>';
+  el.innerHTML=h;
+}
+
+/* ---------- loop ---------- */
+let lastT=null;
+function frame(ts){
+  if(lastT===null)lastT=ts;let dt=(ts-lastT)/1000;lastT=ts;if(dt>0.05)dt=0.05;
+  const wasDone=S.done;
+  if(S.running&&!S.dragging&&dt>0)advance(dt);
+  drawScene();drawPlotV();drawPlotE();drawPlotF();
+  if(ts-lastPanel>300||(S.done&&!wasDone)){lastPanel=ts;renderPanel();if(S.done&&!wasDone&&$('check').open)renderCheck();}
+  requestAnimationFrame(frame);
+}
+
+/* ---------- interaction ---------- */
+function pos(cv,e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
+function nearHandle(x,y){if(!SL)return false;const [hx,hy]=handlePos();if(Math.hypot(x-hx,y-hy)<24)return true;
+  return Math.abs(x-SL.P0x)<12&&y>SL.P0y&&y<SL.By+4;}
+function hitBody(x,y){if(!SL)return null;let best=null,bd=1e9;SL.list.forEach((b,i)=>{const st=S.st[b.id];const [bx,by]=bodyCenter(i,st.s);const d=Math.hypot(x-bx,y-by);if(d<SL.rpx+10&&d<bd){bd=d;best=b;}});return best;}
+function setAngle(x,y){const fr=S.frozen;let a=Math.atan2(fr.By-(y-HOFF),fr.Bx-x);a=Math.min(60*DEG,Math.max(1*DEG,a));S.al=Math.round(a/DEG*2)/2*DEG;restart(true);}
+scene.addEventListener('pointerdown',e=>{const [x,y]=pos(scene,e);
+  if(nearHandle(x,y)){e.preventDefault();scene.setPointerCapture(e.pointerId);S.frozen={Bx:SL.Bx,By:SL.By,Lpx:SL.Lpx,rpx:SL.rpx};S.dragging=true;setAngle(x,y);return;}
+  const b=hitBody(x,y);if(b){S.sel=b.id;renderPanel();}});
+scene.addEventListener('pointermove',e=>{const [x,y]=pos(scene,e);if(!S.dragging){scene.style.cursor=nearHandle(x,y)?'grab':hitBody(x,y)?'pointer':'default';return;}scene.style.cursor='grabbing';setAngle(x,y);});
+const endDrag=()=>{if(S.dragging){S.dragging=null;S.frozen=null;restart();}};
+scene.addEventListener('pointerup',endDrag);scene.addEventListener('pointercancel',endDrag);
+scene.addEventListener('touchstart',e=>{const t=e.touches[0],r=scene.getBoundingClientRect();if(nearHandle(t.clientX-r.left,t.clientY-r.top))e.preventDefault();},{passive:false});
+scene.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'||e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();const d=(e.key==='ArrowUp'||e.key==='ArrowRight')?1:-1;S.al=Math.min(60,Math.max(1,S.al/DEG+d))*DEG;restart();}});
+
+$('s-al').addEventListener('input',e=>{S.al=+e.target.value*DEG;restart();});
+$('s-L').addEventListener('input',e=>{S.L=+e.target.value;restart();});
+$('s-mu').addEventListener('input',e=>{S.mu=+e.target.value;restart();});
+$('s-m').addEventListener('input',e=>{S.m=+e.target.value;restart();});
+$('s-r').addEventListener('input',e=>{S.r=+e.target.value/100;restart();});
+$('s-k').addEventListener('input',e=>{S.k=+e.target.value;restart();});
+document.querySelectorAll('[data-mu]').forEach(b=>b.addEventListener('click',()=>{S.mu=+b.dataset.mu;restart();}));
+document.querySelectorAll('[data-rate]').forEach(b=>b.addEventListener('click',()=>{S.rate=+b.dataset.rate;restart();}));
+document.querySelectorAll('[data-fbd]').forEach(b=>b.addEventListener('click',()=>{S.fbd=b.dataset.fbd;renderPanel();}));
+$('b-start').addEventListener('click',()=>restart());
+$('b-pause').addEventListener('click',()=>{if(S.done){restart();return;}S.running=!S.running;renderPanel();});
+$('check').addEventListener('toggle',renderCheck);
+
+renderPills();
+restart(reduce);
+window.__viz={get SL(){return SL;},S,AN:()=>AN,analytic,forces,stepBody,newState,eulerFinish,restart,advance,BODIES};
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

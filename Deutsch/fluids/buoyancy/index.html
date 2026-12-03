@@ -1,0 +1,635 @@
+<!doctype html><html lang="de"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#090E1A}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style id="language-switch-style">.language-switch{position:fixed;z-index:9999;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));margin:0}.language-switch a{display:inline-block;padding:8px 14px;border:1px solid rgba(200,215,245,.45);border-radius:999px;background:rgba(14,22,38,.94);color:#f4f6fb;text-decoration:none;font:600 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.02em;box-shadow:0 2px 10px rgba(0,0,0,.16);backdrop-filter:blur(8px)}.language-switch a:hover{background:#263653;border-color:#fff}.language-switch a:focus-visible{outline:2px solid #fff;outline-offset:3px}</style></head><body><nav class="language-switch" aria-label="Sprache"><a href="../../../fluids/buoyancy/index.html" hreflang="en" lang="en">English</a></nav>
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Auftrieb</title>
+<meta name="description" content="Auftriebsspielplatz: Schieben Sie einen Würfel, eine Kugel oder eine offene Stahlbox in einen Flüssigkeitstank und lassen Sie ihn los. Gewicht, Auftrieb, Wasserdruck, verdrängtes Wasser und der steigende Wasserspiegel werden mit ihren Werten angezeigt.">
+<style>
+/* Layout: question title + one sentence, full-width scene, two plots, control row sliders | results | options, folded details, footer. Fixed dark design (Lukas' palette). */
+:root{
+  color-scheme:dark;
+  --bg:#0E1626; --panel:#142035; --line:#26324A; --text:#d6d6d6;
+  --muted:#8e8e94; --strong:#f4f4f4; --radius:14px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:15px/1.55 var(--font)}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 16px 36px}
+h1{font-size:1.65rem;line-height:1.25;font-weight:600;margin:0 0 6px;color:var(--strong);text-wrap:balance}
+.lead{margin:0 0 14px;color:var(--muted);max-width:80ch}
+canvas{display:block;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);user-select:none;-webkit-user-select:none}
+#scene{touch-action:none}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:760px){.plots{grid-template-columns:1fr}}
+.controls{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:900px){.controls{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px 16px;min-width:0}
+.box h2{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:600}
+.slider{margin-bottom:14px}
+.slider .row{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.slider .row span:last-child{color:var(--strong);text-align:right}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:#d6d6d6}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;font-variant-numeric:tabular-nums;margin:0}
+.kv dt{color:var(--muted);min-width:0}
+.kv dd{margin:0;text-align:right;color:var(--strong)}
+.kv .sep{grid-column:1/-1;border-top:1px solid var(--line);margin:3px 0}
+.kv .hd{grid-column:1/-1;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pill,.btn{border:1px solid #36456A;background:transparent;color:var(--text);border-radius:999px;padding:6px 13px;font:inherit;font-size:.9rem;cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.primary{background:var(--strong);color:var(--bg);border-color:var(--strong)}
+.pill:hover,.btn:hover{border-color:#5C6B88}
+.pill:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid #f4f4f4;outline-offset:2px}
+.sub{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:4px 0 8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.note{font-size:.85rem;color:var(--muted);margin:8px 0 0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-top:14px;padding:0 16px}
+summary{cursor:pointer;padding:13px 0;font-weight:600;color:var(--strong)}
+details[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+details .inner{padding-bottom:14px;max-width:84ch;min-width:0}
+.f{font-family:var(--mono);font-size:.9rem;color:var(--strong);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:block;overflow-x:auto;white-space:nowrap;margin:8px 0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:8px 0;min-width:520px}
+th,td{padding:5px 12px 5px 0;text-align:right;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+footer{margin-top:26px;color:var(--muted);font-size:.85rem}
+a{color:var(--strong)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Warum schwimmt ein Körper und wie tief sinkt er ein?</h1>
+  <p class="lead">Ziehen Sie den Körper im Tank nach oben oder unten und lassen Sie ihn los; Die Pfeile zeigen sein Gewicht, den Auftrieb und den Wasserdruck, der ihn verursacht.</p>
+
+  <canvas id="scene" tabindex="0" aria-label="Tank mit einem Körper in einer Flüssigkeit. Ziehen Sie den Körper nach oben oder unten oder verwenden Sie die Pfeiltasten."></canvas>
+
+  <div class="plots">
+    <canvas id="plotA" aria-label="Auftrieb gegen Eintauchtiefe"></canvas>
+    <canvas id="plotB" aria-label="Eintauchtiefe über die Zeit"></canvas>
+  </div>
+
+  <div class="controls">
+    <section class="box" aria-labelledby="h-sl">
+      <h2 id="h-sl">Einrichten</h2>
+      <div class="sub">Körper</div>
+      <div class="pills" role="group" aria-label="Form des Körpers">
+        <button class="pill" type="button" data-form="cube">Würfel</button>
+        <button class="pill" type="button" data-form="sphere">Kugel</button>
+        <button class="pill" type="button" data-form="boat">offene Box (Boot)</button>
+      </div>
+      <div class="slider"><div class="row"><span id="l-a">Kantenlänge a</span><span id="v-a"></span></div>
+        <input type="range" id="s-a" min="50" max="250" step="1" aria-label="Größe des Körpers"></div>
+      <div class="slider" id="row-tw"><div class="row"><span>Wandstärke t</span><span id="v-tw"></span></div>
+        <input type="range" id="s-tw" min="0" max="1000" step="1" aria-label="Wandstärke"></div>
+      <div class="slider"><div class="row"><span id="l-rk">Dichte des Körpers ρ_K</span><span id="v-rk"></span></div>
+        <input type="range" id="s-rk" min="0" max="1000" step="1" aria-label="Dichte des Körpers"></div>
+      <div class="pills" role="group" aria-label="Material" id="mats"></div>
+      <div class="slider"><div class="row"><span>Dichte der Flüssigkeit ρ_F</span><span id="v-rf"></span></div>
+        <input type="range" id="s-rf" min="0" max="1000" step="1" aria-label="Dichte der Flüssigkeit"></div>
+      <div class="pills" role="group" aria-label="Flüssigkeit" id="fluids"></div>
+    </section>
+
+    <section class="box" aria-labelledby="h-res">
+      <h2 id="h-res">Ergebnisse</h2>
+      <dl class="kv" id="results"></dl>
+    </section>
+
+    <section class="box" aria-labelledby="h-op">
+      <h2 id="h-op">Optionen</h2>
+      <div class="btns">
+        <button class="btn primary" type="button" id="b-start">▶ Erneut starten</button>
+        <button class="btn" type="button" id="b-pause">⏸ Pause</button>
+      </div>
+      <div class="sub">Wiedergabe (fest während eines Laufs)</div>
+      <div class="pills" role="group" aria-label="Wiedergaberate">
+        <button class="pill" type="button" data-rate="1">Echtzeit</button>
+        <button class="pill" type="button" data-rate="0.5">½ Geschwindigkeit</button>
+        <button class="pill" type="button" data-rate="0.25">¼ Geschwindigkeit</button>
+        <button class="pill" type="button" data-rate="0.1">1/10 Geschwindigkeit</button>
+      </div>
+      <div class="sub">Bewegung in der Flüssigkeit</div>
+      <div class="pills" role="group" aria-label="Dämpfung">
+        <button class="pill" type="button" data-dmp="drag">mit Wasserwiderstand</button>
+        <button class="pill" type="button" data-dmp="none">keine Dämpfung (ideal)</button>
+      </div>
+      <div class="sub"></div>
+      <div class="pills" role="group" aria-label="">
+        <button class="pill" type="button" id="b-forces">Kräfte</button>
+        <button class="pill" type="button" id="b-press">Wasserdruck</button>
+        <button class="pill" type="button" id="b-ghost">verdrängtes Wasser</button>
+      </div>
+      <p class="note">Tank: 50 cm breit, 30 cm tief (im Sieb), gefüllt bis h₀ = 30 cm ohne Körper. g = 9,81 m/s².</p>
+    </section>
+  </div>
+
+  <details id="how">
+    <summary>Wie es funktioniert</summary>
+    <div class="inner">
+      <p><b>Bedienung.</b> Fassen Sie den Körper und ziehen Sie ihn nach oben oder unten (oder fokussieren Sie die Szene und verwenden Sie die Pfeiltasten). Während Sie es halten, entspricht die Handkraft dem Wert, den eine Federskala am Körper anzeigt. Lass los und der Lauf beginnt von dort. Schieber und Pillen legen Form, Größe und die beiden Dichten fest; Jede Änderung startet den Lauf erneut ab dem letzten Veröffentlichungspunkt. Die Wiedergabegeschwindigkeit wird während eines Laufs festgelegt und in der Szene angezeigt. Das Diagramm links zeigt den Auftrieb über der Eintauchtiefe d (Tiefe des tiefsten Punktes des Körpers unter der Wasseroberfläche), das Diagramm rechts d über der Zeit.</p>
+
+      <p><b>1. Der Druck wächst mit der Tiefe.</b> In einer ruhenden Flüssigkeit trägt jede dünne Schicht das Gewicht der darüber liegenden Flüssigkeit, daher beträgt der (Überdruck-)Druck in der Tiefe s unter der Oberfläche</p>
+      <span class="f">p(s) = ρ_F g s (Hydrostatik: dp/dz = −ρ_F g)</span>
+      <p>Der Wasserdruck drückt auf jeden Teil der Körperoberfläche, immer senkrecht dazu (dünne Pfeile). Die Seitendrücke brechen ab. Bei einem Würfel liegt die Unterseite tiefer als die Oberseite, daher wird er stärker nach oben gedrückt als die Oberseite nach unten:</p>
+      <span class="f">F_A = (p_bottom − p_top)·a² = ρ_F g (s_bottom − s_top)·a² = ρ_F g a³</span>
+      <p>Für jede Form folgt das Gleiche aus dem Satz von Gauß: Die Gesamtdruckkraft beträgt F = −∮ p n dA = −∫ ∇p dV = ρ_F g V_sub ẑ über dem eingetauchten Teil. Das ist das Prinzip von Archimedes:</p>
+      <span class="f">F_A = ρ_F V_sub g = Gewicht der Flüssigkeit, die der Körper beiseite schiebt</span>
+      <p>Stellen Sie sich den Körper vor, der durch eine Flüssigkeit seiner eigenen untergetauchten Form ersetzt wird: Diese Flüssigkeit wäre in Ruhe, daher muss das umgebende Wasser genau ihr Gewicht tragen. Wenn „verdrängtes Wasser“ aktiviert ist, zeigt die Szene die Flüssigkeit neben dem Tank.</p>
+
+      <p><b>2. Floating.</b> Ein Schwimmkörper sinkt ein, bis der Auftrieb sein Gewicht trägt. Für einen Festkörper mit Volumen V:</p>
+      <span class="f">ρ_K V g = ρ_F V_sub g ⇒ V_sub / V = ​​ρ_K / ρ_F</span>
+      <p>Der Körper schwimmt also, wenn ρ_K &lt; ρ_F und sinkt, wenn ρ_K &gt; ρ_F. Ein Würfel schwimmt in der Tiefe d = (ρ_K/ρ_F)·a; Eis im Süßwasser liegt zu 91,9 % unter Wasser, im Meerwasser zu 89,5 %. Für eine Kugel mit Radius R hat die eingetauchte Kugelkappe das Volumen πd²(3R − d)/3, also löst x = d/R das kubische x³ − 3x² + 4ρ_K/ρ_F = 0, mit der Lösung x = 1 + 2 cos(⅓ arccos(1 − 2ρ_K/ρ_F) − 2π/3). Die offene Box zeigt, warum ein Stahlschiff schwimmt: was zählt, ist seine mittlere Dichte ρ̄ = m / (äußeres Volumen), die winzig ist, weil die Box größtenteils aus Luft besteht. Es schwimmt mit d = m/(ρ_F a²), solange d unterhalb des Randes bleibt; Sobald Wasser über den Rand fließt, drückt nur noch der Stahl selbst das Wasser zur Seite und die Box sinkt. Das Gewicht, das es davor tragen kann, ist ρ_F a² h_box − m.</p>
+      <p>Gewicht und Auftrieb wirken an verschiedenen Punkten: das Gewicht im Massenschwerpunkt G, der Auftrieb im Auftriebsschwerpunkt B, der Schwerpunkt der verdrängten Flüssigkeit. Beide liegen hier auf derselben vertikalen Linie; Die Pfeile sind leicht auseinandergezogen, damit sie sich nicht gegenseitig verdecken.</p>
+
+      <p><b>3. Der Wasserstand im Tank.</b> Das Wasser selbst behält sein Volumen, daher steigt der Pegel um das über die Tankfläche verdrängte Volumen A_t = 0,15 m²:</p>
+      <span class="f">Δh = V_sub / A_t, schwimmend: Δh = m / (ρ_F A_t)</span>
+      <p>Ein schwimmender Körper erhöht den Pegel um seine eigene Wassermasse, unabhängig von seiner Form. Klassische Konsequenzen: Ein schwebender Eiswürfel, der schmilzt, lässt das Level unverändert; Ein Stein, der aus einem Boot in das Becken geworfen wird, senkt den Pegel (er verdrängt im Boot seine Wassermasse, nur sein Volumen am Boden).</p>
+
+      <p><b>4. Halten und Wiegen.</b> Während Sie den Körper ruhig halten, trägt die Hand (oder eine Federwaage) die verbleibende Kraft: F_hand = mg − F_A. Unter Wasser erscheint der Körper um F_A leichter. So konnte Archimedes die Krone prüfen: ρ_K = ρ_F · W_air / (W_air − W_water). Ist F_hand negativ, müssen Sie den Körper nach unten drücken.</p>
+
+      <p><b>5. Wippen.</b> Einen schwimmenden Körper um ein kleines y nach unten drücken: Er schiebt A_wp·y mehr Wasser zur Seite (A_wp: Fläche des Körpers an der Wasserlinie), aber in einem endlichen Tank steigt auch der Pegel, sodass die Immersion um y·A_t/(A_t − A_wp) zunimmt. Die Rückstellkraft ist eine Feder:</p>
+      <span class="f">k = ρ_F g A_wp · A_t/(A_t − A_wp), T = 2π √(m/k) (großer Pool: T = 2π √(d/g) für einen Würfel)</span>
+      <p>Der Lauf integriert m z̈ = ρ_F g V_sub(d) − mg + F_drag mit RK4 (Zeitschritt höchstens T/400), wobei d = h(z) − z und der Pegel h aus A_t h = V_water + V_sub(h − z) bei jedem Schritt ermittelt wird. Bei eingeschaltetem Wasserwiderstand ist F_drag = −½ ρ_F c_D A |v| v mit c_D = 1,05 (flache Fläche) bzw. 0,47 (Kugel).</p>
+
+      <p><b>Modell und Grenzen.</b> Der Körper wird aufrecht und in der Mitte des Tanks gehalten. Echte schwebende Körper können kippen: Ein gleichmäßiger Würfel schwimmt nur für ρ_K/ρ_F &lt; 0,21 oder &gt; 0,79 (metazentrische Stabilität) mit der Vorderseite nach oben, sodass sich ein Kiefernwürfel (0,5) auf eine Kante drehen würde. Als Auftrieb während der Bewegung wird der statische Auftrieb bei flacher Wasseroberfläche angenommen; Das Wasser, das sich mit dem Körper bewegen muss (zusätzliche Masse), die Wellen, die es aussendet, und das Schwappen im Tank werden weggelassen, sodass das eigentliche Wippen langsamer ist und schneller abklingt. Der Widerstand verwendet eine konstante c_D. Der Luftauftrieb (1,2 kg/m³, etwa 0,1 % des Wassers) und die Oberflächenspannung (sie lässt eine Stahlnadel schweben) bleiben außen vor. Wasser, das über den Rand des Kastens fließt, füllt ihn sofort bis zum Außenniveau; Wenn Sie die Kiste herausheben, wird sie geleert. Ein Körper, der flach und eng auf dem Boden liegt und kein Wasser darunter hat, würde keinen Druck von unten bekommen; Die Seite nimmt einen dünnen Wasserfilm an. Die Flüssigkeit ist inkompressibel und ruht.</p>
+
+      <p><b>Weitere Anwendungen</b> Aräometer messen die Dichte einer Flüssigkeit anhand ihrer Schwimmtiefe; Schiffe und U-Boote (Ballasttanks verändern die mittlere Dichte); Heißluftballons (dasselbe Gesetz gilt auch in der Luft); die fallende Kugel des Viskosimeters auf der Viskoseströmungsseite <a href="../viscous-flow/index.html"></a>, wobei der Auftrieb Teil des Nettogewichts ist; und Druck in bewegten Flüssigkeiten auf der Bernoulli-Seite <a href="../bernoulli/index.html"></a>. Der Schritt von der Oberflächenkraft zum Volumenintegral ist der Satz von Gauß aus Analyse 3. Die alltägliche Version dieser Seite lautet: „Warum schwimmt ein Schiff aus Stahl?“ (Alltagsphysik).</p>
+    </div>
+  </details>
+
+  <details id="check">
+    <summary>Numerischer Vergleich mit der analytischen Lösung</summary>
+    <div class="inner" id="check-body"></div>
+  </details>
+
+  <footer><a href="https://github.com/LukasSchreyoegg" style="text-decoration: underline; margin-right: 20px">GitHub</a><a href="mailto:lukas.schreyoegg@tum.de" style="text-decoration: underline">lukas.schreyoegg@tum.de</a></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const PI=Math.PI,TAU=2*PI,G=9.81;
+const COL={panel:'#142035',line:'#26324A',text:'#d6d6d6',muted:'#8e8e94',strong:'#f4f4f4',faint:'rgba(214,214,214,0.22)',grid:'rgba(214,214,214,0.07)',
+  water:'rgba(150,150,165,0.20)',waterLine:'rgba(230,230,240,0.85)',body:'#3B4B67',shell:'#5C6B88',press:'rgba(214,214,214,0.5)'};
+const FONT='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+const $=id=>document.getElementById(id);
+const reduce=window.matchMedia&&window.matchMedia('(bevorzugt reduzierte Bewegung: reduzieren)').matches;
+
+/* tank (inner dimensions) */
+const TW=0.50,TD=0.30,TH=0.50,H0=0.30,AT=TW*TD,VW=AT*H0,ZTOP=0.62;
+
+/* materials and liquids (20 °C) */
+const MAT={foam:{n:'Polystyrolschaum',rho:30},cork:{n:'cork',rho:240},pine:{n:'Kiefernholz',rho:500},ice:{n:'ice',rho:917},
+  alu:{n:'aluminium',rho:2700},steel:{n:'steel',rho:7850},lead:{n:'lead',rho:11340},gold:{n:'gold',rho:19300}};
+const FLU={water:{n:'Süßwasser',rho:998},sea:{n:'Meerwasser',rho:1025},ethanol:{n:'ethanol',rho:789},oil:{n:'Olivenöl',rho:910},
+  glyc:{n:'glycerol',rho:1261},hg:{n:'mercury',rho:13534}};
+const LOG={rk:[10,20000],rf:[500,15000],tw:[0.5e-3,20e-3]};
+const toLog=(k,u)=>{const [a,b]=LOG[k];return a*Math.pow(b/a,u/1000);};
+const fromLog=(k,x)=>{const [a,b]=LOG[k];return Math.round(1000*Math.log(x/a)/Math.log(b/a));};
+
+const S={form:'cube',a:0.10,tw:1e-3,rhoK:917,rhoF:998,mat:'ice',flu:'water',
+  rate:0.5,damp:'drag',showF:true,showP:true,showG:true,
+  z0:H0+0.01,dRange:[0,0.1],z:H0+0.01,v:0,fl:false,t:0,running:!reduce,held:false,grabDy:0,hist:[],lastHist:-1};
+let B=null,AN=null,dtSim=1e-3;
+
+/* ---------- body geometry ---------- */
+function mkBody(){
+  const a=S.a,f=S.form;const b={f,a};
+  if(f==='cube'){b.Hb=a;b.Vout=a*a*a;b.Vmat=b.Vout;b.zG=a/2;b.Cd=1.05;}
+  else if(f==='sphere'){const R=a/2;b.R=R;b.Hb=a;b.Vout=4/3*PI*R*R*R;b.Vmat=b.Vout;b.zG=R;b.Cd=0.47;}
+  else{const hb=a/2,t=Math.min(S.tw,a/4,hb/2);b.hb=hb;b.t=t;b.Hb=hb;b.Vout=a*a*hb;b.Aw=a*a-(a-2*t)*(a-2*t);
+    const Vb=a*a*t,Vwl=b.Aw*(hb-t);b.Vmat=Vb+Vwl;b.zG=(Vb*t/2+Vwl*(t+(hb-t)/2))/b.Vmat;b.Cd=1.05;}
+  b.m=S.rhoK*b.Vmat;b.W=b.m*G;return b;}
+/* displaced volume for immersion depth d (lowest point to water surface) */
+function Vsub(b,d,fl){if(d<=0)return 0;const a=b.a;
+  if(b.f==='cube')return a*a*Math.min(d,a);
+  if(b.f==='sphere'){const R=b.R;if(d>=2*R)return b.Vout;return PI*d*d*(3*R-d)/3;}
+  if(!fl)return a*a*Math.min(d,b.hb);
+  return a*a*Math.min(d,b.t)+b.Aw*Math.max(0,Math.min(d-b.t,b.hb-b.t));}
+function Awp(b,d,fl){if(d<=0||d>=b.Hb)return 0;const a=b.a;
+  if(b.f==='cube')return a*a;if(b.f==='sphere')return PI*d*(2*b.R-d);
+  if(!fl)return a*a;return d<b.t?a*a:b.Aw;}
+/* height of the centre of buoyancy above the lowest point */
+function zBu(b,d,fl){if(d<=0)return 0;const a=b.a;
+  if(b.f==='cube')return Math.min(d,a)/2;
+  if(b.f==='sphere'){const R=b.R;if(d>=2*R)return R;return R-3*(2*R-d)*(2*R-d)/(4*(3*R-d));}
+  if(!fl)return Math.min(d,b.hb)/2;
+  const dp=Math.min(d,b.t),dw=Math.max(0,Math.min(d-b.t,b.hb-b.t));const v1=a*a*dp,v2=b.Aw*dw;return (v1*dp/2+v2*(b.t+dw/2))/(v1+v2);}
+function Adrag(b,d){if(d<=0)return 0;if(b.f==='sphere'){const R=b.R;return d<R?PI*d*(2*R-d):PI*R*R;}return b.a*b.a;}
+/* water level h for body bottom at height z: A_t h = V_water + V_sub(h − z) */
+function level(b,z,fl){const Vm=(b.f==='boat'&&fl)?b.Vmat:b.Vout;let lo=H0,hi=H0+Vm/AT+1e-12;
+  for(let i=0;i<52;i++){const m=0.5*(lo+hi);if(AT*m-Vsub(b,m-z,fl)<VW)lo=m;else hi=m;}return 0.5*(lo+hi);}
+function forces(b,z,v,fl,opt){const h=level(b,z,fl),d=h-z;const FA=S.rhoF*G*Vsub(b,d,fl);
+  let Fd=0;if(opt.drag&&d>0)Fd=-Math.sign(v)*0.5*S.rhoF*b.Cd*Adrag(b,d)*v*v;
+  const Fl=opt.c?-opt.c*v:0;return {h,d,FA,Fd,Fl,F:FA-b.W+Fd+Fl};}
+function stepRK(st,b,dt,opt){
+  const acc=(z,v)=>forces(b,z,v,st.fl,opt).F/b.m;
+  const z=st.z,v=st.v;
+  const k1=acc(z,v),l1=v;
+  const k2=acc(z+dt/2*l1,v+dt/2*k1),l2=v+dt/2*k1;
+  const k3=acc(z+dt/2*l2,v+dt/2*k2),l3=v+dt/2*k2;
+  const k4=acc(z+dt*l3,v+dt*k3),l4=v+dt*k3;
+  st.z=z+dt/6*(l1+2*l2+2*l3+l4);st.v=v+dt/6*(k1+2*k2+2*k3+k4);
+  if(st.z<=0){st.z=0;if(st.v<0)st.v=0;}
+  const zmax=ZTOP-b.Hb;if(st.z>zmax){st.z=zmax;if(st.v>0)st.v=0;}
+  if(b.f==='boat'&&!st.fl){const h=level(b,st.z,false);if(h-st.z>b.hb)st.fl=true;}
+}
+function floodAt(b,z){if(b.f!=='boat')return false;return level(b,z,false)-z>b.hb;}
+
+/* ---------- analytic results ---------- */
+function analytic(b){
+  const o={};const Vneed=b.m/S.rhoF;o.s=S.rhoK/S.rhoF;
+  if(b.f==='boat'){o.rhoMean=b.m/b.Vout;o.floats=Vneed<b.Vout;o.fl=!o.floats;o.load=(S.rhoF*b.Vout-b.m);}
+  else{o.floats=o.s<1;o.fl=false;}
+  o.neutral=Math.abs(o.s-1)<1e-9&&b.f!=='boat';
+  if(o.floats){
+    if(b.f==='sphere'){const x=1+2*Math.cos(Math.acos(1-2*o.s)/3-2*PI/3);o.deq=x*b.R;}
+    else o.deq=Vneed/(b.a*b.a);
+    o.Vsub=Vneed;o.dh=Vneed/AT;o.heq=H0+o.dh;o.zeq=o.heq-o.deq;
+    o.Aw=Awp(b,o.deq,false);o.k=S.rhoF*G*o.Aw*AT/(AT-o.Aw);o.T=TAU*Math.sqrt(b.m/o.k);o.Tinf=TAU*Math.sqrt(b.m/(S.rhoF*G*o.Aw));
+    o.frac=b.f==='boat'?Vneed/b.Vout:o.s;
+  }else{
+    const Vs=o.fl?b.Vmat:b.Vout;o.Vs=Vs;o.dh=Vs/AT;o.N=b.W-S.rhoF*G*Vs;
+    o.full=(H0+o.dh)>=b.Hb; // fully under water when resting on the floor
+  }
+  return o;}
+
+/* ---------- formatting ---------- */
+function sig(x,s){if(!isFinite(x))return '—';if(x===0)return '0';const a=Math.abs(x);const dd=Math.max(0,s-1-Math.floor(Math.log10(a)+1e-12));return x.toFixed(Math.min(dd,12)).replace('-','−');}
+function fx(x,n){if(!isFinite(x))return '—';return x.toFixed(n).replace('-','−');}
+const PFX=[[1e6,'M'],[1e3,'k'],[1,''],[1e-3,'m'],[1e-6,'µ'],[1e-9,'n']];
+function si(x,u,s){if(!isFinite(x))return '—';s=s||3;const a=Math.abs(x);if(a<1e-15)return '0 '+u;for(const [p,n] of PFX){if(a>=p*0.9995)return sig(x/p,s)+' '+n+u;}return sig(x/1e-9,s)+' n'+u;}
+const N_=(F,s)=>si(F,'N',s);
+function cm(x,n){return fx(x*100,n===undefined?2:n)+' cm';}
+function lenS(x){const a=Math.abs(x);if(a>=0.01)return sig(x*100,3)+' cm';return sig(x*1000,3)+' mm';}
+function vol(V){const L=V*1e3;if(Math.abs(L)>=1)return sig(L,3)+' L';return sig(L*1e3,3)+' mL';}
+function mass(m){return Math.abs(m)>=1?sig(m,3)+' kg':sig(m*1e3,3)+' g';}
+function dens(r){return Math.round(r).toLocaleString('en-US').replace(/,/g,' ')+' kg/m³';}
+function tm(t){const a=Math.abs(t);if(!isFinite(t))return '—';if(a>=1)return sig(t,3)+' s';return sig(t*1e3,3)+' ms';}
+function rateText(r){return r===1?'Echtzeit':r===0.5?'gespielt mit ½ Geschwindigkeit':r===0.25?'gespielt mit ¼ Geschwindigkeit':'gespielt mit 1/10 Geschwindigkeit';}
+function niceStep(span,n){const raw=span/n;const p=Math.pow(10,Math.floor(Math.log10(raw)));const m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;}
+function fmtTick(v,st){const dd=Math.max(0,-Math.floor(Math.log10(st)+1e-9));return v.toFixed(dd).replace('-','−');}
+function ticks(r0,r1,toP,n,st){st=st||niceStep(r1-r0,n);const out=[];for(let v=Math.ceil(r0/st-1e-9)*st;v<=r1+1e-9;v+=st){const vv=Math.abs(v)<st*1e-6?0:v;out.push({p:toP(vv),l:fmtTick(vv,st),v:vv});}return out;}
+function fUnit(F){if(F>=1)return [1,'N'];return [1e-3,'mN'];}
+
+/* ---------- canvas helpers ---------- */
+function setup(cv,h){const w=cv.clientWidth||cv.parentElement.clientWidth,dpr=window.devicePixelRatio||1;
+  cv.style.height=h+'px';const bw=Math.round(w*dpr),bh=Math.round(h*dpr);if(cv.width!==bw)cv.width=bw;if(cv.height!==bh)cv.height=bh;
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);c.fillStyle=COL.panel;c.fillRect(0,0,w,h);return {c,w,h};}
+function txt(c,t,x,y,o){o=o||{};const size=o.size||12;c.font=(o.w||'400')+' '+size+'px '+FONT;
+  c.textAlign=o.al||'left';c.textBaseline=o.bl||'alphabetic';
+  if(o.max){let sz=size;while(c.measureText(t).width>o.max&&sz>9.5){sz-=0.5;c.font=(o.w||'400')+' '+sz+'px '+FONT;}}
+  const cw=c.canvas.clientWidth||0,wd=c.measureText(t).width,al=c.textAlign;
+  let left=al==='center'?x-wd/2:al==='right'?x-wd:x;
+  if(cw){const sh=Math.max(0,6-left)-Math.max(0,left+wd-(cw-6));x+=sh;left+=sh;}
+  if(o.bg){const hh=size+5;const by=c.textBaseline==='middle'?y-hh/2:c.textBaseline==='top'?y-2:y-size;
+    c.fillStyle='rgba(20,32,53,0.88)';c.fillRect(left-3,by-1,wd+6,hh);}
+  c.fillStyle=o.c||COL.text;c.fillText(t,x,y);return {l:left,r:left+wd};}
+function ln(c,x1,y1,x2,y2,col,w,dash){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=col;c.lineWidth=w||1;c.setLineDash(dash||[]);c.stroke();c.setLineDash([]);}
+function arrow(c,x1,y1,x2,y2,col,w,hl0){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<1.5)return;const ux=dx/L,uy=dy/L,hl=Math.min(hl0||8,L*0.6);
+  ln(c,x1,y1,x2-ux*hl*0.6,y2-uy*hl*0.6,col,w);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-ux*hl-uy*hl*0.45,y2-uy*hl+ux*hl*0.45);c.lineTo(x2-ux*hl+uy*hl*0.45,y2-uy*hl-ux*hl*0.45);c.closePath();c.fillStyle=col;c.fill();}
+
+const scene=$('scene'),plotA=$('plotA'),plotB=$('plotB');
+let GM=null;
+function geom(){
+  const w=scene.clientWidth||scene.parentElement.clientWidth;const narrow=w<620;
+  const h=narrow?440:480,T=narrow?78:62,Bm=26;const k=(h-T-Bm)/ZTOP;
+  const L=narrow?38:58;const tp=TW*k;
+  const cx=narrow?Math.max(L+12+tp/2,L+(w-L-10)/2):L+34+tp/2;
+  return {w,h,narrow,T,Bm,k,L,cx,tp,X:x=>cx+x*k,Y:z=>T+(ZTOP-z)*k,zOf:py=>ZTOP-(py-T)/k};
+}
+
+/* ---------- state ---------- */
+function curState(){const fl=S.fl;const f=forces(B,S.z,S.v,fl,{drag:S.damp==='drag'});return f;}
+function restart(){B=mkBody();AN=analytic(B);
+  S.z0=Math.max(0,Math.min(ZTOP-B.Hb,S.z0));S.z=S.z0;S.v=0;S.fl=floodAt(B,S.z);S.t=0;S.hist=[];S.lastHist=-1;
+  const Aref=B.f==='sphere'?PI*B.R*B.R:B.a*B.a;const T0=TAU*Math.sqrt(B.m/(S.rhoF*G*Aref));dtSim=Math.min(1e-3,T0/400);
+  pushHist();previewRange();scheduleCheck();}
+function previewRange(){const st={z:S.z,v:0,fl:S.fl},opt={drag:S.damp==='drag'};const W=8*S.rate,dt=dtSim*2;
+  let lo=Infinity,hi=-Infinity;for(let t=0;t<=W;t+=dt){const d=level(B,st.z,st.fl)-st.z;if(d<lo)lo=d;if(d>hi)hi=d;stepRK(st,B,dt,opt);}
+  S.dRange=[lo,hi];}
+function pushHist(){const f=curState();S.hist.push([S.t,f.d]);S.lastHist=S.t;}
+
+/* ================= SCENE ================= */
+function bodyPath(c,g,b,z,which){ // which: 'outer' | 'shell' | 'inner'
+  const a=b.a,X=g.X,Y=g.Y;c.beginPath();
+  if(b.f==='cube'){c.rect(X(-a/2),Y(z+a),a*g.k,a*g.k);return;}
+  if(b.f==='sphere'){c.arc(X(0),Y(z+b.R),b.R*g.k,0,TAU);return;}
+  const t=b.t,hb=b.hb;
+  if(which==='inner'){c.rect(X(-a/2+t),Y(z+hb),(a-2*t)*g.k,(hb-t)*g.k);return;}
+  if(which==='outer'){c.rect(X(-a/2),Y(z+hb),a*g.k,hb*g.k);return;}
+  c.moveTo(X(-a/2),Y(z+hb));c.lineTo(X(-a/2),Y(z));c.lineTo(X(a/2),Y(z));c.lineTo(X(a/2),Y(z+hb));
+  c.lineTo(X(a/2-t),Y(z+hb));c.lineTo(X(a/2-t),Y(z+t));c.lineTo(X(-a/2+t),Y(z+t));c.lineTo(X(-a/2+t),Y(z+hb));c.closePath();
+}
+function hatch(c,x0,y0,x1,y1){c.save();c.strokeStyle='rgba(230,230,240,0.32)';c.lineWidth=1;c.beginPath();
+  for(let s=x0-(y1-y0);s<x1;s+=7){c.moveTo(s,y1);c.lineTo(s+(y1-y0),y0);}c.stroke();c.restore();}
+function pressArrows(c,g,b,z,h,fl){
+  const ps=0.35*g.k/(S.rhoF*G);const X=g.X,Y=g.Y,a=b.a;const sp=g.narrow?12:14;
+  const pa=(x,y,nx,ny,p)=>{const L=p*S.rhoF*G*ps;if(L<2)return;arrow(c,x-nx*L,y-ny*L,x,y,COL.press,1,5);};
+  const along=(x0,y0,x1,y1,nx,ny,depthAt)=>{const len=Math.hypot(x1-x0,y1-y0);const n=Math.max(2,Math.round(len/sp));
+    for(let i=0;i<=n;i++){const f=(i+0.5)/(n+1);const x=x0+(x1-x0)*f,y=y0+(y1-y0)*f;const s=depthAt(y);if(s>0)pa(x,y,nx,ny,s);}};
+  const depthPx=py=>h-g.zOf(py);
+  if(b.f==='sphere'){const R=b.R,zc=z+R;const n=g.narrow?20:28;
+    for(let i=0;i<n;i++){const th=(i+0.5)/n*TAU;const xw=R*Math.sin(th),zw=zc-R*Math.cos(th);const s=h-zw;if(s<=0)continue;if(zw<0.002)continue;
+      pa(X(xw),Y(zw),-Math.sin(th),-Math.cos(th),s);}return;}
+  const Hb=b.Hb;const top=Math.min(z+Hb,h);
+  if(z>0.002)along(X(-a/2),Y(z),X(a/2),Y(z),0,-1,()=>h-z);              // outer bottom, pushed up
+  if(top>z){along(X(-a/2),Y(z),X(-a/2),Y(top),1,0,depthPx);along(X(a/2),Y(z),X(a/2),Y(top),-1,0,depthPx);} // sides
+  if(b.f==='cube'&&h>z+a)along(X(-a/2),Y(z+a),X(a/2),Y(z+a),0,1,()=>h-z-a); // top face, pushed down
+  if(b.f==='boat'&&fl){const t=b.t;if(h>z+t)along(X(-a/2+t),Y(z+t),X(a/2-t),Y(z+t),0,1,()=>h-z-t);
+    const it=Math.min(z+b.hb,h);if(it>z+t){along(X(-a/2+t),Y(z+t),X(-a/2+t),Y(it),-1,0,depthPx);along(X(a/2-t),Y(z+t),X(a/2-t),Y(it),1,0,depthPx);}}
+}
+function drawScene(){
+  GM=geom();const g=GM;const {c,w,h}=setup(scene,g.h);const {k,X,Y,narrow,T,L,cx,tp}=g;
+  const f=curState();const hw=f.h,d=f.d,fl=S.fl;
+  // height axis
+  const yt=ticks(0,60,v=>Y(v/100),6,10);
+  for(const t of yt){ln(c,L,t.p,X(-TW/2)-6,t.p,COL.grid,1);txt(c,t.l,L-6,t.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}
+  txt(c,'Höhe in cm',L-4,Y(0)+17,{size:10.5,c:COL.muted,al:narrow?'left':'right'});
+  // water
+  const xl=X(-TW/2),xr=X(TW/2);
+  c.fillStyle=COL.water;c.fillRect(xl,Y(hw),tp,(hw)*k);
+  // tank walls
+  ln(c,xl,Y(TH),xl,Y(0),COL.strong,2);ln(c,xr,Y(TH),xr,Y(0),COL.strong,2);ln(c,xl-1,Y(0),xr+1,Y(0),COL.strong,2);
+  // levels
+  ln(c,xl,Y(H0),xr,Y(H0),COL.muted,1,[5,4]);
+  ln(c,xl,Y(hw),xr,Y(hw),COL.waterLine,1.6);
+  const dh=hw-H0;
+  if(narrow){
+    {const lab='h = '+cm(hw,2);c.font='400 10.5px '+FONT;const lw=c.measureText(lab).width;
+      const bl=X(-B.a/2)-6;let yl=Y(hw)-6;if(xl+5+lw>bl&&S.z<hw+0.02&&S.z+B.Hb>hw-0.03)yl=Math.min(Y(hw)-6,Y(S.z+B.Hb)-8);
+      txt(c,lab,xl+5,yl,{size:10.5,c:COL.strong,bg:true});}
+    txt(c,'h₀ = 30 cm',xl+5,Y(H0)+14,{size:10.5,c:COL.muted,bg:true});
+  }else{
+    txt(c,'Wasserstand h = '+cm(hw,2),xr+8,Y(hw)-5,{size:11.5,c:COL.strong});
+    txt(c,'Δh = +'+cm(dh,2),xr+8,Y(hw)-20,{size:11,c:COL.text});
+    txt(c,'h₀ = 30 cm ohne Körper',xr+8,Y(H0)+14,{size:11,c:COL.muted});
+  }
+  if(S.showP){const lab=narrow?'Pfeile: p = ρ_F g·Tiefe':'dünne Pfeile: Wasserdruck p = ρ_F g·Tiefe';txt(c,lab,xl+5,Y(TH)+14,{size:10.5,c:COL.muted,bg:true,max:tp-10});}
+  // body
+  const z=S.z;
+  if(B.f==='boat'){
+    bodyPath(c,g,B,z,'inner');c.fillStyle=COL.panel;c.fill();
+    if(fl){const top=Math.min(hw,z+B.hb);if(top>z+B.t){c.fillStyle=COL.water;c.fillRect(X(-B.a/2+B.t),Y(top),(B.a-2*B.t)*k,(top-z-B.t)*k);
+      if(hw<z+B.hb)ln(c,X(-B.a/2+B.t),Y(hw),X(B.a/2-B.t),Y(hw),COL.waterLine,1.2);}}
+    bodyPath(c,g,B,z,'shell');c.fillStyle=COL.shell;c.fill();c.strokeStyle=COL.strong;c.lineWidth=1.4;c.stroke();
+  }else{bodyPath(c,g,B,z,'outer');c.fillStyle=COL.body;c.fill();c.strokeStyle=S.held?'#fff':COL.strong;c.lineWidth=S.held?2:1.4;c.stroke();}
+  if(S.showP)pressArrows(c,g,B,S.z,hw,fl);
+  // displaced volume, hatched
+  if(d>0){c.save();bodyPath(c,g,B,z,(B.f==='boat'&&fl)?'shell':'outer');c.clip();c.beginPath();c.rect(0,Y(hw),w,g.h);c.clip();
+    hatch(c,X(-B.a/2)-2,Y(Math.min(hw,z+B.Hb)),X(B.a/2)+2,Y(z));c.restore();}
+  // held: rod to the hand
+  const yTop=Y(z+B.Hb);
+  const xh=cx-Math.min(20,Math.max(6,B.a*k/2-5));
+  if(S.held){ln(c,xh,yTop,xh,T-8,COL.muted,2);}
+  // forces
+  const Fref=Math.max(B.W,S.rhoF*G*B.Vout);const maxL=narrow?95:135;const fs=maxL/Fref;const lsz=narrow?10.5:11.5;
+  const yG=Y(z+B.zG),yB=Y(z+zBu(B,d,fl));
+  if(S.showF){
+    const Wl=B.W*fs;
+    if(yG+Wl<=g.h-18){arrow(c,cx-7,yG,cx-7,yG+Wl,COL.strong,2.4,9);
+      txt(c,(narrow?'mg ':'Gewicht mg = ')+N_(B.W),cx-14,yG+Math.max(Wl,14)+4,{size:lsz,c:COL.strong,al:'right',bg:true});}
+    else{arrow(c,cx-7,yG-Wl,cx-7,yG,COL.strong,2.4,9);
+      txt(c,(narrow?'mg ':'Gewicht mg = ')+N_(B.W),cx-14,yG-Wl+4,{size:lsz,c:COL.strong,al:'right',bg:true});}
+    if(f.FA>0){arrow(c,cx+7,yB,cx+7,yB-f.FA*fs,COL.strong,2.4,9);
+      txt(c,(narrow?'F_A ':'buoyancy F_A = ')+N_(f.FA),cx+14,yB-Math.max(f.FA*fs,10)+4,{size:lsz,c:COL.strong,bg:true});}
+    if(S.held){const Fh=B.W-f.FA;const y0=yTop-6;
+      if(Fh>=0)arrow(c,xh,y0,xh,y0-Fh*fs,COL.text,2,8);else arrow(c,xh,y0+Fh*fs,xh,y0,COL.text,2,8);
+      txt(c,(narrow?'hand ':'Hand (Skalenanzeige) ')+N_(Math.abs(Fh))+(Fh<0?' down':' up'),xh-8,y0-Math.max(Math.abs(Fh)*fs,8)-6,{size:lsz,c:COL.text,bg:true,al:'right'});}
+    else if(S.z<=1e-9&&B.W-f.FA>0){const N=B.W-f.FA;arrow(c,cx-26,Y(0),cx-26,Y(0)-N*fs,COL.text,2,8);
+      txt(c,(narrow?'N ':'floor N = ')+N_(N),cx-32,Y(0)-Math.max(N*fs,10)-4,{size:lsz,c:COL.text,al:'right',bg:true});}
+    if(!S.held&&Math.abs(f.Fd)>0.02*Fref){const yc=Y(z+B.Hb/2);arrow(c,cx+B.a*k/2+14,yc,cx+B.a*k/2+14,yc-f.Fd*fs,COL.muted,1.8,7);
+      if(!narrow)txt(c,'drag '+N_(Math.abs(f.Fd)),cx+B.a*k/2+20,yc-f.Fd*fs/2+4,{size:10.5,c:COL.muted,bg:true});}
+    // G and B
+    c.beginPath();c.arc(cx,yG,3.2,0,TAU);c.fillStyle=COL.strong;c.fill();
+    txt(c,'G',cx-12,yG-5,{size:10.5,c:COL.strong,al:'right'});
+    if(d>0){c.beginPath();c.arc(cx,yB,3.4,0,TAU);c.strokeStyle=COL.strong;c.lineWidth=1.3;c.stroke();txt(c,'B',cx-12,yB+12,{size:10.5,c:COL.strong,al:'right'});}
+  }
+  // displaced water drawn beside the tank (wide)
+  if(S.showG&&!narrow&&w>=860){const gx=xr+(w-xr)*0.34;const k2=k;
+    const sub=Vsub(B,d,fl);
+    if(sub>0){c.save();c.translate(gx-cx,0);c.beginPath();bodyPath(c,g,B,z,(B.f==='boat'&&fl)?'shell':'outer');c.clip();
+      c.fillStyle='rgba(150,150,165,0.38)';c.fillRect(X(-B.a/2)-2,Y(Math.min(hw,z+B.Hb)),B.a*k2+4,(Math.min(hw,z+B.Hb)-z)*k2+2);c.restore();
+      c.save();c.translate(gx-cx,0);c.beginPath();c.rect(0,Y(hw),w*2,g.h);c.clip();bodyPath(c,g,B,z,(B.f==='boat'&&fl)?'shell':'outer');c.setLineDash([5,4]);c.strokeStyle=COL.strong;c.lineWidth=1.2;c.stroke();c.setLineDash([]);c.restore();
+      ln(c,gx-B.a*k/2-8,Y(hw),gx+B.a*k/2+8,Y(hw),COL.muted,1,[2,3]);}
+    const lx=gx+Math.max(B.a*k/2,20)+18;let ly=Y(Math.min(hw,z+B.Hb))-24;ly=Math.max(T+30,Math.min(ly,g.h-80));
+    txt(c,'die Flüssigkeit, die der Körper beiseite schiebt',lx,ly,{size:11.5,w:'600',c:COL.strong});
+    txt(c,'V_sub = '+vol(sub)+(B.f==='boat'&&!fl&&d>0?' (Stahl und die Luft im Inneren)':''),lx,ly+17,{size:11.5,c:COL.text});
+    txt(c,'sein Gewicht ρ_F V_sub g = '+N_(S.rhoF*sub*G),lx,ly+34,{size:11.5,c:COL.text});
+    txt(c,'= buoyancy F_A',lx,ly+51,{size:11.5,c:COL.muted});
+    txt(c,'Gewicht des Körpers mg = '+N_(B.W),lx,ly+72,{size:11.5,c:COL.text});
+  }
+  // header
+  const tt='t = '+fx(S.t,2)+' s'+(S.held?' · held':S.running?'':' · paused');
+  const fname=B.f==='cube'?'cube':B.f==='sphere'?'ball':'offene Box';
+  const mname=S.mat&&MAT[S.mat]?MAT[S.mat].n:'ρ_K = '+dens(S.rhoK);
+  const lname=S.flu&&FLU[S.flu]?FLU[S.flu].n:'liquid ρ_F = '+dens(S.rhoF);
+  const head=fname+' of '+mname+', '+lenS(S.a)+', in '+lname;
+  let status;
+  if(S.held)status='held: F_A = '+N_(f.FA)+' des Gewichts '+N_(B.W)+' wird von der Flüssigkeit getragen';
+  else if(AN.neutral)status='ρ_K = ρ_F: schwimmt in jeder Tiefe, sobald es vollständig unter Wasser ist';
+  else if(AN.floats)status='schwimmt: im Gleichgewicht '+fx(AN.frac*100,1)+' % des '+(B.f==='boat'?'Außenvolumens':'body')+' unter der Oberfläche, d = '+cm(AN.deq,2);
+  else status=(B.f==='boat'?'sinkt: zu schwer für sein Außenvolumen, Wasser kommt über den Rand':'sinks: ρ_K > ρ_F');
+  if(B.f==='boat'&&fl&&!S.held)status='überflutet: nur der Stahl drückt Wasser zur Seite, die Box sinkt';
+  if(narrow){txt(c,head,12,20,{size:12.5,w:'600',c:COL.strong,max:w-24});
+    txt(c,tt,12,38,{size:12,c:COL.strong});txt(c,rateText(S.rate),w-12,38,{size:12,c:COL.muted,al:'right'});
+    txt(c,status,12,56,{size:11,c:COL.muted,max:w-24});}
+  else{txt(c,head,16,22,{size:13,w:'600',c:COL.strong,max:w*0.66});txt(c,tt,w-16,22,{size:13,w:'600',c:COL.strong,al:'right'});
+    txt(c,status,16,42,{size:12,c:COL.muted,max:w*0.72});txt(c,rateText(S.rate),w-16,42,{size:12,c:COL.muted,al:'right'});}
+}
+
+/* ================= PLOTS ================= */
+function drawPlotA(){
+  const {c,w,h}=setup(plotA,250);txt(c,'Auftrieb dagegen Eintauchtiefe d',16,22,{size:13,w:'600',c:COL.strong,max:w-32});
+  const A={x:58,y:36,w:w-58-16,h:h-36-44};const f=curState();
+  const FAmax=S.rhoF*G*B.Vout;const Fm=Math.max(FAmax,B.W)*1.12;const [fu,fn]=fUnit(Fm/1.12);
+  const dmax=B.Hb;const X=d=>A.x+Math.min(d,dmax*1.06)/(dmax*1.06)*A.w,Y=F=>A.y+A.h-F/Fm*A.h;
+  for(const t of ticks(0,dmax*1.06*100,v=>X(v/100),5)){ln(c,t.p,A.y,t.p,A.y+A.h,COL.grid,1);txt(c,t.l,t.p,A.y+A.h+16,{size:11,c:COL.muted,al:'center'});}
+  for(const t of ticks(0,Fm/fu,v=>Y(v*fu),4)){ln(c,A.x,t.p,A.x+A.w,t.p,COL.grid,1);txt(c,t.l,A.x-7,t.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}
+  c.strokeStyle='#303E5F';c.strokeRect(A.x+0.5,A.y+0.5,A.w-1,A.h-1);
+  c.save();c.beginPath();c.rect(A.x,A.y,A.w,A.h);c.clip();
+  ln(c,X(dmax),A.y,X(dmax),A.y+A.h,COL.faint,1,[3,4]);
+  const curve=(fl,col,wd,dash)=>{c.beginPath();for(let i=0;i<=200;i++){const d=dmax*1.06*i/200;const px=X(d),py=Y(S.rhoF*G*Vsub(B,d,fl));i?c.lineTo(px,py):c.moveTo(px,py);}c.strokeStyle=col;c.lineWidth=wd;c.setLineDash(dash||[]);c.stroke();c.setLineDash([]);};
+  if(B.f==='boat'){curve(false,fl0()?COL.muted:COL.strong,fl0()?1.2:2,fl0()?[5,4]:[]);curve(true,fl0()?COL.strong:COL.muted,fl0()?2:1.2,fl0()?[]:[5,4]);}
+  else curve(false,COL.strong,2);
+  ln(c,A.x,Y(B.W),A.x+A.w,Y(B.W),COL.text,1.3,[6,4]);
+  c.restore();
+  function fl0(){return S.fl;}
+  const yl=Y(B.W)+17>A.y+A.h-4?Y(B.W)-7:Y(B.W)+16;const eqRight=AN.floats&&X(AN.deq)>A.x+A.w*0.5;
+  txt(c,'mg = '+N_(B.W),eqRight||!AN.floats?A.x+8:A.x+A.w-6,yl,{size:11,c:COL.text,al:eqRight||!AN.floats?'left':'right',bg:true});
+  if(AN.floats){c.beginPath();c.arc(X(AN.deq),Y(B.W),5,0,TAU);c.strokeStyle=COL.strong;c.lineWidth=1.5;c.stroke();
+    txt(c,(w<600?'d_eq = ':'equilibrium d = ')+cm(AN.deq,2),X(AN.deq)+(eqRight?-10:10),yl,{size:11,c:COL.strong,bg:true,al:eqRight?'right':'left'});}
+  const dd=Math.max(0,Math.min(f.d,dmax*1.06));c.beginPath();c.arc(X(dd),Y(f.FA),4.5,0,TAU);c.fillStyle=COL.strong;c.fill();
+  txt(c,'F_A = ρ_F g V_sub(d)'+(B.f==='boat'?(S.fl?' (überflutet: nur Stahl)':' (gestrichelt: überflutet)'):''),A.x+8,A.y+14,{size:11,c:COL.strong,bg:true,max:A.w-16});
+  txt(c,'d in cm F in '+fn+'   gepunktet: Körper vollständig unter',A.x+A.w,h-6,{size:11,c:COL.muted,al:'right',max:A.w});
+}
+function drawPlotB(){
+  const {c,w,h}=setup(plotB,250);txt(c,'Eintauchtiefe d über die Zeit',16,22,{size:13,w:'600',c:COL.strong,max:w-32});
+  const A={x:58,y:36,w:w-58-16,h:h-36-44};
+  const W=8*S.rate;const t1=Math.max(W,S.t),t0=t1-W;
+  const dmin=Math.min(-0.15*B.Hb,S.dRange[0]-0.08*B.Hb),dmax=Math.max(B.Hb*1.15,S.dRange[1]+0.08*B.Hb);
+  const X=t=>A.x+(t-t0)/W*A.w,Y=d=>A.y+(d-dmin)/(dmax-dmin)*A.h; // depth grows downwards
+  const st=niceStep(W,5);for(const t of ticks(t0,t1,X,5,st)){ln(c,t.p,A.y,t.p,A.y+A.h,COL.grid,1);txt(c,t.l,t.p,A.y+A.h+16,{size:11,c:COL.muted,al:'center'});}
+  for(const t of ticks(dmin*100,dmax*100,v=>Y(v/100),4)){ln(c,A.x,t.p,A.x+A.w,t.p,COL.grid,1);txt(c,t.l,A.x-7,t.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}
+  c.strokeStyle='#303E5F';c.strokeRect(A.x+0.5,A.y+0.5,A.w-1,A.h-1);
+  c.save();c.beginPath();c.rect(A.x,A.y,A.w,A.h);c.clip();
+  ln(c,A.x,Y(0),A.x+A.w,Y(0),COL.muted,1.2);
+  ln(c,A.x,Y(B.Hb),A.x+A.w,Y(B.Hb),COL.faint,1,[3,4]);
+  if(AN.floats)ln(c,A.x,Y(AN.deq),A.x+A.w,Y(AN.deq),COL.text,1.2,[6,4]);
+  c.beginPath();let first=true;for(const [t,d] of S.hist){if(t<t0)continue;const px=X(t),py=Y(Math.max(dmin,d));if(first){c.moveTo(px,py);first=false;}else c.lineTo(px,py);}
+  c.strokeStyle=COL.strong;c.lineWidth=1.8;c.stroke();c.restore();
+  txt(c,'Wasseroberfläche (d = 0)',A.x+6,Y(0)-5,{size:10.5,c:COL.muted,bg:true});
+  if(AN.floats)txt(c,'equilibrium '+cm(AN.deq,2)+(AN.T?' · Wippenperiode T = '+tm(AN.T):''),A.x+6,Y(AN.deq)+14,{size:11,c:COL.text,bg:true,max:A.w-12});
+  txt(c,'t in s d in cm (unten = tiefer)',A.x+A.w,h-6,{size:11,c:COL.muted,al:'right'});
+}
+
+/* ================= RESULTS ================= */
+function drawResults(){
+  const f=curState();const r=[];
+  const row=(k,v)=>r.push('<dt>'+k+'</dt><dd>'+v+'</dd>');const hd=t=>r.push('<div class="hd">'+t+'</div>');const sep=()=>r.push('<div class="sep"></div>');
+  hd('Körper');
+  if(B.f==='boat'){row('Außenvolumen a²·a/2',vol(B.Vout));row('Volumen der Stahlwände',vol(B.Vmat));}
+  else row('volume V',vol(B.Vout));
+  row('mass m',mass(B.m));row('Gewicht mg',N_(B.W));
+  if(B.f==='boat')row('mittlere Dichte ρ̄ = m / Außenvolumen',dens(AN.rhoMean));
+  sep();hd('Jetzt');
+  row('Eintauchtiefe d',f.d>0?cm(Math.min(f.d,99),2):'über dem Wasser');
+  row('verdrängtes Volumen V_sub',vol(Vsub(B,f.d,S.fl)));
+  row('Auftrieb F_A = ρ_F V_sub g',N_(f.FA));
+  row('Druck am tiefsten Punkt',f.d>0?si(S.rhoF*G*f.d,'Pa'):'0 Pa');
+  if(S.held)row('Handkraft mg − F_A (Skala)',N_(B.W-f.FA));
+  else if(S.z<=1e-9&&f.F<0)row('Bodenkraft N = mg − F_A (netto 0)',N_(-f.F));
+  else row('Nettokraft F_A − mg + Widerstand',N_(f.F));
+  row('Wasserstand h (Anstieg Δh)',cm(f.h,2)+' (+'+cm(f.h-H0,2)+')');
+  sep();hd('Gleichgewicht (exakt)');
+  if(AN.neutral){row('ρ_K / ρ_F','1 (schwimmt in jeder Tiefe)');}
+  else if(AN.floats){
+    row(B.f==='boat'?'Anteil des Außenvolumens unter Wasser':'Anteil unter Wasser ρ_K/ρ_F',fx(AN.frac*100,1)+' %');
+    row('Tiefe d_eq',cm(AN.deq,2));
+    row('Pegelanstieg m/(ρ_F A_t)',cm(AN.dh,2));
+    row('Schaukelperiode T (dieser Tank)',tm(AN.T));
+    row('T in einem großen Becken',tm(AN.Tinf));
+    if(B.f==='boat')row('zusätzliche Last, bevor die Felge untergeht',mass(AN.load));
+  }else{
+    row('result','sinks'+(B.f==='boat'?' (floods)':''));
+    row('scheinbares Gewicht auf dem Boden',AN.full?N_(AN.N):'—');
+    row('Niveauanstieg V/A_t',cm(AN.dh,2));
+    if(B.f==='boat')row('Ladung, die zum Floaten fehlt: m − ρ_F·outer vol.',mass(-AN.load));
+  }
+  $('results').innerHTML=r.join('');
+}
+
+/* ================= CHECK ================= */
+let checkTimer=null;
+function scheduleCheck(){clearTimeout(checkTimer);checkTimer=setTimeout(runCheck,120);}
+function runCheck(){
+  const b=mkBody(),o=analytic(b);const rows=[];
+  const rel=(x,y)=>Math.abs(y)>0?Math.abs(x-y)/Math.abs(y):Math.abs(x-y);
+  const pct=e=>{if(!isFinite(e))return '—';const q=e*100;if(q<1e-6)return '< 10⁻⁶ %';if(q<1e-3)return q.toExponential(1).replace('e-',' · 10^-')+' %';return q.toFixed(3)+' %';};
+  const add=(q,n,a,e)=>rows.push('<tr><td>'+q+'</td><td>'+n+'</td><td>'+a+'</td><td>'+pct(e)+'</td></tr>');
+  let txtNote='';
+  if(o.neutral){$('check-body').innerHTML='<p>Mit ρ_K = ρ_F gibt es keine zu überprüfende Gleichgewichtstiefe: Unter Wasser befindet sich der Körper überall im Gleichgewicht.</p>';return;}
+  if(o.floats){
+    // 1) relax to equilibrium with extra critical damping
+    const T=o.T,dt=T/400,c=2*Math.sqrt(o.k*b.m);const st={z:H0,v:0,fl:false};
+    for(let i=0;i<400*40;i++)stepRK(st,b,dt,{c});
+    const f=forces(b,st.z,0,st.fl,{});
+    add('Gleichgewichtstiefe d_eq',cm(f.d,4),cm(o.deq,4),rel(f.d,o.deq));
+    add('Auftrieb im Ruhezustand im Vergleich zu Gewicht mg',N_(f.FA,5),N_(b.W,5),rel(f.FA,b.W));
+    add('Pegelanstieg Δh im Vergleich zu m/(ρ_F A_t)',cm(f.h-H0,4),cm(o.dh,4),rel(f.h-H0,o.dh));
+    // 2) small undamped oscillation
+    const A0=0.002*b.Hb,dt2=T/2000;const s2={z:st.z-A0,v:0,fl:false};let prev=s2.z-st.z,tt=0;const cr=[];
+    for(let i=0;i<2000*8&&cr.length<7;i++){stepRK(s2,b,dt2,{});tt+=dt2;const cur=s2.z-st.z;if(prev<0&&cur>=0){cr.push(tt-dt2*cur/(cur-prev));}prev=cur;}
+    const Tn=cr.length>=2?(cr[cr.length-1]-cr[0])/(cr.length-1):NaN;
+    add('Schwingungsperiode (Amplitude). '+lenS(A0)+')',tm(Tn).replace(' ms',' ms'),tm(o.T),rel(Tn,o.T));
+    add('… mehr Ziffern',fx(Tn*1e3,4)+' ms',fx(o.T*1e3,4)+' ms',rel(Tn,o.T));
+    txtNote='Numerisch: RK4 von m z̈ = ρ_F g V_sub(h(z) − z) − mg mit dem Level h bei jedem Schritt gelöst. Reihen 1–3: Beginn an der Wasseroberfläche mit einer besonders kritischen Dämpfung von 2√(km) für 40 Perioden (Zeitschritt T/400). Reihen 4–5: keine Dämpfung, begonnen '+lenS(A0)+' unterhalb des Gleichgewichts, Zeitraum von 6 Aufwärtsdurchgängen (Zeitschritt T/2000). Analytisch: d_eq von Archimedes'+(b.f==='sphere'?' (trigonometrische Lösung des Kubischen)':'')+', T = 2π√(m/k) mit k = ρ_F g A_wp·A_t/(A_t − A_wp).';
+  }else{
+    // sinking: let it fall with water drag until it rests on the floor
+    const st={z:H0,v:0,fl:false};const dt=Math.min(1e-3,dtSim);let t=0,rest=0;
+    while(t<120&&rest<0.3){stepRK(st,b,dt,{drag:true});t+=dt;if(st.z<=0&&st.v===0)rest+=dt;else rest=0;}
+    const f=forces(b,st.z,0,st.fl,{});const N=b.W-f.FA;
+    add('scheinbares Gewicht auf dem Boden mg − F_A',N_(N,5),o.full?N_(o.N,5):'—',o.full?rel(N,o.N):NaN);
+    add('Pegelanstieg Δh im Vergleich zu V/A_t',cm(f.h-H0,4),cm(o.dh,4),rel(f.h-H0,o.dh));
+    add('Auftrieb F_A im Vergleich zu ρ_F V g',N_(f.FA,5),N_(S.rhoF*G*o.Vs,5),rel(f.FA,S.rhoF*G*o.Vs));
+    txtNote='Numerisch: RK4 mit Wasserzug von der Wasseroberfläche bis der Körper auf dem Boden aufliegt (erreicht danach). '+tm(t-rest)+' der simulierten Zeit'+(b.f==='boat'?', die Kiste wurde unterwegs überflutet':'')+'). Analytisch: Archimedes mit dem Ganzen '+(b.f==='boat'?'steel':'body')+' unter Wasser, Δh = V/A_t.';
+  }
+  $('check-body').innerHTML='<p>Gleicher Tank und Körper wie oben, unabhängig von der Animation berechnet.</p><div class="tablewrap"><table><thead><tr><th>Größe</th><th>numerisch</th><th>analytisch</th><th>Differenz</th></tr></thead><tbody>'+rows.join('')+'</tbody></table></div><p class="note">'+txtNote+'</p>';
+  window.__check=rows;
+}
+
+/* ================= UI ================= */
+function setPressed(sel,attr,val){document.querySelectorAll(sel).forEach(b=>b.setAttribute('aria-pressed',String(b.dataset[attr]===String(val))));}
+function syncUI(){
+  setPressed('[data-form]','form',S.form);setPressed('[data-rate]','rate',S.rate);setPressed('[data-dmp]','dmp',S.damp);
+  setPressed('[data-mat]','mat',S.mat||'');setPressed('[data-flu]','flu',S.flu||'');
+  $('b-forces').setAttribute('aria-pressed',String(S.showF));$('b-press').setAttribute('aria-pressed',String(S.showP));$('b-ghost').setAttribute('aria-pressed',String(S.showG));
+  $('l-a').textContent=S.form==='cube'?'Kantenlänge a':S.form==='sphere'?'Diameter 2R':'Breite a (Höhe a/2)';
+  $('s-a').value=Math.round(S.a*1000);$('v-a').textContent=cm(S.a,1);
+  $('row-tw').style.display=S.form==='boat'?'':'none';$('s-tw').value=fromLog('tw',S.tw);
+  const b=mkBody();$('v-tw').textContent=(b.t?fx(b.t*1000,1):fx(S.tw*1000,1))+' mm';
+  $('l-rk').textContent=S.form==='boat'?'Dichte der Wände ρ_K':'Dichte des Körpers ρ_K';
+  $('s-rk').value=fromLog('rk',S.rhoK);$('v-rk').textContent=dens(S.rhoK);
+  $('s-rf').value=fromLog('rf',S.rhoF);$('v-rf').textContent=dens(S.rhoF);
+  $('b-pause').textContent=S.running?'⏸ Pause':'▶ Fortsetzen';
+}
+$('mats').innerHTML=Object.keys(MAT).map(k=>'<button class="pill" type="button" data-mat="'+k+'">'+MAT[k].n+'</button>').join('');
+$('fluids').innerHTML=Object.keys(FLU).map(k=>'<button class="pill" type="button" data-flu="'+k+'">'+FLU[k].n+'</button>').join('');
+function changed(keepStart){if(!keepStart)S.z0=H0+0.01;restart();S.running=!reduce||S.running;syncUI();drawAll();}
+document.querySelectorAll('[data-form]').forEach(b=>b.addEventListener('click',()=>{S.form=b.dataset.form;
+  if(S.form==='boat'&&S.mat==='ice'){S.mat='steel';S.rhoK=MAT.steel.rho;}
+  if(S.form==='boat'){S.a=Math.max(S.a,0.16);}changed(false);}));
+document.querySelectorAll('[data-mat]').forEach(b=>b.addEventListener('click',()=>{S.mat=b.dataset.mat;S.rhoK=MAT[S.mat].rho;changed(true);}));
+document.querySelectorAll('[data-flu]').forEach(b=>b.addEventListener('click',()=>{S.flu=b.dataset.flu;S.rhoF=FLU[S.flu].rho;changed(true);}));
+document.querySelectorAll('[data-rate]').forEach(b=>b.addEventListener('click',()=>{S.rate=+b.dataset.rate;changed(true);}));
+document.querySelectorAll('[data-dmp]').forEach(b=>b.addEventListener('click',()=>{S.damp=b.dataset.dmp;changed(true);}));
+$('b-forces').addEventListener('click',()=>{S.showF=!S.showF;syncUI();drawAll();});
+$('b-press').addEventListener('click',()=>{S.showP=!S.showP;syncUI();drawAll();});
+$('b-ghost').addEventListener('click',()=>{S.showG=!S.showG;syncUI();drawAll();});
+$('s-a').addEventListener('input',e=>{S.a=e.target.value/1000;changed(true);});
+$('s-tw').addEventListener('input',e=>{S.tw=toLog('tw',+e.target.value);changed(true);});
+$('s-rk').addEventListener('input',e=>{S.rhoK=Math.round(toLog('rk',+e.target.value));S.mat=null;for(const k in MAT)if(Math.abs(MAT[k].rho-S.rhoK)/MAT[k].rho<0.004){S.mat=k;S.rhoK=MAT[k].rho;}changed(true);});
+$('s-rf').addEventListener('input',e=>{S.rhoF=Math.round(toLog('rf',+e.target.value));S.flu=null;for(const k in FLU)if(Math.abs(FLU[k].rho-S.rhoF)/FLU[k].rho<0.003){S.flu=k;S.rhoF=FLU[k].rho;}changed(true);});
+$('b-start').addEventListener('click',()=>{restart();S.running=true;syncUI();drawAll();});
+$('b-pause').addEventListener('click',()=>{S.running=!S.running;syncUI();drawAll();});
+
+/* dragging the body */
+function ptr(e){const r=scene.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
+function hitBody(x,y){if(!GM)return false;const g=GM;const m=g.narrow?14:10;const hw=B.a*g.k/2;
+  return x>g.cx-hw-m&&x<g.cx+hw+m&&y>g.Y(S.z+B.Hb)-m&&y<g.Y(S.z)+m;}
+scene.addEventListener('pointerdown',e=>{const [x,y]=ptr(e);if(!hitBody(x,y))return;e.preventDefault();scene.setPointerCapture(e.pointerId);
+  S.held=true;S.grabDy=GM.zOf(y)-S.z;S.v=0;drawAll();});
+scene.addEventListener('pointermove',e=>{const [x,y]=ptr(e);
+  if(!S.held){scene.style.cursor=hitBody(x,y)?'ns-resize':'default';return;}
+  let z=GM.zOf(y)-S.grabDy;z=Math.max(0,Math.min(ZTOP-B.Hb,z));S.z=z;S.v=0;
+  if(B.f==='boat'){const fl=floodAt(B,z);if(fl)S.fl=true;else if(level(B,z,false)<=z+1e-9)S.fl=false;}
+  drawAll();});
+function release(){if(!S.held)return;S.held=false;S.z0=S.z;const keepFl=S.fl;restart();if(B.f==='boat')S.fl=keepFl||S.fl;S.running=true;S.hist=[];pushHist();syncUI();drawAll();}
+scene.addEventListener('pointerup',release);scene.addEventListener('pointercancel',release);
+scene.addEventListener('keydown',e=>{if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();
+  const dz=(e.key==='ArrowUp'?1:-1)*(e.shiftKey?0.002:0.005);S.z0=Math.max(0,Math.min(ZTOP-B.Hb,S.z+dz));restart();S.running=true;syncUI();drawAll();});
+
+/* ---------- loop ---------- */
+function drawAll(){drawScene();drawPlotA();drawPlotB();drawResults();}
+let last=performance.now();
+function frame(now){const dtR=Math.min(0.05,(now-last)/1000);last=now;
+  if(S.running&&!S.held){let rem=dtR*S.rate;const opt={drag:S.damp==='drag'};const st={z:S.z,v:S.v,fl:S.fl};
+    while(rem>1e-12){const h=Math.min(dtSim,rem);stepRK(st,B,h,opt);rem-=h;S.t+=h;
+      if(S.t-S.lastHist>=S.rate/120){S.z=st.z;S.v=st.v;S.fl=st.fl;pushHist();}}
+    S.z=st.z;S.v=st.v;S.fl=st.fl;
+    const W=8*S.rate;while(S.hist.length>2&&S.hist[1][0]<S.t-W-1)S.hist.shift();
+    drawAll();}
+  requestAnimationFrame(frame);}
+window.addEventListener('resize',drawAll);
+restart();syncUI();drawAll();requestAnimationFrame(frame);
+window.__S=S;window.__GM=()=>GM;window.__restart=restart;window.__an=()=>AN;window.__runCheck=runCheck;
+})();
+</script>
+</body>
+</html>
+
+</body></html>

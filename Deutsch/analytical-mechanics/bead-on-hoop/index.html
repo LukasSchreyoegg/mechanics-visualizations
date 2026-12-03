@@ -1,0 +1,800 @@
+<!doctype html><html lang="de"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#090E1A}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style id="language-switch-style">.language-switch{position:fixed;z-index:9999;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));margin:0}.language-switch a{display:inline-block;padding:8px 14px;border:1px solid rgba(200,215,245,.45);border-radius:999px;background:rgba(14,22,38,.94);color:#f4f6fb;text-decoration:none;font:600 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.02em;box-shadow:0 2px 10px rgba(0,0,0,.16);backdrop-filter:blur(8px)}.language-switch a:hover{background:#263653;border-color:#fff}.language-switch a:focus-visible{outline:2px solid #fff;outline-offset:3px}</style></head><body><nav class="language-switch" aria-label="Sprache"><a href="../../../analytical-mechanics/bead-on-hoop/index.html" hreflang="en" lang="en">English</a></nav>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Perle auf einem rotierenden Reifen</title>
+<meta name="description" content="Perlen-auf-einem-rotierenden-Reifen-Spielplatz: Eine Perle gleitet auf einem vertikalen Reifen, der mit einer festen Geschwindigkeit Ω gedreht wird. Oberhalb von Ω_c = √(g/R) wird der Boden instabil und die Perle setzt sich bei cos θ₀ = g/(RΩ²) ab, einer Gabelgabelung.">
+<style>
+/* Layout: question title + one sentence, full-width scene (lab view | co-rotating view), two plots, control row sliders | results | options, folded details, footer. Fixed dark design (Lukas' palette). */
+:root{
+  color-scheme:dark;
+  --bg:#0E1626; --panel:#142035; --line:#26324A; --text:#d6d6d6;
+  --muted:#8e8e94; --strong:#f4f4f4; --radius:14px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:15px/1.55 var(--font)}
+.wrap{max-width:1240px;margin:0 auto;padding:28px 16px 36px}
+h1{font-size:1.65rem;line-height:1.25;font-weight:600;margin:0 0 6px;color:var(--strong);text-wrap:balance}
+.lead{margin:0 0 14px;color:var(--muted);max-width:80ch}
+canvas{display:block;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);user-select:none;-webkit-user-select:none}
+#scene,#plotB{touch-action:none}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:760px){.plots{grid-template-columns:1fr}}
+.controls{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:900px){.controls{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px 16px;min-width:0}
+.box h2{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:600}
+.slider{margin-bottom:14px}
+.slider .row{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.slider .row span:last-child{color:var(--strong);text-align:right}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:#d6d6d6}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;font-variant-numeric:tabular-nums;margin:0}
+.kv dt{color:var(--muted);min-width:0}
+.kv dd{margin:0;text-align:right;color:var(--strong)}
+.kv .sep{grid-column:1/-1;border-top:1px solid var(--line);margin:3px 0}
+.kv .hd{grid-column:1/-1;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pill,.btn{border:1px solid #36456A;background:transparent;color:var(--text);border-radius:999px;padding:6px 13px;font:inherit;font-size:.9rem;cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.primary{background:var(--strong);color:var(--bg);border-color:var(--strong)}
+.pill:hover,.btn:hover{border-color:#5C6B88}
+.pill:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid #f4f4f4;outline-offset:2px}
+.sub{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:4px 0 8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.note{font-size:.85rem;color:var(--muted);margin:8px 0 0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-top:14px;padding:0 16px}
+summary{cursor:pointer;padding:13px 0;font-weight:600;color:var(--strong)}
+details[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+details .inner{padding-bottom:14px;max-width:84ch;min-width:0}
+.f{font-family:var(--mono);font-size:.9rem;color:var(--strong);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:block;overflow-x:auto;white-space:nowrap;margin:8px 0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:8px 0;min-width:640px}
+th,td{padding:5px 12px 5px 0;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+footer{margin-top:26px;color:var(--muted);font-size:.85rem}
+a{color:var(--strong)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+  <h1>Warum klettert eine Perle auf einem rotierenden Reifen an der Seite nach oben?</h1>
+  <p class="lead">Ziehen Sie die Perle entlang des Reifens und stellen Sie die Rotationsrate Ω ein; oberhalb von Ω_c = √(g/R) ist der Boden nicht mehr stabil und die Perle setzt sich dort ab, wo cos θ₀ = g/(RΩ²).</p>
+
+  <canvas id="scene" tabindex="0" aria-label="Links: Der Reifen dreht sich um seine vertikale Achse, vom Labor aus gesehen. Rechts: Derselbe Reifen, gesehen von einem Beobachter, der sich mitdreht, mit den Kräften, die auf die Perle wirken. Ziehen Sie die Perle entlang des Reifens, um den Startwinkel festzulegen. Ziehen Sie die linke Ansicht nach oben oder unten, um sie zu neigen. Mit den Pfeiltasten links/rechts ändern Sie den Startwinkel."></canvas>
+
+  <div class="plots">
+    <canvas id="plotA" aria-label="Effektives Potenzial U_eff(θ) im rotierenden Rahmen, mit der Jacobi-Konstante h und der Position der Perle"></canvas>
+    <canvas id="plotB" aria-label="Gleichgewichtswinkel gegen Spinrate Ω (Pitchfork), ziehen, um Ω einzustellen; oder θ(t)"></canvas>
+  </div>
+
+  <div class="controls">
+    <section class="box" aria-labelledby="h-sl">
+      <h2 id="h-sl">Einrichten</h2>
+      <div class="slider"><div class="row"><span>Spinrate Ω</span><span id="v-Om"></span></div>
+        <input type="range" id="s-Om" min="0" max="30" step="0.05" aria-label="Spinrate Omega"></div>
+      <div class="slider"><div class="row"><span>Reifenradius R</span><span id="v-R"></span></div>
+        <input type="range" id="s-R" min="0.05" max="1" step="0.01" aria-label="Reifenradius R"></div>
+      <div class="slider"><div class="row"><span>Wulstmasse m</span><span id="v-m"></span></div>
+        <input type="range" id="s-m" min="0.001" max="0.1" step="0.001" aria-label="Wulstmasse m"></div>
+      <div class="slider"><div class="row"><span>Startwinkel θ(0) (Wulst im Ruhezustand)</span><span id="v-th"></span></div>
+        <input type="range" id="s-th" min="-179" max="179" step="1" aria-label="Startwinkel"></div>
+      <div class="slider"><div class="row"><span>Reibung γ (viskos)</span><span id="v-gam"></span></div>
+        <input type="range" id="s-gam" min="0" max="3" step="0.05" aria-label="Reibungsgamma"></div>
+      <div class="sub">Schwerkraft</div>
+      <div class="pills" role="group" aria-label="Schwerkraft">
+        <button class="pill" type="button" data-g="9.81" data-gn="Earth">Erde</button>
+        <button class="pill" type="button" data-g="1.62" data-gn="Moon">Mond</button>
+        <button class="pill" type="button" data-g="3.71" data-gn="Mars">Mars</button>
+      </div>
+    </section>
+
+    <section class="box" aria-labelledby="h-res">
+      <h2 id="h-res">Ergebnisse</h2>
+      <dl class="kv" id="results"></dl>
+    </section>
+
+    <section class="box" aria-labelledby="h-op">
+      <h2 id="h-op">Optionen</h2>
+      <div class="btns">
+        <button class="btn primary" type="button" id="b-start">▶ Erneut starten</button>
+        <button class="btn" type="button" id="b-pause">⏸ Pause</button>
+      </div>
+      <div class="sub">Spinrate-Voreinstellungen</div>
+      <div class="pills" role="group" aria-label="Spinrate-Voreinstellungen">
+        <button class="pill" type="button" data-pre="0">Ω = 0 (Pendel)</button>
+        <button class="pill" type="button" data-pre="0.7">0.7 Ω_c</button>
+        <button class="pill" type="button" data-pre="1.1">1.1 Ω_c</button>
+        <button class="pill" type="button" data-pre="2">2 Ω_c</button>
+      </div>
+      <div class="sub">Wiedergabe (fest während eines Laufs)</div>
+      <div class="pills" role="group" aria-label="Wiedergaberate">
+        <button class="pill" type="button" data-rate="1">Echtzeit</button>
+        <button class="pill" type="button" data-rate="0.5">½ Geschwindigkeit</button>
+        <button class="pill" type="button" data-rate="0.25">¼ Geschwindigkeit</button>
+      </div>
+      <div class="sub">Kräfte in der rotierenden Ansicht</div>
+      <div class="pills" role="group" aria-label="Kräfte">
+        <button class="pill" type="button" data-fm="full">alle Kräfte</button>
+        <button class="pill" type="button" data-fm="tan">entlang des Reifens</button>
+        <button class="pill" type="button" data-fm="off">keines</button>
+      </div>
+      <div class="sub">Diagramm unten rechts</div>
+      <div class="pills" role="group" aria-label="Diagramm unten rechts">
+        <button class="pill" type="button" data-pb="bif">Gleichgewichte im Vergleich zu Ω</button>
+        <button class="pill" type="button" data-pb="tt">θ(t)</button>
+      </div>
+      <p class="note">Der Motor hält Ω fest, was auch immer die Perle tut. θ wird von der Unterseite des Reifens gemessen; θ und −θ sind Spiegelbilder auf den beiden Seiten der Achse.</p>
+    </section>
+  </div>
+
+  <details id="how">
+    <summary>Wie es funktioniert</summary>
+    <div class="inner">
+      <p><b>Bedienung.</b> Links: Der vom Labor aus gesehene Reifen dreht sich um die vertikale Achse; Der gestrichelte Kreis stellt den Weg der Perle im Labor dar (ziehen Sie diese Ansicht nach oben oder unten, um sie zu neigen). Rechts: Derselbe Reifen, gesehen von jemandem, der sich damit dreht. Dort steht der Reifen still und die Perle bewegt sich nur daran entlang. Ziehen Sie die Perle, um auszuwählen, wo sie beginnen soll (im Ruhezustand relativ zum Reifen). Der Lauf beginnt, wenn du loslässt. „Alle Kräfte“ zeigt die Schwerkraft mg, die Zentrifugalkraft mΩ²r und die Normalkraft N des Drahtes in der Ringebene; „entlang des Reifens“ zeigt nur ihre Komponenten entlang des Drahtes, die die Bewegung bestimmen. Das obere Diagramm ist das effektive Potential, das untere die Gleichgewichtswinkel gegen Ω (ziehen Sie die vertikale Linie, um Ω einzustellen) oder θ(t).</p>
+
+      <p><b>1. Koordinaten und Lagrange.</b> Ein Freiheitsgrad: der Winkel θ von unten. Der Winkel des Reifens um die Achse ist nicht frei, er beträgt φ = Ωt (eine zeitabhängige, rheonomische Einschränkung). Mit r = R sin θ dem Abstand von der Achse hat die Perle die Geschwindigkeit R θ̇ entlang des Drahtes und Ω r um die Achse, senkrecht zueinander:</p>
+      <span class="f">T = ½ m R² (θ̇² + Ω² sin²θ), V = − m g R cos θ (Null in der Mitte des Reifens)</span>
+      <span class="f">L = T − V = ½ m R² (θ̇² + Ω² sin²θ) + m g R cos θ</span>
+      <p><b>2. Bewegungsgleichung.</b> ∂L/∂θ̇ = m R² θ̇ und ∂L/∂θ = m R² Ω² sin θ cos θ − m g R sin θ. Euler-Lagrange, dividiert durch m R², mit dem viskosen Reibungsterm −γθ̇ hinzugefügt:</p>
+      <span class="f">θ̈ = sin θ · (Ω² cos θ − g/R) − γ θ̇</span>
+      <p>Das Gleiche folgt im rotierenden Rahmen aus Kräften entlang des Drahtes: Die Schwerkraft ergibt −mg sin θ, die Zentrifugalkraft mΩ²r = mΩ²R sin θ zeigt von der Achse weg und ergibt +mΩ²R sin θ cos θ. Die Normalkraft und die Corioliskraft stehen senkrecht zum Draht und wirken nicht auf die Perle in diesem Rahmen.</p>
+      <p><b>3. Gleichgewichte.</b> θ̈ = 0 im Ruhezustand benötigt sin θ = 0 (θ = 0 oder θ = π) oder cos θ = g/(RΩ²). Letzteres existiert nur, wenn g/(RΩ²) ≤ 1:</p>
+      <span class="f">Ω_c = √(g/R), cos θ₀ = g/(R Ω²) = Ω_c²/Ω² für Ω &gt; Ω_c</span>
+      <p><b>4. Stabilität und kleine Schwingungen.</b> Schreiben Sie θ = θ* + ε und entwickeln Sie f(θ) = sin θ (Ω² cos θ − g/R) zur ersten Ordnung: ε̈ = f′(θ*) ε, mit f′(θ) = cos θ (Ω² cos θ − g/R) − Ω² sin²θ.</p>
+      <span class="f">θ* = 0: f′ = Ω² − g/R → ω² = Ω_c² − Ω² (stabil für Ω &lt; Ω_c)</span>
+      <span class="f">θ* = ±θ₀: Die Klammer ist 0, f′ = −Ω² sin²θ₀ → ω² = Ω² − Ω_c⁴/Ω² (immer stabil)</span>
+      <span class="f">θ* = π: f′ = Ω² + g/R &gt; 0 → immer instabil</span>
+      <p>Bei Ω = Ω_c geht die Frequenz auf beiden Seiten gegen Null: Die Rückstellkraft verschwindet zur ersten Ordnung und kleine Abweichungen klingen immer langsamer ab (kritische Verlangsamung).</p>
+      <p><b>5. Effektives Potenzial und die Erhaltungsgröße.</b> Die Bewegung entlang θ ist die eines Teilchens in</p>
+      <span class="f">U_eff(θ) = − m g R cos θ − ½ m R² Ω² sin²θ, m R² θ̈ = − dU_eff/dθ − m R² γ θ̇</span>
+      <p>L enthält t nicht explizit, daher ist das Jacobi-Integral h = θ̇ ∂L/∂θ̇ − L bleibt ohne Reibung erhalten. Es ist nicht die Energie, denn L enthält die Zwangsbewegung:</p>
+      <span class="f">h = ½ m R² θ̇² + U_eff(θ), dh/dt = − m R² γ θ̇²</span>
+      <span class="f">E = T + V = h + m R² Ω² sin²θ = h + Ω L_z, L_z = m r² Ω</span>
+      <p>Die Energie im Laborsystem E ändert sich: Während sich die Perle nach außen bewegt, muss der Motor das Drehmoment τ = dL_z/dt = 2 m R² Ω sin θ cos θ θ̇ aufbringen, damit Ω konstant bleibt. Dabei verrichtet er die Arbeit W_motor = ∫ τ Ω dt. Energiebilanz: E(t) − E(0) = W_motor − W_friction.</p>
+      <p><b>6. Symmetriebruch.</b> Erweitern Sie U_eff für kleines θ:</p>
+      <span class="f">U_eff ≈ const + ½ m R² (Ω_c² − Ω²) θ² + (m g R / 8) θ⁴ (nahe Ω = Ω_c)</span>
+      <p>Dies ist die Landau-Form a(T − T_c)M² + bM⁴ eines Phasenübergangs. Unterhalb von Ω_c liegt das Minimum bei θ = 0; oberhalb spaltet es sich in zwei spiegelbildliche Minima bei θ₀ ≈ ±2√((Ω − Ω_c)/Ω_c) auf. Der Aufbau ist symmetrisch, doch die Perle nimmt eine der beiden Seiten ein. Welche es ist, hängt von der kleinsten anfänglichen Asymmetrie ab (wird die Perle exakt am oberen Punkt losgelassen, bleibt sie in exakter Rechnung dort).</p>
+      <p><b>Reelle Zahlen.</b> Für einen 20-cm-Reifen auf der Erde Ω_c = 7,0 rad/s ≈ 67 U/min, ungefähr eine Umdrehung pro Sekunde. Bei 2 Ω_c sitzt die Perle bei θ₀ = arccos(¼) = 75,5°.</p>
+      <p><b>Numerik.</b> Klassisches Runge-Kutta (RK4) mit einem festen Schritt von 0,25 ms; die Reibungsarbeit und die Motorarbeit werden als zusätzliche Komponenten desselben Zustandsvektors integriert. Die Animation spielt die Simulationsuhr mit der in der Szene gezeigten Geschwindigkeit ab.</p>
+      <p><b>Weitere Anwendungen</b> Spontane Symmetriebrechung: Ein Ferromagnet unterhalb der Curie-Temperatur wählt eine Richtung von M (ExPhy 2, Magnetismus in Materie; kondensierte Materie), das Higgs-Potential hat die gleiche Form in mehr Dimensionen. Rotierende Rahmen (ExPhy 1): Zentrifugal- und Corioliskräfte, siehe <a href="../../rotating-frames/circular-motion/index.html">Kreisbewegung</a>. Lagrange-Mechanik (Theo 1): eine zeitabhängige Zwangsbedingung; Energie im Vergleich zum Jacobi-Integral (später Hamilton-Funktion H = h). Verwandte Seiten: <a href="../least-action/index.html">Geringste Aktion</a>, <a href="../phase-space/index.html">Phasenraum</a> (die Separatrix dieses Systems teilt sich auf die gleiche Weise).</p>
+      <p><b>Modell und Grenzen.</b> Punktperle auf einem ideal dünnen kreisförmigen Draht, die Drehung des Reifens wird durch den Motor genau bei Ω gehalten (keine Rückreaktion), kein Luftwiderstand. Reibung wird als viskos modelliert (Kraft ∝ Geschwindigkeit entlang des Drahtes); Die echte Trockenreibung an einem Draht wächst mit der Normalkraft und sorgt dafür, dass die Perle festklebt, bevor sie das Gleichgewicht erreicht. Die eigene Rotation der Perle wird ignoriert.</p>
+    </div>
+  </details>
+
+  <details id="check">
+    <summary>Numerischer Vergleich mit der analytischen Lösung</summary>
+    <div class="inner">
+      <p>In den Zeilen 1–2 werden separate Testläufe für die aktuellen Werte Ω, R und g verwendet. Die Zeilen 3–5 verwenden den Lauf auf dem Bildschirm.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Größe</th><th>Numerisch</th><th>Analytisch / Referenz</th><th>Differenz</th></tr></thead>
+        <tbody id="checkbody"></tbody>
+      </table></div>
+      <p class="note">Zeile 1: ein Testlauf mit kritischer Dämpfung γ = 2ω, gestartet bei 10°, nachdem er zum Stillstand gekommen ist. Reihe 2: Ein reibungsloser Testlauf startete 0,2° vom stabilen Gleichgewicht, Periode von aufeinanderfolgenden Kreuzungen; Die verbleibende Differenz der Ordnung 10⁻⁶ ergibt sich aus der endlichen Amplitude, nicht aus der Schrittgröße. Die Zeilen 3–4 dienen der Energiebuchhaltung und halten für eventuelle Reibungen. Zeile 5 halbiert den Zeitschritt.</p>
+    </div>
+  </details>
+
+  <footer><a href="https://github.com/LukasSchreyoegg" style="text-decoration: underline; margin-right: 20px">GitHub</a><a href="mailto:lukas.schreyoegg@tum.de" style="text-decoration: underline">lukas.schreyoegg@tum.de</a></footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const DT = 0.00025;   // RK4 step (s)
+const C = {
+  bg:'#0E1626', panel:'#142035', line:'#26324A', grid:'#18233A', text:'#d6d6d6',
+  muted:'#8e8e94', strong:'#f4f4f4', ghost:'#9a9aa0', dim:'#596784', fill:'rgba(214,214,214,0.07)'
+};
+const S = {
+  g:9.81, gname:'Erde', R:0.20, m:0.010, Om:10, th0deg:5, gam:0.4,
+  rate:0.5, fm:'full', plotB:'bif', elev:0.38,
+  y:[0,0,0,0], t:0, acc:0, playing:true, E0:0, h0:0, hist:[], lastHist:-1,
+  drag:null, bifMax:30, dirty:true
+};
+let CK = {}; // check results
+
+/* ---------- physics ---------- */
+const Oc = () => Math.sqrt(S.g/S.R);
+function deriv(y, o){
+  const th=y[0], w=y[1], s=Math.sin(th), c=Math.cos(th), mR2=S.m*S.R*S.R;
+  o[0]=w;
+  o[1]=s*(S.Om*S.Om*c - S.g/S.R) - S.gam*w;
+  o[2]=mR2*S.gam*w*w;                 // friction work
+  o[3]=2*mR2*S.Om*S.Om*s*c*w;         // motor work  (τΩ)
+  return o;
+}
+const k1=[0,0,0,0],k2=[0,0,0,0],k3=[0,0,0,0],k4=[0,0,0,0],yt=[0,0,0,0];
+function rk4(y,h){
+  deriv(y,k1);
+  for(let i=0;i<4;i++) yt[i]=y[i]+0.5*h*k1[i]; deriv(yt,k2);
+  for(let i=0;i<4;i++) yt[i]=y[i]+0.5*h*k2[i]; deriv(yt,k3);
+  for(let i=0;i<4;i++) yt[i]=y[i]+h*k3[i]; deriv(yt,k4);
+  for(let i=0;i<4;i++) y[i]+=h/6*(k1[i]+2*k2[i]+2*k3[i]+k4[i]);
+}
+const Ueff = th => -S.m*S.g*S.R*Math.cos(th) - 0.5*S.m*S.R*S.R*S.Om*S.Om*Math.sin(th)**2;
+const jac  = (th,w) => 0.5*S.m*S.R*S.R*w*w + Ueff(th);
+const Elab = (th,w) => 0.5*S.m*S.R*S.R*(w*w + S.Om*S.Om*Math.sin(th)**2) - S.m*S.g*S.R*Math.cos(th);
+const wrap = th => Math.atan2(Math.sin(th), Math.cos(th));
+function eqInfo(){
+  const oc=Oc(), Om=S.Om;
+  if(Om > oc){
+    const th=Math.acos(oc*oc/(Om*Om)), w2=Om*Om - oc**4/(Om*Om);
+    return {split:true, th, w:Math.sqrt(Math.max(w2,0))};
+  }
+  return {split:false, th:0, w:Math.sqrt(Math.max(oc*oc-Om*Om,0))};
+}
+function forces(th,w){
+  const s=Math.sin(th), c=Math.cos(th), m=S.m, R=S.R, Om=S.Om;
+  const mg=m*S.g, Fcf=m*Om*Om*R*s;                 // signed: + means toward +x (side of θ>0)
+  const Nr=-m*R*w*w - mg*c - m*Om*Om*R*s*s;       // outward radial component of in-plane normal force
+  const Np=2*m*R*Om*c*w;                           // out-of-plane normal force (balances Coriolis)
+  const tg=-mg*s, tc=m*Om*Om*R*s*c;                // tangential components (along +θ)
+  return {mg, Fcf, Nr, Np, tg, tc};
+}
+
+/* ---------- run control ---------- */
+function resetRun(){
+  const th=S.th0deg*Math.PI/180;
+  S.y=[th,0,0,0]; S.t=0; S.acc=0; S.E0=Elab(th,0); S.h0=jac(th,0);
+  S.hist=[{t:0,th:th}]; S.lastHist=0; S.playing=true; S.dirty=true;
+  updateControls(); updateResults(); updateLiveCheck();
+}
+let ckTimer=null;
+function paramChanged(){ clearTimeout(ckTimer); ckTimer=setTimeout(computeChecks,140); resetRun(); }
+function advance(simDt){
+  S.acc+=simDt;
+  let n=Math.floor(S.acc/DT); if(n>20000) n=20000;
+  for(let i=0;i<n;i++){
+    rk4(S.y,DT); S.t+=DT;
+    if(S.t-S.lastHist>=0.01){ S.hist.push({t:S.t, th:S.y[0]}); S.lastHist=S.t; }
+  }
+  S.acc-=n*DT;
+  while(S.hist.length>1 && S.hist[0].t < S.t-12.5) S.hist.shift();
+}
+
+/* ---------- checks ---------- */
+function simulateTo(y0, h, tEnd, gam, onStep){
+  const save=S.gam; S.gam=gam;
+  const y=y0.slice(); let t=0; const n=Math.round(tEnd/h);
+  for(let i=0;i<n;i++){ const prev=y[0]; rk4(y,h); t+=h; if(onStep && onStep(t,prev,y)===false) break; }
+  S.gam=save; return y;
+}
+function computeChecks(){
+  const eq=eqInfo();
+  CK={eq};
+  // 1. equilibrium from a critically damped run
+  if(eq.w>0.02){
+    const gc=2*eq.w, tEnd=Math.min(400, 40/eq.w);
+    const y=simulateTo([10*Math.PI/180,0,0,0], 0.001, tEnd, gc);
+    CK.eqNum=Math.abs(wrap(y[0])); CK.eqT=tEnd;
+  } else { CK.eqNum=NaN; }
+  // 2. small oscillation period
+  if(eq.w>0.05){
+    const target=eq.th, cross=[]; const h=Math.min(0.001, 0.002/Math.max(eq.w,1));
+    simulateTo([target+0.2*Math.PI/180,0,0,0], h, Math.min(3.6*2*Math.PI/eq.w, 600), 0, (t,prev,y)=>{
+      if(prev<target && y[0]>=target){ const f=(target-prev)/(y[0]-prev); cross.push(t-h+f*h); }
+      return cross.length<4;
+    });
+    CK.Tnum = cross.length>=3 ? (cross[cross.length-1]-cross[0])/(cross.length-1) : NaN;
+  } else CK.Tnum=NaN;
+  CK.Tana = eq.w>0 ? 2*Math.PI/eq.w : Infinity;
+  // 5. step refinement at t = 3 s with current friction
+  const y0=[S.th0deg*Math.PI/180,0,0,0];
+  CK.r1=simulateTo(y0, DT, 3, S.gam)[0];
+  CK.r2=simulateTo(y0, DT/2, 3, S.gam)[0];
+  updateCheckTable();
+}
+const row=(a,b,c,d)=>'<tr><td>'+a+'</td><td>'+b+'</td><td>'+c+'</td><td>'+d+'</td></tr>';
+let liveRows='';
+function updateLiveCheck(){
+  const [th,w,Wf,Wm]=S.y, scale=S.m*S.g*S.R;
+  const hb=jac(th,w)+Wf, Eb=Elab(th,w)-S.E0;
+  liveRows =
+    row('3. Jacobi-Integral: h(t) + W_friction (mJ), t = '+S.t.toFixed(2)+' s', sig(hb*1e3,9), 'h(0) = '+sig(S.h0*1e3,9), sci((hb-S.h0)/scale,1)+' von mgR') +
+    row('4. Energie im Laborsystem: E(t) − E(0) (mJ)', sig(Eb*1e3,7), 'W_motor − W_friction = '+sig((Wm-Wf)*1e3,7), sci((Eb-(Wm-Wf))/scale,1)+' von mgR');
+  updateCheckTable();
+}
+function updateCheckTable(){
+  const eq=CK.eq; if(!eq) return;
+  const deg=x=>(x*180/Math.PI).toFixed(6)+'°';
+  let r='';
+  if(isFinite(CK.eqNum)) r+=row('1. Stabiler Gleichgewichtswinkel |θ|', deg(CK.eqNum)+' (after '+CK.eqT.toFixed(0)+' s)', (eq.split?'arccos(g/(RΩ²)) = ':'bottom: ')+deg(eq.th), sci(Math.abs(CK.eqNum-eq.th)*180/Math.PI,1)+'°');
+  else r+=row('1. Stabiler Gleichgewichtswinkel |θ|','—','Ω ≈ Ω_c: Entspannung zu langsam zum Testen','—');
+  if(isFinite(CK.Tnum)) r+=row('2. Kleine Oszillationsperiode(n)', sig(CK.Tnum,8), '2π/ω = '+sig(CK.Tana,8), sci(Math.abs(CK.Tnum-CK.Tana)/CK.Tana,1)+' rel.');
+  else r+=row('2. Kleine Oszillationsperiode(n)','—','Ω ≈ Ω_c: ω → 0, period → ∞','—');
+  r+=liveRows;
+  r+=row('5. θ bei t = 3 s, Schrittverfeinerung', 'Δt = 0.25 ms: '+deg(CK.r1), 'Δt = 0.125 ms: '+deg(CK.r2), sci(Math.abs(CK.r1-CK.r2)*180/Math.PI,1)+'°');
+  $('checkbody').innerHTML=r;
+}
+
+/* ---------- formatting ---------- */
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const neg = s => s.replace(/^-/,'−').replace(/ -/g,' −');
+function sci(x,p){ if(x===0) return '0'; if(!isFinite(x)) return '—'; const e=Math.floor(Math.log10(Math.abs(x))); const m=x/Math.pow(10,e); return neg(m.toFixed(p))+'·10'+String(e).split('').map(c=>SUP[c]).join(''); }
+function sig(x,n=4){
+  if(!isFinite(x)) return '—';
+  const a=Math.abs(x); if(a===0) return '0';
+  if(a<1e-3 || a>=1e6) return sci(x,n-2);
+  const d=Math.max(0, n-1-Math.floor(Math.log10(a)));
+  return neg(x.toFixed(Math.min(d,9)));
+}
+const rpm = w => w*60/(2*Math.PI);
+const dg = (th,d=1) => neg((th*180/Math.PI).toFixed(d))+'°';
+function rateText(short){ const r=S.rate; if(r===1) return 'Echtzeit'; const f=r===0.5?'½':'¼'; return short?f+'-fach':'Wiedergabe mit '+f+'-facher Geschwindigkeit'; }
+
+/* ---------- DOM ---------- */
+function kvRows(rows){
+  return rows.map(r=>{
+    if(r==='sep') return '<div class="sep"></div>';
+    if(r[0]==='hd') return '<div class="hd">'+r[1]+'</div>';
+    return '<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>';
+  }).join('');
+}
+function updateResults(){
+  const eq=eqInfo(), oc=Oc(), [th,w,Wf,Wm]=S.y, F=forces(th,w), rows=[];
+  rows.push(['hd','Hoop ('+S.gname+', g = '+S.g.toFixed(2)+' m/s²)']);
+  rows.push(['Spinrate Ω', S.Om.toFixed(2)+' rad/s = '+rpm(S.Om).toFixed(1)+' rpm']);
+  rows.push(['Kritische Rate Ω_c = √(g/R)', oc.toFixed(2)+' rad/s = '+rpm(oc).toFixed(1)+' rpm']);
+  rows.push(['Ω / Ω_c', (S.Om/oc).toFixed(3)]);
+  rows.push('sep');
+  rows.push(['hd','Stabiles Gleichgewicht']);
+  if(eq.split){
+    rows.push(['Winkel θ₀ = ±arccos(g/(RΩ²))', '±'+dg(eq.th)]);
+    rows.push(['Höhe über Boden', (S.R*(1-Math.cos(eq.th))).toFixed(3)+' m']);
+    rows.push(['Abstand von der Achse', (S.R*Math.sin(eq.th)).toFixed(3)+' m']);
+    rows.push(['Bottom θ = 0', 'unstable']);
+  }else{
+    rows.push(['Winkel', '0° (bottom)']);
+    rows.push(['Bottom θ = 0', Math.abs(S.Om-oc)<1e-9?'marginal':'stable']);
+  }
+  rows.push(['Kleine Schwingungen ω', eq.w>1e-4 ? eq.w.toFixed(3)+' rad/s' : '→ 0']);
+  rows.push(['Period 2π/ω', eq.w>1e-4 ? sig(2*Math.PI/eq.w,4)+' s' : '→ ∞']);
+  rows.push('sep');
+  rows.push(['hd','Perle jetzt (t = '+S.t.toFixed(2)+' s)']);
+  rows.push(['Angle θ', dg(wrap(th))]);
+  rows.push(['Winkelgeschwindigkeit dθ/dt', sig(w,3)+' rad/s']);
+  rows.push(['Normalkraft in der Reifenebene |N|', sig(Math.abs(F.Nr)*1e3,3)+' mN '+(F.Nr<=0?'(inward)':'(outward)')]);
+  rows.push(['Normalkraft ⊥ Reifenebene N⊥', sig(F.Np*1e3,3)+' mN']);
+  rows.push('sep');
+  rows.push(['hd','Energie']);
+  rows.push(['Jacobi-Integral h', sig(jac(th,w)*1e3,4)+' mJ']);
+  rows.push(['Energie im Laborsystem E = T + V', sig(Elab(th,w)*1e3,4)+' mJ']);
+  rows.push(['Vom Motor verrichtete Arbeit', sig(Wm*1e3,4)+' mJ']);
+  rows.push(['Durch Reibung verloren', sig(Wf*1e3,4)+' mJ']);
+  $('results').innerHTML=kvRows(rows);
+}
+function updateControls(){
+  $('v-Om').textContent=S.Om.toFixed(2)+' rad/s ('+rpm(S.Om).toFixed(0)+' rpm)';
+  $('v-R').textContent=S.R.toFixed(2)+' m';
+  $('v-m').textContent=S.m.toFixed(3)+' kg';
+  $('v-th').textContent=neg(S.th0deg.toFixed(0))+'°';
+  $('v-gam').textContent=S.gam.toFixed(2)+' s⁻¹';
+  document.querySelectorAll('[data-g]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.gn===S.gname));
+  document.querySelectorAll('[data-rate]').forEach(b=>b.setAttribute('aria-pressed', +b.dataset.rate===S.rate));
+  document.querySelectorAll('[data-fm]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.fm===S.fm));
+  document.querySelectorAll('[data-pb]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.pb===S.plotB));
+  document.querySelectorAll('[data-pre]').forEach(b=>{ const f=+b.dataset.pre; b.setAttribute('aria-pressed', Math.abs(S.Om-f*Oc())<0.026); });
+  $('b-pause').textContent = S.playing ? '⏸ Pause' : '▶ Fortsetzen';
+}
+function syncSliders(){ $('s-Om').value=S.Om; $('s-R').value=S.R; $('s-m').value=S.m; $('s-th').value=S.th0deg; $('s-gam').value=S.gam; }
+
+/* ---------- canvases ---------- */
+const scene=$('scene'), pA=$('plotA'), pB=$('plotB');
+let dpr=1, L={};
+function sizeCanvas(cv,h){
+  const w=cv.clientWidth; cv.style.height=h+'px';
+  cv.width=Math.round(w*dpr); cv.height=Math.round(h*dpr);
+  const c=cv.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); return {c,w,h};
+}
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,3);
+  const narrow=scene.clientWidth<680;
+  L.scene=sizeCanvas(scene, narrow?680:480);
+  L.a=sizeCanvas(pA, 260); L.b=sizeCanvas(pB, 260);
+  S.dirty=true;
+}
+function niceStep(span,n){ const raw=span/n, p=Math.pow(10,Math.floor(Math.log10(raw))), f=raw/p; return (f<1.5?1:f<3.5?2:f<7.5?5:10)*p; }
+const FONT='system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+function text(c,s,x,y,col,align,size,weight){ c.fillStyle=col||C.text; c.textAlign=align||'left'; c.font=(weight||'')+' '+(size||12)+'px '+FONT; c.fillText(s,x,y); }
+function label(c,s,x,y,col,align,size,box){ // text with a dark halo, clamped into box {x0,x1}
+  c.font=(size||12)+'px '+FONT; c.textAlign=align||'left';
+  if(box){
+    const tw=c.measureText(s).width;
+    let l = align==='center'? x-tw/2 : align==='right'? x-tw : x;
+    if(l<box.x0+4) x+= box.x0+4-l; else if(l+tw>box.x1-4) x-= l+tw-(box.x1-4);
+  }
+  c.lineWidth=4; c.strokeStyle=C.panel; c.lineJoin='round'; c.strokeText(s,x,y); c.fillStyle=col||C.text; c.fillText(s,x,y);
+}
+function arrow(c,x,y,dx,dy,col,w,dash){
+  const len=Math.hypot(dx,dy); if(len<3) return false;
+  const ux=dx/len, uy=dy/len, hl=Math.min(10,len*0.45);
+  c.strokeStyle=col; c.fillStyle=col; c.lineWidth=w||2; c.setLineDash(dash?[5,4]:[]);
+  c.beginPath(); c.moveTo(x,y); c.lineTo(x+dx-ux*hl*0.8,y+dy-uy*hl*0.8); c.stroke(); c.setLineDash([]);
+  c.beginPath(); c.moveTo(x+dx,y+dy); c.lineTo(x+dx-ux*hl-uy*hl*0.45, y+dy-uy*hl+ux*hl*0.45); c.lineTo(x+dx-ux*hl+uy*hl*0.45, y+dy-uy*hl-ux*hl*0.45); c.closePath(); c.fill();
+  return true;
+}
+function views(){
+  const {w,h}=L.scene, narrow=w<680;
+  if(narrow){
+    const hl=300;
+    return {narrow, lab:{x0:0,x1:w,y0:0,y1:hl}, rot:{x0:0,x1:w,y0:hl,y1:h}};
+  }
+  const xs=Math.round(w*0.44);
+  return {narrow, lab:{x0:0,x1:xs,y0:0,y1:h}, rot:{x0:xs,x1:w,y0:0,y1:h}};
+}
+function rotGeom(v){
+  const r=v.rot, W=r.x1-r.x0, H=r.y1-r.y0;
+  const Rpx=Math.min(W*0.27, H*0.31);
+  return {cx:r.x0+W/2, cy:r.y0+H*0.52, Rpx};
+}
+
+function drawScene(){
+  const {c,w,h}=L.scene, v=views();
+  c.clearRect(0,0,w,h);
+  // separator
+  c.strokeStyle=C.line; c.lineWidth=1; c.beginPath();
+  if(v.narrow){ c.moveTo(10,v.lab.y1+0.5); c.lineTo(w-10,v.lab.y1+0.5); }
+  else { c.moveTo(v.lab.x1+0.5,10); c.lineTo(v.lab.x1+0.5,h-10); }
+  c.stroke();
+  drawLab(c,v); drawRot(c,v);
+  // rate and time (top right of lab view)
+  const rt=rateText(v.narrow);
+  text(c, rt, v.lab.x1-14, 20, C.muted, 'right', 12);
+  c.font='12px '+FONT; const rw=c.measureText(rt).width;
+  text(c, 't = '+S.t.toFixed(2)+' s', v.lab.x1-14-rw-16, 20, C.strong, 'right', 12);
+}
+
+function drawLab(c,v){
+  const b=v.lab, W=b.x1-b.x0, H=b.y1-b.y0;
+  const s=Math.min(W*0.30, H*0.27), cx=b.x0+W/2, cy=b.y0+H*0.47;
+  const ce=Math.cos(S.elev), se=Math.sin(S.elev), phi=S.Om*S.t, R=S.R;
+  const P=(x,y,z)=>({x:cx+x/R*s, y:cy-(y*ce - z*se)/R*s, d:y*se+z*ce});
+  text(c,'Laborrahmen',b.x0+14,20,C.muted,'left',12);
+  // axis
+  const ax0=P(0,-1.3*R,0), ax1=P(0,1.28*R,0);
+  // motor
+  c.fillStyle='#18233A'; c.strokeStyle=C.dim; c.lineWidth=1;
+  c.beginPath(); c.rect(ax0.x-13,ax0.y,26,16); c.fill(); c.stroke();
+  text(c,'motor',ax0.x+18,ax0.y+12,C.muted,'left',11);
+  // Ω arrow around the axis (ellipse at top)
+  const ra=0.26*R, ya=1.18*R;
+  c.strokeStyle=C.text; c.lineWidth=1.5; c.beginPath();
+  const arc=[]; for(let i=0;i<=40;i++){ const a=-0.3+i/40*(2*Math.PI-1.0); arc.push(P(ra*Math.cos(a),ya,ra*Math.sin(a))); }
+  arc.forEach((p,i)=>i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y)); c.stroke();
+  if(S.Om>0){ const p1=arc[arc.length-2], p2=arc[arc.length-1]; arrow(c,p1.x,p1.y,(p2.x-p1.x)*3,(p2.y-p1.y)*3,C.text,1.5); }
+  label(c,'Ω = '+S.Om.toFixed(2)+' rad/s',ax1.x+ra/R*s+8,ax1.y+2,C.strong,'left',12,b);
+
+  // hoop points
+  const pts=[]; for(let i=0;i<=120;i++){ const a=i/120*2*Math.PI; pts.push({a, p:P(R*Math.sin(a)*Math.cos(phi), -R*Math.cos(a), R*Math.sin(a)*Math.sin(phi))}); }
+  const front = a => Math.sin(a)*Math.sin(phi) >= 0;
+  function strokeHoop(isFront){
+    c.strokeStyle=isFront?C.strong:C.dim; c.lineWidth=isFront?3:2;
+    c.beginPath(); let on=false;
+    for(let i=0;i<pts.length;i++){
+      const f=front(pts[i].a);
+      if(f===isFront){ on?c.lineTo(pts[i].p.x,pts[i].p.y):c.moveTo(pts[i].p.x,pts[i].p.y); on=true; } else on=false;
+    }
+    c.stroke();
+  }
+  // bead path in lab (horizontal circle)
+  const th=S.y[0], r=R*Math.abs(Math.sin(th)), yb=-R*Math.cos(th);
+  const bead=P(R*Math.sin(th)*Math.cos(phi), yb, R*Math.sin(th)*Math.sin(phi));
+  const beadFront = Math.sin(th)*Math.sin(phi) >= 0;
+  if(r>0.01*R){
+    c.setLineDash([4,4]); c.strokeStyle='#515F7A'; c.lineWidth=1.2; c.beginPath();
+    for(let i=0;i<=80;i++){ const a=i/80*2*Math.PI, p=P(r*Math.cos(a),yb,r*Math.sin(a)); i?c.lineTo(p.x,p.y):c.moveTo(p.x,p.y); }
+    c.stroke(); c.setLineDash([]);
+  }
+  strokeHoop(false);
+  if(!beadFront) drawBead(c,bead.x,bead.y,6.5,C.ghost);
+  // axis line
+  c.strokeStyle=C.muted; c.lineWidth=1.5; c.setLineDash([6,4]);
+  c.beginPath(); c.moveTo(ax0.x,ax0.y); c.lineTo(ax1.x,ax1.y); c.stroke(); c.setLineDash([]);
+  strokeHoop(true);
+  if(beadFront) drawBead(c,bead.x,bead.y,7.5,C.strong);
+  // labels
+  const hb={x0:b.x0,x1:b.x1};
+  const bottomY=Math.max(...pts.map(q=>q.p.y));
+  if(r>0.01*R) label(c,'gestrichelt: Wulstweg, Kreis r = R sin θ = '+r.toFixed(3)+' m',cx,b.y1-14,C.muted,'center',11,hb);
+  else label(c,'Wulst auf der Achse: keine Kreisbewegung',cx,b.y1-14,C.muted,'center',11,hb);
+  void bottomY;
+}
+function drawBead(c,x,y,r,col){
+  c.fillStyle=col; c.beginPath(); c.arc(x,y,r,0,2*Math.PI); c.fill();
+  c.strokeStyle=C.panel; c.lineWidth=1.5; c.stroke();
+}
+
+function drawRot(c,v){
+  const b=v.rot, G=rotGeom(v), {cx,cy,Rpx}=G, box={x0:b.x0,x1:b.x1};
+  text(c,'Mit dem Reifen rotieren',b.x0+14,b.y0+20,C.muted,'left',12);
+  // axis
+  c.strokeStyle=C.muted; c.lineWidth=1.2; c.setLineDash([6,4]);
+  c.beginPath(); c.moveTo(cx,cy-Rpx*1.32); c.lineTo(cx,cy+Rpx*1.32); c.stroke(); c.setLineDash([]);
+  label(c,'Rotationsachse',cx+6,cy-Rpx*1.32+4,C.muted,'left',11,box);
+  // hoop
+  c.strokeStyle=C.strong; c.lineWidth=3; c.beginPath(); c.arc(cx,cy,Rpx,0,2*Math.PI); c.stroke();
+  c.fillStyle=C.muted; c.beginPath(); c.arc(cx,cy,2.5,0,2*Math.PI); c.fill();
+  label(c,'R = '+S.R.toFixed(2)+' m',cx-Rpx*0.74,cy-Rpx*0.74-8,C.muted,'right',11,box);
+  // equilibria marks
+  const eq=eqInfo();
+  const mark=(th,stable)=>{
+    const x=cx+Rpx*Math.sin(th), y=cy+Rpx*Math.cos(th);
+    c.lineWidth=1.5; c.strokeStyle=C.ghost;
+    if(stable){ c.fillStyle=C.ghost; c.beginPath(); c.arc(x,y,4,0,2*Math.PI); c.fill(); c.beginPath(); c.arc(x,y,8,0,2*Math.PI); c.stroke(); }
+    else { c.fillStyle=C.panel; c.beginPath(); c.arc(x,y,5,0,2*Math.PI); c.fill(); c.stroke(); }
+  };
+  mark(Math.PI,false); mark(0,!eq.split);
+  if(eq.split){ mark(eq.th,true); mark(-eq.th,true);
+    const sd = wrap(S.y[0])>=0 ? -1 : 1; // label the mark on the side away from the bead
+    const lx=cx+sd*(Rpx+14)*Math.sin(eq.th), ly=cy+(Rpx+14)*Math.cos(eq.th);
+    label(c,'θ₀ = ±'+dg(eq.th),lx,ly+4,C.ghost,sd>0?'left':'right',11,box);
+  }
+  // bead
+  const th=S.y[0], w=S.y[1], s=Math.sin(th), co=Math.cos(th);
+  const bx=cx+Rpx*s, by=cy+Rpx*co;
+  // angle arc from bottom
+  const tw=wrap(th);
+  if(Math.abs(tw)>0.02){
+    c.strokeStyle=C.ghost; c.lineWidth=1.2; c.beginPath();
+    c.moveTo(cx,cy); c.lineTo(cx,cy+Rpx*0.32);
+    const a0=Math.PI/2, a1=Math.PI/2 - tw;
+    c.moveTo(cx+0.32*Rpx*Math.cos(a0), cy+0.32*Rpx*Math.sin(a0));
+    c.arc(cx,cy,Rpx*0.32,a0,a1,tw>0); c.stroke();
+    c.strokeStyle='#3A4A66'; c.beginPath(); c.moveTo(cx,cy); c.lineTo(bx,by); c.stroke();
+    const am=Math.PI/2 - tw/2;
+    label(c,'θ = '+dg(tw),cx+Rpx*0.46*Math.cos(am),cy+Rpx*0.46*Math.sin(am)+4,C.text,'center',12,box);
+  }
+  // distance to axis
+  if(Math.abs(s)>0.05){
+    const yy=by - 18*Math.sign(co||1);
+    c.strokeStyle='#515F7A'; c.lineWidth=1; c.setLineDash([2,3]);
+    c.beginPath(); c.moveTo(cx,by); c.lineTo(bx,by); c.stroke(); c.setLineDash([]);
+    if(S.fm==='off') label(c,'r = '+(S.R*Math.abs(s)).toFixed(3)+' m',(cx+bx)/2,yy+4,C.muted,'center',11,box);
+  }
+  // forces
+  const F=forces(th,w);
+  if(S.fm!=='off'){
+    const fmax=Math.max(F.mg, S.m*S.Om*S.Om*S.R, 1e-9), k=0.62*Rpx/fmax, cap=1.25*Rpx;
+    const clip=(dx,dy)=>{ const l=Math.hypot(dx,dy); return l>cap?[dx*cap/l,dy*cap/l,true]:[dx,dy,false]; };
+    const mN=x=>sig(x*1e3,3)+' mN';
+    if(S.fm==='full'){
+      let [gx,gy]=clip(0,F.mg*k);
+      if(arrow(c,bx,by,gx,gy,C.strong,2.2)) label(c,'mg = '+mN(F.mg),bx+8,by+gy+14,C.strong,'left',12,box);
+      let [fx,fy]=clip(F.Fcf*k,0);
+      if(arrow(c,bx,by,fx,fy,C.text,2.2)) label(c,'mΩ²r = '+mN(Math.abs(F.Fcf)),bx+fx+(fx>0?6:-6),by-8,C.text,fx>0?'left':'right',12,box);
+      let [nx,ny,cut]=clip(F.Nr*k*s, F.Nr*k*co);
+      const sg=(wrap(th)>=0?1:-1);
+      if(arrow(c,bx,by,nx,ny,C.ghost,2,true)) label(c,'N = '+mN(Math.abs(F.Nr))+(cut?' (scaled)':''),bx+nx*0.55+sg*co*16,by+ny*0.55-sg*s*16+4,C.ghost,'center',12,box);
+    }else{
+      const tx=co, ty=-s; // canvas tangent along +θ
+      c.strokeStyle='#3A4A66'; c.lineWidth=1; c.setLineDash([4,4]);
+      c.beginPath(); c.moveTo(bx-tx*Rpx*0.75,by-ty*Rpx*0.75); c.lineTo(bx+tx*Rpx*0.75,by+ty*Rpx*0.75); c.stroke(); c.setLineDash([]);
+      const off=8, kt=0.8*Rpx/Math.max(Math.abs(F.tg),Math.abs(F.tc),0.3*fmax,1e-12);
+      const nX=s, nY=co; // outward normal (canvas), used to offset parallel arrows
+      const al = nX>=0?'left':'right';
+      let [ax,ay]=clip(F.tg*kt*tx,F.tg*kt*ty);
+      if(arrow(c,bx+nX*off,by+nY*off,ax,ay,C.strong,2.2)) label(c,'mg sin θ = '+mN(Math.abs(F.tg)),bx+nX*(off+12)+ax,by+nY*(off+12)+ay+4,C.strong,al,12,box);
+      let [cx2,cy2]=clip(F.tc*kt*tx,F.tc*kt*ty);
+      if(arrow(c,bx-nX*off,by-nY*off,cx2,cy2,C.text,2.2)) label(c,'mΩ²r cos θ = '+mN(Math.abs(F.tc)),bx+nX*(off+12)+cx2,by+nY*(off+12)+cy2+4,C.text,al,12,box);
+      const net=F.tg+F.tc;
+      label(c,'Netz entlang des Reifens: '+mN(net)+(Math.abs(net)<1e-6?' (balance)':''),(b.x0+b.x1)/2,b.y1-34,C.strong,'center',12,box);
+    }
+  }
+  drawBead(c,bx,by,(S.drag?9.5:8),C.strong);
+  // legend
+  const ly=b.y1-14;
+  c.font='11px '+FONT;
+  let lx=b.x0+14;
+  c.fillStyle=C.ghost; c.beginPath(); c.arc(lx+4,ly-4,3.5,0,2*Math.PI); c.fill(); c.strokeStyle=C.ghost; c.lineWidth=1.3; c.beginPath(); c.arc(lx+4,ly-4,7,0,2*Math.PI); c.stroke();
+  text(c,'stable',lx+16,ly,C.muted,'left',11); lx+=16+c.measureText('stable').width+16;
+  c.fillStyle=C.panel; c.beginPath(); c.arc(lx+4,ly-4,4.5,0,2*Math.PI); c.fill(); c.stroke();
+  text(c,'instabiles Gleichgewicht',lx+16,ly,C.muted,'left',11);
+  if(S.fm==='full' && !v.narrow) text(c,'N: Drahtkraft in der Reifenebene (gestrichelt)',b.x1-14,ly,C.muted,'right',11);
+}
+
+/* ---------- plots ---------- */
+function plotFrame(L0,title){
+  const {c,w,h}=L0; c.clearRect(0,0,w,h);
+  const f={l:58,r:14,t:30,b:38}; f.x0=f.l; f.x1=w-f.r; f.y0=f.t; f.y1=h-f.b;
+  text(c,title,14,18,C.muted,'left',12);
+  return f;
+}
+function gridY(c,f,lo,hi,fmt){
+  const st=niceStep(hi-lo,4);
+  for(let v=Math.ceil(lo/st)*st; v<=hi+1e-12; v+=st){
+    const y=f.y1-(v-lo)/(hi-lo)*(f.y1-f.y0);
+    c.strokeStyle=C.grid; c.lineWidth=1; c.beginPath(); c.moveTo(f.x0,y); c.lineTo(f.x1,y); c.stroke();
+    text(c, fmt?fmt(v,st):sig(Math.abs(v)<st*1e-6?0:v,3), f.x0-6, y+4, C.muted, 'right', 11);
+  }
+  c.strokeStyle=C.line; c.strokeRect(f.x0+0.5,f.y0+0.5,f.x1-f.x0,f.y1-f.y0);
+}
+function drawPlotA(){
+  const narrowT = L.a.w<520;
+  const f=plotFrame(L.a, narrowT?'Effektives Potenzial U_eff(θ) (mJ)':'Effektives Potenzial U_eff(θ) = −mgR cos θ − ½mR²Ω² sin²θ (mJ)'), c=L.a.c;
+  const n=360, U=[]; let lo=Infinity, hi=-Infinity;
+  for(let i=0;i<=n;i++){ const th=-Math.PI+2*Math.PI*i/n, u=Ueff(th)*1e3; U.push(u); lo=Math.min(lo,u); hi=Math.max(hi,u); }
+  const hh=jac(S.y[0],S.y[1])*1e3;
+  hi=Math.max(hi,Math.min(hh, hi+0.6*(hi-lo))); const pad=0.1*(hi-lo||1); lo-=pad; hi+=pad;
+  const X=th=>f.x0+(th+Math.PI)/(2*Math.PI)*(f.x1-f.x0), Y=u=>f.y1-(u-lo)/(hi-lo)*(f.y1-f.y0);
+  gridY(c,f,lo,hi);
+  [-180,-90,0,90,180].forEach(d=>{ const x=X(d*Math.PI/180); c.strokeStyle=C.grid; c.beginPath(); c.moveTo(x,f.y0); c.lineTo(x,f.y1); c.stroke(); text(c,neg(d+'°'),x,f.y1+15,C.muted,'center',11); });
+  text(c,'θ',f.x1,f.y1+30,C.muted,'right',11);
+  c.save(); c.beginPath(); c.rect(f.x0,f.y0,f.x1-f.x0,f.y1-f.y0); c.clip();
+  // forbidden region
+  c.fillStyle=C.fill;
+  for(let i=0;i<n;i++){ if(U[i]>hh && U[i+1]>hh){ const x0=X(-Math.PI+2*Math.PI*i/n), x1=X(-Math.PI+2*Math.PI*(i+1)/n); c.fillRect(x0,f.y0,x1-x0+0.5,f.y1-f.y0); } }
+  // h line
+  const yh=Y(hh);
+  c.setLineDash([6,4]); c.strokeStyle=C.ghost; c.lineWidth=1.3; c.beginPath(); c.moveTo(f.x0,yh); c.lineTo(f.x1,yh); c.stroke(); c.setLineDash([]);
+  // curve
+  c.strokeStyle=C.strong; c.lineWidth=2; c.beginPath(); U.forEach((u,i)=>{ const x=X(-Math.PI+2*Math.PI*i/n), y=Y(u); i?c.lineTo(x,y):c.moveTo(x,y); }); c.stroke();
+  c.restore();
+  // bead
+  const tw=wrap(S.y[0]);
+  c.fillStyle=C.strong; c.beginPath(); c.arc(X(tw),Y(Ueff(tw)*1e3),5.5,0,2*Math.PI); c.fill();
+  label(c,'h = '+sig(hh,3)+' mJ',f.x1-6,Math.max(f.y0+12,Math.min(f.y1-6,yh-6)),C.ghost,'right',11);
+  label(c,'schattiert: nicht erreichbar (U_eff > h)',f.x0+8,f.y0+14,C.muted,'left',11);
+}
+function bifGeom(){
+  const f={l:58,r:14,t:30,b:38}; const {w,h}=L.b; f.x0=f.l; f.x1=w-f.r; f.y0=f.t; f.y1=h-f.b;
+  f.X=o=>f.x0+o/S.bifMax*(f.x1-f.x0); f.O=x=>(x-f.x0)/(f.x1-f.x0)*S.bifMax;
+  f.Y=d=>f.y1-(d+180)/360*(f.y1-f.y0);
+  return f;
+}
+function setBifMax(){ S.bifMax=Math.min(30, Math.max(2.6*Oc(), 1.25*S.Om, 3)); }
+function drawPlotB(){
+  if(S.plotB==='tt') return drawTheta();
+  plotFrame(L.b,'Gleichgewichtswinkel θ* gegen Spinrate Ω (Ziehen, um Ω einzustellen)');
+  const c=L.b.c, f=bifGeom(), oc=Oc();
+  for(let d=-180; d<=180; d+=90){ const y=f.Y(d); c.strokeStyle=C.grid; c.lineWidth=1; c.beginPath(); c.moveTo(f.x0,y); c.lineTo(f.x1,y); c.stroke(); text(c,neg(d+'°'),f.x0-6,y+4,C.muted,'right',11); }
+  const st=niceStep(S.bifMax,5);
+  for(let o=0;o<=S.bifMax+1e-9;o+=st){ const x=f.X(o); c.strokeStyle=C.grid; c.beginPath(); c.moveTo(x,f.y0); c.lineTo(x,f.y1); c.stroke(); text(c,o.toFixed(st<1?1:0),x,f.y1+15,C.muted,'center',11); }
+  c.strokeStyle=C.line; c.strokeRect(f.x0+0.5,f.y0+0.5,f.x1-f.x0,f.y1-f.y0);
+  text(c,'Ω (rad/s)',f.x1,f.y1+30,C.muted,'right',11);
+  c.save(); c.beginPath(); c.rect(f.x0,f.y0-2,f.x1-f.x0,f.y1-f.y0+4); c.clip();
+  const line=(pts,dash,col,wd)=>{ c.setLineDash(dash?[6,4]:[]); c.strokeStyle=col; c.lineWidth=wd; c.beginPath(); pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1])); c.stroke(); c.setLineDash([]); };
+  const xc=f.X(Math.min(oc,S.bifMax));
+  line([[f.X(0),f.Y(0)],[xc,f.Y(0)]],false,C.strong,2.4);
+  if(oc<S.bifMax) line([[xc,f.Y(0)],[f.x1,f.Y(0)]],true,C.ghost,1.6);
+  line([[f.x0,f.Y(180)],[f.x1,f.Y(180)]],true,C.ghost,1.6);
+  line([[f.x0,f.Y(-180)],[f.x1,f.Y(-180)]],true,C.ghost,1.6);
+  if(oc<S.bifMax){
+    for(const sg of [1,-1]){
+      const pts=[]; for(let i=0;i<=200;i++){ const o=oc+(S.bifMax-oc)*Math.pow(i/200,2); pts.push([f.X(o), f.Y(sg*Math.acos(Math.min(1,oc*oc/(o*o)))*180/Math.PI)]); }
+      line(pts,false,C.strong,2.4);
+    }
+  }
+  c.restore();
+  // Ω_c tick
+  if(oc<S.bifMax){ c.strokeStyle=C.muted; c.lineWidth=1; c.beginPath(); c.moveTo(xc,f.y1); c.lineTo(xc,f.y1-8); c.stroke(); label(c,'Ω_c = '+oc.toFixed(2),xc+5,f.y1-10,C.muted,'left',11,{x0:f.x0,x1:f.x1}); }
+  // current Ω line and handle
+  const xo=f.X(S.Om);
+  c.strokeStyle=S.drag&&S.drag.kind==='om'?C.strong:'#6a6a72'; c.lineWidth=1.5; c.beginPath(); c.moveTo(xo,f.y0); c.lineTo(xo,f.y1); c.stroke();
+  c.fillStyle=C.strong; c.beginPath(); c.arc(xo,f.y0,6,0,2*Math.PI); c.fill();
+  // bead now
+  const d=wrap(S.y[0])*180/Math.PI;
+  c.strokeStyle=C.strong; c.lineWidth=2; c.fillStyle=C.panel; c.beginPath(); c.arc(xo,f.Y(d),5,0,2*Math.PI); c.fill(); c.stroke();
+  label(c,'Perle jetzt',xo+(xo>f.x1-80?-9:9),f.Y(d)+4,C.strong,xo>f.x1-80?'right':'left',11);
+  text(c,'durchgezogen: stabil gestrichelt: instabil',f.x1-6,f.y0+14,C.muted,'right',11);
+}
+function drawTheta(){
+  const f=plotFrame(L.b,'Winkel θ(t) (letzte 12 s)'), c=L.b.c;
+  const t1=Math.max(12,S.t), t0=t1-12, eq=eqInfo();
+  const X=t=>f.x0+(t-t0)/12*(f.x1-f.x0), Y=d=>f.y1-(d+180)/360*(f.y1-f.y0);
+  for(let d=-180; d<=180; d+=90){ const y=Y(d); c.strokeStyle=C.grid; c.lineWidth=1; c.beginPath(); c.moveTo(f.x0,y); c.lineTo(f.x1,y); c.stroke(); text(c,neg(d+'°'),f.x0-6,y+4,C.muted,'right',11); }
+  for(let t=Math.ceil(t0/2)*2;t<=t1+1e-9;t+=2){ const x=X(t); c.strokeStyle=C.grid; c.beginPath(); c.moveTo(x,f.y0); c.lineTo(x,f.y1); c.stroke(); text(c,t.toFixed(0),x,f.y1+15,C.muted,'center',11); }
+  c.strokeStyle=C.line; c.strokeRect(f.x0+0.5,f.y0+0.5,f.x1-f.x0,f.y1-f.y0);
+  text(c,'t (s)',f.x1,f.y1+30,C.muted,'right',11);
+  c.save(); c.beginPath(); c.rect(f.x0,f.y0,f.x1-f.x0,f.y1-f.y0); c.clip();
+  c.setLineDash([6,4]); c.strokeStyle=C.ghost; c.lineWidth=1.2;
+  const eqs = eq.split ? [eq.th,-eq.th] : [0];
+  eqs.forEach(e=>{ const y=Y(e*180/Math.PI); c.beginPath(); c.moveTo(f.x0,y); c.lineTo(f.x1,y); c.stroke(); });
+  c.setLineDash([]);
+  c.strokeStyle=C.strong; c.lineWidth=2; c.beginPath(); let prev=null;
+  S.hist.forEach(p=>{ const d=wrap(p.th)*180/Math.PI, x=X(p.t), y=Y(d); if(prev===null||Math.abs(d-prev)>180) c.moveTo(x,y); else c.lineTo(x,y); prev=d; });
+  c.stroke(); c.restore();
+  if(eq.split) label(c,'±θ₀ = ±'+dg(eq.th),f.x1-6,Y(eq.th*180/Math.PI)-6,C.ghost,'right',11);
+  else label(c,'stable: θ = 0',f.x1-6,Y(0)-6,C.ghost,'right',11);
+}
+
+/* ---------- interaction ---------- */
+function ptr(e,cv){ const r=cv.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+scene.addEventListener('pointerdown', e=>{
+  const p=ptr(e,scene), v=views(), G=rotGeom(v), th=S.y[0];
+  const bx=G.cx+G.Rpx*Math.sin(th), by=G.cy+G.Rpx*Math.cos(th), rad=e.pointerType==='touch'?32:20;
+  const inRot = p.x>=v.rot.x0 && p.x<=v.rot.x1 && p.y>=v.rot.y0 && p.y<=v.rot.y1;
+  if(inRot && (Math.hypot(p.x-bx,p.y-by)<rad || Math.abs(Math.hypot(p.x-G.cx,p.y-G.cy)-G.Rpx)<rad*0.7)){
+    e.preventDefault(); S.drag={kind:'bead'}; S.playing=false; scene.setPointerCapture(e.pointerId); scene.style.cursor='grabbing'; moveBead(p); return;
+  }
+  const inLab = p.x>=v.lab.x0 && p.x<=v.lab.x1 && p.y>=v.lab.y0 && p.y<=v.lab.y1;
+  if(inLab){ e.preventDefault(); S.drag={kind:'tilt', y:p.y, e0:S.elev}; scene.setPointerCapture(e.pointerId); scene.style.cursor='ns-resize'; }
+});
+scene.addEventListener('pointermove', e=>{
+  const p=ptr(e,scene);
+  if(!S.drag){
+    const v=views(), G=rotGeom(v), th=S.y[0];
+    const bx=G.cx+G.Rpx*Math.sin(th), by=G.cy+G.Rpx*Math.cos(th);
+    const inLab = p.x<=v.lab.x1 && p.y<=v.lab.y1;
+    scene.style.cursor = Math.hypot(p.x-bx,p.y-by)<20 ? 'grab' : inLab ? 'ns-resize' : 'default';
+    return;
+  }
+  if(S.drag.kind==='bead') moveBead(p);
+  else if(S.drag.kind==='tilt'){ S.elev=Math.min(1.2,Math.max(0,S.drag.e0+(p.y-S.drag.y)*0.006)); S.dirty=true; }
+});
+function moveBead(p){
+  const G=rotGeom(views());
+  let d=Math.atan2(p.x-G.cx, p.y-G.cy)*180/Math.PI;
+  d=Math.max(-179,Math.min(179,Math.round(d)));
+  S.th0deg=d; const th=d*Math.PI/180;
+  S.y=[th,0,0,0]; S.t=0; S.acc=0; S.hist=[{t:0,th}]; S.lastHist=0; S.E0=Elab(th,0); S.h0=jac(th,0);
+  syncSliders(); updateControls(); updateResults(); S.dirty=true;
+}
+function endDrag(){
+  if(!S.drag) return;
+  const k=S.drag.kind; S.drag=null; scene.style.cursor='default';
+  if(k==='bead') paramChanged();
+}
+scene.addEventListener('pointerup', endDrag);
+scene.addEventListener('pointercancel', endDrag);
+scene.addEventListener('keydown', e=>{
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+    e.preventDefault();
+    S.th0deg=Math.max(-179,Math.min(179,S.th0deg+(e.key==='ArrowRight'?1:-1)*(e.shiftKey?10:1)));
+    syncSliders(); paramChanged();
+  }
+});
+// Ω drag in the pitchfork plot
+pB.addEventListener('pointerdown', e=>{
+  if(S.plotB!=='bif') return;
+  const p=ptr(e,pB), f=bifGeom();
+  if(p.x<f.x0-10||p.x>f.x1+10||p.y<f.y0-14||p.y>f.y1+4) return;
+  e.preventDefault(); S.drag={kind:'om'}; pB.setPointerCapture(e.pointerId); setOmFromX(p.x);
+});
+pB.addEventListener('pointermove', e=>{
+  if(S.plotB!=='bif') { pB.style.cursor='default'; return; }
+  const p=ptr(e,pB);
+  if(S.drag&&S.drag.kind==='om') setOmFromX(p.x);
+  else pB.style.cursor = Math.abs(p.x-bifGeom().X(S.Om))<14 ? 'ew-resize' : 'pointer';
+});
+function setOmFromX(x){
+  const f=bifGeom(); let o=f.O(x); o=Math.max(0,Math.min(30,Math.round(o/0.05)*0.05));
+  S.Om=o; syncSliders(); resetRun(); S.dirty=true;
+}
+function endOm(){ if(S.drag&&S.drag.kind==='om'){ S.drag=null; setBifMax(); computeChecks(); resetRun(); } }
+pB.addEventListener('pointerup', endOm); pB.addEventListener('pointercancel', endOm);
+
+[['s-Om','Om'],['s-R','R'],['s-m','m'],['s-th','th0deg'],['s-gam','gam']].forEach(([id,key])=>{
+  $(id).addEventListener('input',e=>{ S[key]=+e.target.value; if(key!=='th0deg'&&key!=='gam'&&key!=='m') setBifMax(); paramChanged(); });
+});
+document.querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>{ S.g=+b.dataset.g; S.gname=b.dataset.gn; setBifMax(); paramChanged(); }));
+document.querySelectorAll('[data-pre]').forEach(b=>b.addEventListener('click',()=>{ S.Om=Math.min(30,Math.round(+b.dataset.pre*Oc()/0.05)*0.05); syncSliders(); setBifMax(); paramChanged(); }));
+document.querySelectorAll('[data-rate]').forEach(b=>b.addEventListener('click',()=>{ S.rate=+b.dataset.rate; resetRun(); }));
+document.querySelectorAll('[data-fm]').forEach(b=>b.addEventListener('click',()=>{ S.fm=b.dataset.fm; updateControls(); S.dirty=true; }));
+document.querySelectorAll('[data-pb]').forEach(b=>b.addEventListener('click',()=>{ S.plotB=b.dataset.pb; updateControls(); S.dirty=true; }));
+$('b-start').addEventListener('click',resetRun);
+$('b-pause').addEventListener('click',()=>{ S.playing=!S.playing; updateControls(); });
+window.addEventListener('resize',resize);
+
+/* ---------- loop ---------- */
+let last=performance.now(), lastUi=0;
+function frame(now){
+  const dt=Math.min((now-last)/1000,0.05); last=now;
+  if(S.playing && !S.drag){ advance(dt*S.rate); S.dirty=true; }
+  if(S.dirty){
+    drawScene(); drawPlotA(); drawPlotB(); S.dirty=false;
+    if(now-lastUi>120){ updateResults(); updateLiveCheck(); lastUi=now; }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- start ---------- */
+syncSliders(); setBifMax(); resize(); computeChecks(); resetRun();
+requestAnimationFrame(frame);
+window.__bh={S,CK,eqInfo,computeChecks,resetRun,advance,jac,Elab};
+})();
+</script>
+
+</body></html>

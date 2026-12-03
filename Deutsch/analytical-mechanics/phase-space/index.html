@@ -1,0 +1,929 @@
+<!doctype html><html lang="de"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#090E1A}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style id="language-switch-style">.language-switch{position:fixed;z-index:9999;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));margin:0}.language-switch a{display:inline-block;padding:8px 14px;border:1px solid rgba(200,215,245,.45);border-radius:999px;background:rgba(14,22,38,.94);color:#f4f6fb;text-decoration:none;font:600 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.02em;box-shadow:0 2px 10px rgba(0,0,0,.16);backdrop-filter:blur(8px)}.language-switch a:hover{background:#263653;border-color:#fff}.language-switch a:focus-visible{outline:2px solid #fff;outline-offset:3px}</style></head><body><nav class="language-switch" aria-label="Sprache"><a href="../../../analytical-mechanics/phase-space/index.html" hreflang="en" lang="en">English</a></nav>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Phasenraum</title>
+<meta name="description" content="Phasenraumspielplatz: Feder, Pendel und Doppelbrunnen. Klicken Sie, um Trajektorien zu starten, ziehen Sie eine Wolke von Startzuständen und beobachten Sie, wie ihre Fläche exakt konstant bleibt (Liouville) oder mit Dämpfung um e^(−γt) schrumpft.">
+<style>
+/* Layout: question title + one sentence, full-width scene (physical system | phase portrait), control row sliders | results | options, folded details, footer. Fixed dark design (Lukas' palette). */
+:root{
+  color-scheme:dark;
+  --bg:#0E1626; --panel:#142035; --line:#26324A; --text:#d6d6d6;
+  --muted:#8e8e94; --strong:#f4f4f4; --radius:14px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font:15px/1.55 var(--font)}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 36px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:1.65rem;line-height:1.25;font-weight:600;margin:0 0 6px;color:var(--strong);text-wrap:balance}
+.lead{margin:0 0 14px;color:var(--muted);max-width:84ch}
+canvas{display:block;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);user-select:none;-webkit-user-select:none}
+#scene{touch-action:none}
+.controls{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:900px){.controls{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px 16px;min-width:0}
+.box h2{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:600}
+.slider{margin-bottom:14px}
+.slider .row{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.slider .row span:last-child{color:var(--strong);text-align:right}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:#d6d6d6}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;font-variant-numeric:tabular-nums;margin:0}
+.kv dt{color:var(--muted);min-width:0}
+.kv dd{margin:0;text-align:right;color:var(--strong)}
+.kv .sep{grid-column:1/-1;border-top:1px solid var(--line);margin:3px 0}
+.kv .hd{grid-column:1/-1;font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pill,.btn{border:1px solid #36456A;background:transparent;color:var(--text);border-radius:999px;padding:6px 13px;font:inherit;font-size:.9rem;cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.primary{background:var(--strong);color:var(--bg);border-color:var(--strong)}
+.pill:hover,.btn:hover{border-color:#5C6B88}
+.pill:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid #f4f4f4;outline-offset:2px}
+.sub{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:4px 0 8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.note{font-size:.85rem;color:var(--muted);margin:8px 0 0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-top:14px;padding:0 16px}
+summary{cursor:pointer;padding:13px 0;font-weight:600;color:var(--strong)}
+details[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+details .inner{padding-bottom:14px;max-width:84ch;min-width:0}
+.f{font-family:var(--mono);font-size:.9rem;color:var(--strong);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:block;overflow-x:auto;white-space:nowrap;margin:8px 0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:8px 0;min-width:640px}
+th,td{padding:5px 12px 5px 0;text-align:right;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+footer{margin-top:26px;color:var(--muted);font-size:.85rem}
+a{color:var(--strong)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+  <h1>Warum behält eine Zustandswolke ihre Fläche im Phasenraum?</h1>
+  <p class="lead">Klicken Sie auf das Phasenporträt, um eine Flugbahn zu starten und Ziehen Sie die graue Wolke der Startzustände; Ohne Dämpfung bleibt seine Fläche genau gleich (Liouville), mit Dämpfung schrumpft er um e^(−γt).</p>
+
+  <canvas id="scene" tabindex="0" aria-label="Links: das physikalische System (Feder, Pendel oder Teilchen in einem Doppelbrunnen) für die ausgewählte Flugbahn, mit schwachen Kopien für die Wolkenmitglieder. Rechts: das Phasenporträt, Position q gegen Impuls p, mit Energiekonturen, der Separatrix, gestarteten Flugbahnen und der Wolke der Startzustände. Klicken Sie auf das Porträt, um eine Flugbahn zu starten. Ziehen Sie die Wolke, um sie zu verschieben. Ziehen Sie den Körper in der linken Ansicht, um den ausgewählten Anfang festzulegen. Pfeiltasten bewegen die Wolke, Enter startet eine Flugbahn in ihrer Mitte."></canvas>
+
+  <div class="controls">
+    <section class="box" aria-labelledby="h-sl">
+      <h2 id="h-sl">Einrichten</h2>
+      <div class="sub">System</div>
+      <div class="pills" role="group" aria-label="System">
+        <button class="pill" type="button" data-sys="spring">Feder</button>
+        <button class="pill" type="button" data-sys="pendulum">Pendel</button>
+        <button class="pill" type="button" data-sys="dw">Doppelt gut</button>
+      </div>
+      <div id="sysSliders"></div>
+      <div class="slider"><div class="row"><span>Dämpfung γ (Reibung −γp)</span><span id="v-gam"></span></div>
+        <input type="range" id="s-gam" min="0" max="2" step="0.01" aria-label="Dämpfungsgamma"></div>
+      <div class="slider"><div class="row"><span>Wolkengröße (Radius, Achsenanteil)</span><span id="v-cr"></span></div>
+        <input type="range" id="s-cr" min="0.03" max="0.25" step="0.005" aria-label="Wolkenradius"></div>
+    </section>
+
+    <section class="box" aria-labelledby="h-res">
+      <h2 id="h-res">Ergebnisse</h2>
+      <dl class="kv" id="results"></dl>
+    </section>
+
+    <section class="box" aria-labelledby="h-op">
+      <h2 id="h-op">Optionen</h2>
+      <div class="btns">
+        <button class="btn primary" type="button" id="b-start">▶ Erneut starten</button>
+        <button class="btn" type="button" id="b-pause">⏸ Pause</button>
+        <button class="btn" type="button" id="b-clear">Klare Flugbahnen</button>
+      </div>
+      <div class="sub">Wiedergabe (fest während eines Laufs)</div>
+      <div class="pills" role="group" aria-label="Wiedergaberate">
+        <button class="pill" type="button" data-rate="0.25">¼ Geschwindigkeit</button>
+        <button class="pill" type="button" data-rate="0.5">½ Geschwindigkeit</button>
+        <button class="pill" type="button" data-rate="1">Echtzeit</button>
+        <button class="pill" type="button" data-rate="2">2× schneller</button>
+      </div>
+      <div class="sub">Im Porträt anzeigen</div>
+      <div class="pills" role="group" aria-label="">
+        <button class="pill" type="button" data-tg="cloudOn">Wolke</button>
+        <button class="pill" type="button" data-tg="showC">Energiekonturen</button>
+        <button class="pill" type="button" data-tg="showA">Strömungspfeile</button>
+      </div>
+      <p class="note">q ist der Ort (für das Pendel der Winkel θ), p der kanonische Impuls. Jeder Punkt des Porträts ist ein vollständiger Zustand; Die neueste Flugbahn ist die in der linken Ansicht dargestellte.</p>
+    </section>
+  </div>
+
+  <details id="how">
+    <summary>Wie es funktioniert</summary>
+    <div class="inner">
+      <p><b>Bedienung.</b> Rechts: das Phasenporträt. Jeder Punkt (q, p) ist ein Zustand des Systems; Ein Klick startet das System aus diesem Zustand und seine Flugbahn wird als Linie gezeichnet. Dünne Linien sind Kurven konstanter Energie H (Konturen), die gestrichelte Linie ist die Separatrix. Der graue Fleck ist eine Wolke von Startzuständen: ein ganzes Ensemble von Kopien des Systems, die gleichzeitig gestartet wurden. Die gestrichelte Ellipse markiert, wo es begann; Ziehen Sie es, um die Cloud an einer anderen Stelle zu starten (versuchen Sie es mit der Separatrix); Die darin enthaltenen Punkte stellen 31 seiner Mitglieder dar, die in der linken Ansicht als schwache Kopien dargestellt sind. Links: das reale System für die neueste Flugbahn; Ziehen Sie den Körper, um einen neuen Start im Ruhezustand zu wählen (p = 0).</p>
+
+      <p><b>1. Hamilton-Gleichungen.</b> Mit H(q, p) = p²/(2M) + V(q) bewegt sich der Zustand gemäß</p>
+      <span class="f">q̇ = ∂H/∂p = p/M,     ṗ = −∂H/∂q − γ p = −V′(q) − γ p</span>
+      <p>Der Term −γp ist eine geschwindigkeitsproportionale Reibung, die von Hand hinzugefügt wird; für γ = 0 handelt es sich um eine reine Hamilton-Bewegung. Entlang einer Trajektorie dH/dt = (∂H/∂q) q̇ + (∂H/∂p) ṗ = −γ p²/M, also bleibt der Zustand für γ = 0 auf seiner Kontur H = const. Durch jeden Punkt verläuft genau eine Trajektorie (die Gleichungen sind erster Ordnung), sodass sich Trajektorien nie kreuzen.</p>
+      <span class="f">Feder: M = m, V = ½ k x² Pendel: q = θ, p = mℓ² θ̇, M = mℓ², V = −mgℓ cos θ</span>
+      <span class="f">Doppelmulde: M = m, V = V₀ ((x/a)² − 1)², V′ = 4 V₀ x ((x/a)² − 1)/a²</span>
+
+      <p><b>2. Fixpunkte und Separatrix.</b> Fixpunkte haben p = 0 und V′(q) = 0. Ein Minimum von V ist ein Zentrum (Umlaufbahnen kreisen darum), ein Maximum ist ein Sattel. Die Separatrix ist die Kontur durch den Sattel: Sie trennt Bewegungen unterschiedlicher Art.</p>
+      <span class="f">Pendel: H = mgℓ, p_sep(θ) = ± 2 mℓ² √(g/ℓ) cos(θ/2) (innen schwingend, außen rotierend)</span>
+      <span class="f">Doppelbrunnen: H = V₀, p_sep(x) = ± √(2m (V₀ − V(x))) (gefangen in ein Brunnen innen, beide Brunnen außen)</span>
+      <p>Kleine Schwingungen: Feder ω = √(k/m); Pendel ω₀ = √(g/ℓ); Doppelmulde ω = √(V″(a)/m) = √(8V₀/(m a²)). In der Nähe der Separatrix wächst die Periode unbegrenzt (logarithmisch im Energieabstand), weil der Staat am Sattel vorbeikriecht.</p>
+
+      <p><b>3. Satz von Liouville.</b> Der Fluss (q̇, ṗ) ist ein Geschwindigkeitsfeld in der (q, p)-Ebene. Ein sich mit ihm bewegender Fleck ändert seine Fläche mit der Rate der Divergenz:</p>
+      <span class="f">div = ∂q̇/∂q + ∂ṗ/∂p = ∂²H/∂q∂p − ∂²H/∂p∂q − γ = −γ</span>
+      <span class="f">dA/dt = ∬ div dq dp = −γ A ⇒ A(t) = A₀ e^(−γt)</span>
+      <p>Für γ = 0 bleibt die Fläche genau konstant, egal wie stark die Wolke geschert wird. In der Nähe einer Separatrix haben die inneren und äußeren Mitglieder sehr unterschiedliche Perioden, sodass die Wolke zu einem langen, dünnen Faden ausgezogen wird (sie breitet sich nicht zu einem Klumpen größerer Fläche aus). Mit der Dämpfung dreht sich jedes Mitglied in einen stabilen Fixpunkt und die Wolke zieht sich zusammen. Die Phasenraumfläche hat die Wirkungseinheit J·s (die Einheit von ħ).</p>
+
+      <p><b>4. Von einer Umlaufbahn umschlossener Bereich.</b> Die Fläche einer geschlossenen Umlaufbahn ist die Wirkung J = ∮ p dq. Für die Feder J = 2πE/ω; im Allgemeinen T = dJ/dE. Für das Pendel (k = sin(θ_max/2), K und E vollständige elliptische Integrale):</p>
+      <span class="f">T = 4 √(ℓ/g) K(k), J = 16 √(M mgℓ) [E(k) − (1 − k²) K(k)] (schwingend)</span>
+      <span class="f">T = 2k √(ℓ/g) K(k), k² = 2mgℓ/(H + mgℓ), J = ∫ p dθ = 4 √(2M(H + mgℓ)) E(k) (eine volle Umdrehung)</span>
+
+      <p><b>Numerik.</b> Klassisches Runge-Kutta (RK4) mit einem festen Schritt von 1 ms. Die Wolke ist das Polygon ihrer Grenze: zunächst 1000 Punkte, und immer dann, wenn zwei Nachbarn mehr als etwa 0,6 % der Achse auseinander driften, wird ein neuer Grenzpunkt am Mittelpunkt des ursprünglichen Kreises begonnen und von t = 0 bis jetzt integriert. Seine Fläche ist die Schnürsenkelsumme ½ |Σ (qᵢ pᵢ₊₁ − qᵢ₊₁ pᵢ)|. Eine auf einer Separatrix begonnene Wolke dehnt sich so schnell aus, dass ihre Grenze nach einigen Sekunden mehr als 12 000 Punkte benötigt; Dann bleibt die Wolke stehen und sagt es. Für das Pendel wird der Winkel für die Fläche unverpackt gehalten und modulo 2π gezeichnet.</p>
+
+      <p><b>Weitere Anwendungen</b> Statistische Mechanik (Theo 4): Der Satz von Liouville erklärt, warum das mikrokanonische Ensemble (einheitlich auf H = E) stationär ist. Quantenmechanik: ein Zustand pro Fläche h, Bohr-Sommerfeld J = (n + ½) h. Beschleuniger- und Fusionsphysik: Die Emission eines Teilchenstrahls ist seine Phasenraumfläche, die Magnete nicht verkleinern können; nur reibungsähnliche Effekte (Abkühlung) können. Verwandte Seiten: <a href="../../oscillations/pendulum/index.html">Pendel</a> (Periode K(k)), <a href="../bead-on-hoop/index.html">Perle auf einem rotierenden Reifen</a> (die Festpunktaufteilungen), <a href="../../oscillations/double-pendulum/index.html">Doppelpendel</a> (Chaos in einem 4-dimensionalen Phasenraum), <a href="https://lukasschreyoegg.github.io/analysis-visualizations/Deutsch/several-variables/ode/index.html">Richtungsfeld</a> (lineare Systeme x′ = Ax).</p>
+
+      <p><b>Modell und Grenzen.</b> Ein Freiheitsgrad, also ein zweidimensionaler Phasenraum. Das Pendel ist eine ideale Punktmasse auf einem masselosen starren Stab, g = 9,81 m/s². Der Doppeltopf ist eine Punktmasse im gegebenen Potential; Eine Kugel auf einer echten W-förmigen Bahn folgt ihr nur bei flachem Gefälle. Reibung −γp ist ein Modell; Die tatsächliche Reibung ist oft trocken oder wächst mit v². RK4 ist nicht symplektisch: , ohne die Energiedriften um einen winzigen Betrag zu dämpfen (siehe Überprüfung), und die Wolkenfläche wird mit der Auflösung ihres Grenzpolygons gemessen.</p>
+    </div>
+  </details>
+
+  <details id="check">
+    <summary>Numerischer Vergleich mit der analytischen Lösung</summary>
+    <div class="inner">
+      <p>Die Zeilen 1–2 folgen dem Lauf auf dem Bildschirm; In den Zeilen 3–5 werden separate Testläufe für die neueste Flugbahn verwendet.</p>
+      <div class="tablewrap"><table>
+        <thead><tr><th>Größe</th><th>Numerisch</th><th>Analytisch / Referenz</th><th>Differenz</th></tr></thead>
+        <tbody id="checkbody"></tbody>
+      </table></div>
+      <p class="note">Zeile 1: Schnürsenkelbereich der Wolkengrenze gegen Liouville mit Dämpfung, A₀ = π r_q r_p. Zeile 2: Energiebuchhaltung, H plus die durch Reibung geleistete Arbeit. Reihen 3 und 5: ein Testlauf ohne Dämpfung vom Beginn der neuesten Flugbahn an; Periode aus zwei aufeinanderfolgenden Durchgängen desselben Punktes, J = ∮ p dq, summiert über diese Periode. Die Doppelbrunnenreferenz ist eine Quadratur von T = ∮ dq/q̇ und J = ∮ p dq mit 40.000 Punkten. Zeile 4 halbiert den Zeitschritt.</p>
+    </div>
+  </details>
+
+  <footer><a href="https://github.com/LukasSchreyoegg" style="text-decoration: underline; margin-right: 20px">GitHub</a><a href="mailto:lukas.schreyoegg@tum.de" style="text-decoration: underline">lukas.schreyoegg@tum.de</a></footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+const $ = id => document.getElementById(id);
+const DT = 0.001, G = 9.81;
+const C = {
+  bg:'#0E1626', panel:'#142035', line:'#26324A', grid:'#18233A', text:'#d6d6d6',
+  muted:'#8e8e94', strong:'#f4f4f4', ghost:'#9a9aa0', dim:'#596784', contour:'#303E5F',
+  fill:'rgba(214,214,214,0.15)'
+};
+const FONT='system-ui,-apple-system,Segoe UI,Roboto,sans-serif';
+
+/* ---------- systems ---------- */
+const SYS = {
+  spring:{
+    name:'Feder',
+    sliders:[{k:'m',lab:'Mass m',min:0.1,max:2,step:0.01,def:0.5,fmt:v=>v.toFixed(2)+' kg'},
+             {k:'k',lab:'Federkonstante k',min:1,max:100,step:0.5,def:20,fmt:v=>v.toFixed(1)+' N/m'}],
+    qLab:'x (m)', pLab:'p = m v (kg·m/s)', periodic:false,
+    M:P=>P.m, V:(P,q)=>0.5*P.k*q*q, dV:(P,q)=>P.k*q,
+    range:P=>{ const qR=0.16; return {qR, pR:Math.sqrt(P.m*P.k)*qR}; },
+    escale:P=>0.5*P.k*0.16*0.16,
+    trajs:[[0.3,0],[0.6,0],[0.9,0]], cloud:[0.55,0]
+  },
+  pendulum:{
+    name:'Pendel',
+    sliders:[{k:'l',lab:'Length ℓ',min:0.1,max:3,step:0.01,def:1,fmt:v=>v.toFixed(2)+' m'},
+             {k:'m',lab:'Mass m',min:0.05,max:2,step:0.01,def:0.5,fmt:v=>v.toFixed(2)+' kg'}],
+    qLab:'θ (rad)', pLab:'p = mℓ² θ̇ (kg·m²/s)', periodic:true,
+    M:P=>P.m*P.l*P.l, V:(P,q)=>-P.m*G*P.l*Math.cos(q), dV:(P,q)=>P.m*G*P.l*Math.sin(q),
+    range:P=>({qR:Math.PI, pR:1.7*2*P.m*P.l*P.l*Math.sqrt(G/P.l)}),
+    escale:P=>P.m*G*P.l,
+    trajs:[[0,0.74],[0,-0.82],[0.25,0],[0.85,0]], cloud:[-0.5,0]
+  },
+  dw:{
+    name:'Doppelt gut',
+    sliders:[{k:'V0',lab:'Barrierenhöhe V₀',min:1,max:20,step:0.1,def:5,scale:1e-3,fmt:v=>(v*1e3).toFixed(1)+' mJ'},
+             {k:'a',lab:'Brunnenpositionierung eines',min:0.05,max:0.3,step:0.005,def:0.1,fmt:v=>v.toFixed(3)+' m'},
+             {k:'m',lab:'Mass m',min:0.02,max:1,step:0.01,def:0.1,fmt:v=>v.toFixed(2)+' kg'}],
+    qLab:'x (m)', pLab:'p = m v (kg·m/s)', periodic:false,
+    M:P=>P.m, V:(P,q)=>{ const u=q*q/(P.a*P.a)-1; return P.V0*u*u; },
+    dV:(P,q)=>4*P.V0*q*(q*q/(P.a*P.a)-1)/(P.a*P.a),
+    range:P=>({qR:1.75*P.a, pR:2*Math.sqrt(2*P.m*P.V0)}),
+    escale:P=>P.V0,
+    trajs:[[1.15/1.75,0],[-0.6/1.75,0],[0,0.6]], cloud:[0,0.5]
+  }
+};
+
+const S = {
+  sys:'pendulum', P:{}, gam:0, cr:0.12, rate:1, playing:true,
+  showC:true, showA:false, cloudOn:true,
+  trajs:[], cloud:null, cloudC:[0,0], acc:0, drag:null, dirty:true, bgDirty:true
+};
+let CK = {};
+const sys = () => SYS[S.sys];
+const R = () => sys().range(S.P);
+const Mf = () => sys().M(S.P);
+const H = (q,p) => p*p/(2*Mf()) + sys().V(S.P,q);
+const wrapPi = q => q - 2*Math.PI*Math.floor((q+Math.PI)/(2*Math.PI));
+
+/* ---------- integration ---------- */
+// trajectories: y = [q, p, W_friction]
+function rk4T(y,h,gam){
+  const P=S.P, s=sys(), M=s.M(P), dV=s.dV;
+  const f=(q,p)=>[p/M, -dV(P,q)-gam*p, gam*p*p/M];
+  const a=f(y[0],y[1]);
+  const b=f(y[0]+0.5*h*a[0], y[1]+0.5*h*a[1]);
+  const c=f(y[0]+0.5*h*b[0], y[1]+0.5*h*b[1]);
+  const d=f(y[0]+h*c[0], y[1]+h*c[1]);
+  y[0]+=h/6*(a[0]+2*b[0]+2*c[0]+d[0]);
+  y[1]+=h/6*(a[1]+2*b[1]+2*c[1]+d[1]);
+  y[2]+=h/6*(a[2]+2*b[2]+2*c[2]+d[2]);
+}
+// cloud points: in-place on objects {q,p}
+function stepPt(pt,h,M,dV,P,gam){
+  const q=pt.q, p=pt.p;
+  const a1=p/M,           b1=-dV(P,q)-gam*p;
+  const q2=q+0.5*h*a1, p2=p+0.5*h*b1;
+  const a2=p2/M,          b2=-dV(P,q2)-gam*p2;
+  const q3=q+0.5*h*a2, p3=p+0.5*h*b2;
+  const a3=p3/M,          b3=-dV(P,q3)-gam*p3;
+  const q4=q+h*a3,     p4=p+h*b3;
+  const a4=p4/M,          b4=-dV(P,q4)-gam*p4;
+  pt.q=q+h/6*(a1+2*a2+2*a3+a4);
+  pt.p=p+h/6*(b1+2*b2+2*b3+b4);
+}
+
+/* ---------- objects ---------- */
+function makeTraj(u,v){
+  const {qR,pR}=R(), q=u*qR, p=v*pR;
+  return {u, v, y:[q,p,0], n:0, H0:H(q,p), trail:[[q,p]]};
+}
+function resetTraj(T){
+  const {qR,pR}=R(); T.y=[T.u*qR,T.v*pR,0]; T.n=0; T.H0=H(T.y[0],T.y[1]); T.trail=[[T.y[0],T.y[1]]];
+}
+const N0=1000, NMAX=12000;
+function cloudInit(s){
+  const {qR,pR}=R(), qc=S.cloudC[0]*qR, pc=S.cloudC[1]*pR, a=2*Math.PI*s;
+  return {q:qc+S.cr*qR*Math.cos(a), p:pc+S.cr*pR*Math.sin(a), s};
+}
+function resetCloud(){
+  const pts=[]; for(let i=0;i<N0;i++) pts.push(cloudInit(i/N0));
+  const {qR,pR}=R(), qc=S.cloudC[0]*qR, pc=S.cloudC[1]*pR, mem=[];
+  mem.push({q:qc,p:pc});
+  for(const [rr,nn] of [[0.45,10],[0.85,20]]) for(let i=0;i<nn;i++){ const a=2*Math.PI*(i+0.5*(rr>0.5))/nn; mem.push({q:qc+rr*S.cr*qR*Math.cos(a), p:pc+rr*S.cr*pR*Math.sin(a)}); }
+  S.cloud={pts, mem, n:0, A0:Math.PI*S.cr*qR*S.cr*pR, full:false, pending:false};
+}
+function resetAll(){
+  S.trajs.forEach(resetTraj); resetCloud(); S.acc=0; S.playing=true; S.dirty=true;
+  updateControls(); updateResults(); updateLiveCheck();
+}
+function loadSystem(name, keepParams){
+  S.sys=name; const s=sys();
+  if(!keepParams){ S.P={}; s.sliders.forEach(sl=>{ S.P[sl.k]=sl.def*(sl.scale||1); }); }
+  S.trajs=s.trajs.map(([u,v])=>makeTraj(u,v));
+  S.cloudC=s.cloud.slice();
+  buildSysSliders(); S.bgDirty=true; resetAll(); scheduleChecks();
+}
+let ckTimer=null;
+function scheduleChecks(){ clearTimeout(ckTimer); ckTimer=setTimeout(computeChecks,120); }
+function paramChanged(){ S.bgDirty=true; resetAll(); scheduleChecks(); }
+
+/* ---------- time advance ---------- */
+function advance(simDt){
+  S.acc+=simDt;
+  let n=Math.floor(S.acc/DT+1e-9); if(n>200) n=200;
+  S.acc-=n*DT;
+  const P=S.P, s=sys(), M=s.M(P), dV=s.dV, gam=S.gam;
+  for(let k=0;k<n;k++){
+    for(const T of S.trajs){
+      rk4T(T.y,DT,S.gam); T.n++;
+      if(T.n%10===0){ T.trail.push([T.y[0],T.y[1]]); if(T.trail.length>4200) T.trail.splice(0,600); }
+    }
+    if(S.cloudOn && !S.cloud.full){
+      const c=S.cloud;
+      for(const pt of c.pts) stepPt(pt,DT,M,dV,P,gam);
+      for(const pt of c.mem) stepPt(pt,DT,M,dV,P,gam);
+      c.n++;
+    }
+  }
+  if(S.cloudOn && !S.cloud.full) refine(400000);
+}
+function refine(budget){
+  const c=S.cloud, {qR,pR}=R(), thr=0.006, P=S.P, s=sys(), M=s.M(P), dV=s.dV, gam=S.gam;
+  c.pending=false;
+  if(c.n===0) return;
+  let used=0;
+  for(let i=0;i<c.pts.length;i++){
+    const a=c.pts[i], b=c.pts[(i+1)%c.pts.length];
+    const d=Math.hypot((b.q-a.q)/(2*qR),(b.p-a.p)/(2*pR));
+    if(d>thr){
+      if(c.pts.length>=NMAX){ c.full=true; break; }
+      if(used+c.n>budget){ c.pending=true; break; }
+      let s2=(a.s+(i+1===c.pts.length? b.s+1 : b.s))/2; if(s2>=1) s2-=1;
+      const pt=cloudInit(s2);
+      for(let k=0;k<c.n;k++) stepPt(pt,DT,M,dV,P,gam);
+      used+=c.n;
+      c.pts.splice(i+1,0,pt); i--; // re-check the new left edge
+    }
+  }
+}
+function cloudArea(){
+  const pts=S.cloud.pts; let A=0;
+  for(let i=0,n=pts.length;i<n;i++){ const a=pts[i], b=pts[(i+1)%n]; A+=a.q*b.p-b.q*a.p; }
+  return Math.abs(A)/2;
+}
+
+/* ---------- analytical ---------- */
+function agm(a,b){ for(let i=0;i<40 && Math.abs(a-b)>1e-15*a;i++){ const t=(a+b)/2; b=Math.sqrt(a*b); a=t; } return a; }
+function ellKE(k){ // complete elliptic integrals K(k), E(k), modulus k
+  let a=1, b=Math.sqrt(Math.max(0,1-k*k)), c=k, sum=0.5*c*c, pw=0.5;
+  for(let i=0;i<40 && Math.abs(c)>1e-16;i++){ const an=(a+b)/2, bn=Math.sqrt(a*b); c=(a-b)/2; a=an; b=bn; pw*=2; sum+=pw*c*c; }
+  const K=Math.PI/(2*a); return {K, E:K*(1-sum)};
+}
+function quadDW(E,q0){ // double well: period and action by quadrature
+  const P=S.P, m=P.m, V0=P.V0, a=P.a;
+  if(E<=0) return {T:2*Math.PI/Math.sqrt(8*V0/(m*a*a)), J:0, kind:'am Boden eines Brunnens'};
+  let q1,q2,kind;
+  const r=Math.sqrt(E/V0);
+  if(E<V0){ q1=a*Math.sqrt(1-r); q2=a*Math.sqrt(1+r); if(q0<0){ const t=q1; q1=-q2; q2=-t; } kind= q0<0?'im linken Brunnen eingeschlossen':'im rechten Brunnen gefangen'; }
+  else { q2=a*Math.sqrt(1+r); q1=-q2; kind='über der Barriere (beide Brunnen)'; }
+  const c=(q1+q2)/2, h=(q2-q1)/2, N=40000, dphi=Math.PI/N; let T=0, J=0;
+  for(let i=0;i<N;i++){
+    const ph=-Math.PI/2+(i+0.5)*dphi, q=c+h*Math.sin(ph), dq=h*Math.cos(ph)*dphi;
+    const ek=Math.max(E-SYS.dw.V(P,q),1e-300);
+    T+=dq/Math.sqrt(2*ek/m); J+=dq*Math.sqrt(2*m*ek);
+  }
+  return {T:2*T, J:2*J, kind};
+}
+function analytic(q0,p0){
+  const P=S.P, E=H(q0,p0);
+  if(S.sys==='spring'){ const w=Math.sqrt(P.k/P.m); return {T:2*Math.PI/w, J:2*Math.PI*E/w, kind:'Ellipse (geschlossene Umlaufbahn)', closed:true, E}; }
+  if(S.sys==='pendulum'){
+    const U0=P.m*G*P.l, M=Mf(), s=Math.sqrt(P.l/G);
+    if(E<=-U0) return {T:2*Math.PI*s, J:0, kind:'unten ruhend', closed:true, E};
+    if(E<U0){ const k=Math.sqrt((1+E/U0)/2), {K,E:Ek}=ellKE(k); return {T:4*s*K, J:16*Math.sqrt(M*U0)*(Ek-(1-k*k)*K), kind:'schwingend (Libration)', closed:true, E, k}; }
+    if(E===U0) return {T:Infinity, J:NaN, kind:'auf der Separatrix', closed:true, E};
+    const k=Math.sqrt(2*U0/(E+U0)), {K,E:Ek}=ellKE(k);
+    return {T:2*k*s*K, J:4*Math.sqrt(2*M*(E+U0))*Ek, kind:'rotierend über der Oberseite', closed:false, E, k};
+  }
+  const r=quadDW(E,q0); r.closed=true; r.E=E; return r;
+}
+function kindNow(q,p){
+  const E=H(q,p), P=S.P;
+  if(S.sys==='spring') return 'Ellipse (geschlossene Umlaufbahn)';
+  if(S.sys==='pendulum'){ const U0=P.m*G*P.l; return Math.abs(E-U0)<1e-9*U0?'auf der Separatrix':E<U0?'schwingend (Libration)':'rotierend über der Oberseite'; }
+  return E<P.V0 ? (q<0?'im linken Brunnen eingeschlossen':'im rechten Brunnen gefangen') : 'über der Barriere (beide Brunnen)';
+}
+
+/* ---------- checks ---------- */
+function testOrbit(q0,p0,ana){
+  const y=[q0,p0,0], tEst=isFinite(ana.T)?ana.T:50;
+  const h=Math.min(DT, tEst/4000), tMax=Math.min(6*tEst+1, 300), nMax=Math.min(Math.round(tMax/h), 3000000);
+  const cr=[]; let J=0, inJ=false;
+  if(ana.closed){
+    for(let i=0;i<nMax && cr.length<2;i++){
+      const qa=y[0], pa=y[1]; rk4T(y,h,0);
+      if(inJ) J+=0.5*(pa+y[1])*(y[0]-qa);
+      if(pa>0 && y[1]<=0){ const f=pa/(pa-y[1]); cr.push((i+f)*h); if(cr.length===1) inJ=true; }
+    }
+  }else{
+    const dir=Math.sign(p0)||1;
+    for(let i=0;i<nMax && cr.length<2;i++){
+      const qa=y[0], pa=y[1]; rk4T(y,h,0);
+      if(inJ) J+=0.5*(pa+y[1])*(y[0]-qa);
+      const target=q0+dir*2*Math.PI*(cr.length+1);
+      if((qa-target)*(y[0]-target)<=0 && qa!==target){ const f=(target-qa)/(y[0]-qa); cr.push((i+f)*h); if(cr.length===1) inJ=true; }
+    }
+  }
+  if(cr.length<2) return {T:NaN, J:NaN};
+  return {T:cr[1]-cr[0], J:Math.abs(J)};
+}
+function computeChecks(){
+  const T=S.trajs[S.trajs.length-1];
+  if(!T){ CK={}; updateCheckTable(); return; }
+  const {qR,pR}=R(), q0=T.u*qR, p0=T.v*pR, ana=analytic(q0,p0), num=testOrbit(q0,p0,ana);
+  const y1=[q0,p0,0], y2=[q0,p0,0];
+  for(let i=0;i<2000;i++) rk4T(y1,DT,S.gam);
+  for(let i=0;i<4000;i++) rk4T(y2,DT/2,S.gam);
+  CK={ana,num,r1:y1[0],r2:y2[0]};
+  updateCheckTable();
+}
+const row=(a,b,c,d)=>'<tr><td>'+a+'</td><td>'+b+'</td><td>'+c+'</td><td>'+d+'</td></tr>';
+let liveRows='';
+function updateLiveCheck(){
+  let r='';
+  if(S.cloudOn && S.cloud){
+    const A=cloudArea(), t=S.cloud.n*DT, Ar=S.cloud.A0*Math.exp(-S.gam*t);
+    r+=row('1. Wolkenfläche A(t), t = '+t.toFixed(2)+' s ('+S.cloud.pts.length+' Grenzpunkte'+(S.cloud.pending?', refining':'')+(S.cloud.full?', an der Punktgrenze gestoppt':'')+')', eng(A,'J·s',7), 'A₀ e^(−γt) = '+eng(Ar,'J·s',7), sci((A-Ar)/Ar,1)+' rel.');
+  } else r+=row('1. Wolkenbereich A(t)','—','Wolke ausgeschaltet','—');
+  const T=S.trajs[S.trajs.length-1];
+  if(T){
+    const sc=sys().escale(S.P), hb=H(T.y[0],T.y[1])+T.y[2];
+    r+=row('2. Neueste Trajektorie: H(t) + W_friction, t = '+(T.n*DT).toFixed(2)+' s', eng(hb,'J',9), 'H(0) = '+eng(T.H0,'J',9), sci((hb-T.H0)/sc,1)+' of '+escaleName());
+  } else r+=row('2. Energiebuchhaltung','—','keine Trajektorie','—');
+  liveRows=r; updateCheckTable();
+}
+function escaleName(){ return S.sys==='spring'?'½k(0.16 m)²':S.sys==='pendulum'?'mgℓ':'V₀'; }
+function updateCheckTable(){
+  let r=liveRows;
+  if(CK.ana){
+    const {ana,num}=CK;
+    if(isFinite(num.T)) r+=row('3. Period T (γ = 0) (s)', sig(num.T,9), (S.sys==='dw'?'quadrature: ':S.sys==='pendulum'?(ana.closed?'4√(ℓ/g) K(k) = ':'2k√(ℓ/g) K(k) = '):'2π√(m/k) = ')+sig(ana.T,9), sci(Math.abs(num.T-ana.T)/ana.T,1)+' rel.');
+    else r+=row('3. Period T (γ = 0)','—', isFinite(ana.T)?'keine vollständige Periode gefunden (Ruhezustand oder zu langsam)':'auf der Separatrix: T → ∞','—');
+    const qR=R().qR, dq=Math.abs(CK.r1-CK.r2);
+    r+=row('4. q bei t = 2 s, Stufenverfeinerung', 'Δt = 1 ms: '+sig(CK.r1,10), 'Δt = 0.5 ms: '+sig(CK.r2,10), sci(dq/qR,1)+' der q-Achse');
+    if(isFinite(num.J) && ana.J>0) r+=row('5. '+(ana.closed?'Fläche der Umlaufbahn J = ∮ p dq':'J = ∫ p dθ über eine Umdrehung')+' (J·s)', sig(num.J,9), (S.sys==='dw'?'quadrature: ':'formula: ')+sig(ana.J,9), sci(Math.abs(num.J-ana.J)/ana.J,1)+' rel.');
+    else r+=row('5. Fläche der Umlaufbahn J','—','—','—');
+  }
+  $('checkbody').innerHTML=r;
+}
+
+/* ---------- formatting ---------- */
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const neg = s => s.replace(/^-/,'−').replace(/ -/g,' −');
+function sci(x,p){ if(x===0) return '0'; if(!isFinite(x)) return '—'; const e=Math.floor(Math.log10(Math.abs(x))); const m=x/Math.pow(10,e); return neg(m.toFixed(p))+'·10'+String(e).split('').map(c=>SUP[c]).join(''); }
+function sig(x,n=4){
+  if(!isFinite(x)) return '—';
+  const a=Math.abs(x); if(a===0) return '0';
+  if(a<1e-3 || a>=1e6) return sci(x,n-1);
+  const d=Math.max(0, n-1-Math.floor(Math.log10(a)));
+  return neg(x.toFixed(Math.min(d,10)));
+}
+function eng(x,unit,n=4){
+  if(!isFinite(x)) return '—';
+  const a=Math.abs(x);
+  if(a>=1||a===0) return sig(x,n)+' '+unit;
+  if(a>=1e-3) return sig(x*1e3,n)+' m'+unit;
+  if(a>=1e-6) return sig(x*1e6,n)+' µ'+unit;
+  return sig(x*1e9,n)+' n'+unit;
+}
+const pUnit=()=>S.sys==='pendulum'?'kg·m²/s':'kg·m/s';
+function fmtQ(q){ return S.sys==='pendulum' ? neg((wrapPi(q)*180/Math.PI).toFixed(1))+'°' : sig(q,3)+' m'; }
+
+/* ---------- DOM ---------- */
+function buildSysSliders(){
+  const box=$('sysSliders'); box.innerHTML='';
+  sys().sliders.forEach(sl=>{
+    const d=document.createElement('div'); d.className='slider';
+    d.innerHTML='<div class="row"><span>'+sl.lab+'</span><span id="v-'+S.sys+'-'+sl.k+'"></span></div><input type="range" id="s-'+S.sys+'-'+sl.k+'" min="'+sl.min+'" max="'+sl.max+'" step="'+sl.step+'" aria-label="'+sl.lab+'">';
+    box.appendChild(d);
+    const inp=d.querySelector('input'); inp.value=S.P[sl.k]/(sl.scale||1);
+    inp.addEventListener('input',()=>{ S.P[sl.k]=+inp.value*(sl.scale||1); updateControls(); paramChanged(); });
+  });
+}
+function kvRows(rows){
+  return rows.map(r=>{
+    if(r==='sep') return '<div class="sep"></div>';
+    if(r[0]==='hd') return '<div class="hd">'+r[1]+'</div>';
+    return '<dt>'+r[0]+'</dt><dd>'+r[1]+'</dd>';
+  }).join('');
+}
+let anaCache={key:'',v:null};
+function updateResults(){
+  const P=S.P, rows=[], s=sys();
+  rows.push(['hd', s.name]);
+  if(S.sys==='spring'){
+    const w=Math.sqrt(P.k/P.m);
+    rows.push(['Winkelfrequenz ω = √(k/m)', w.toFixed(3)+' rad/s']);
+    rows.push(['Periode 2π/ω (beliebige Amplitude)', sig(2*Math.PI/w,4)+' s']);
+    rows.push(['Festpunkt', 'x = 0, p = 0 (centre)']);
+  }else if(S.sys==='pendulum'){
+    const w=Math.sqrt(G/P.l), U0=P.m*G*P.l;
+    rows.push(['Kleine Schwankungen ω₀ = √(g/ℓ)', w.toFixed(3)+' rad/s, T₀ = '+sig(2*Math.PI/w,4)+' s']);
+    rows.push(['Separatrix-Energie mgℓ', eng(U0,'J')]);
+    rows.push(['Separatrix-Impuls bei θ = 0', sig(2*P.m*P.l*P.l*w,4)+' kg·m²/s']);
+    rows.push(['Fixpunkte', 'θ = 0 Mitte, θ = ±180° Sattel']);
+  }else{
+    const w=Math.sqrt(8*P.V0/(P.m*P.a*P.a)), lam=Math.sqrt(4*P.V0/(P.m*P.a*P.a));
+    rows.push(['Wells bei x = ±a', '±'+P.a.toFixed(3)+' m']);
+    rows.push(['Kleine Schwingungen ω = √(8V₀/(ma²))', w.toFixed(3)+' rad/s, T = '+sig(2*Math.PI/w,4)+' s']);
+    rows.push(['Separatrix-Energie = Barriere V₀', eng(P.V0,'J')]);
+    rows.push(['Sattel bei x = 0, Fluchtrate √(4V₀/(ma²))', lam.toFixed(3)+' s⁻¹']);
+  }
+  rows.push('sep');
+  const T=S.trajs[S.trajs.length-1];
+  if(T){
+    const {qR,pR}=R(), q0=T.u*qR, p0=T.v*pR, [q,p,W]=T.y;
+    const key=S.sys+JSON.stringify(P)+q0+','+p0;
+    if(anaCache.key!==key){ anaCache={key, v:analytic(q0,p0)}; }
+    const A=anaCache.v;
+    rows.push(['hd','Neueste Flugbahn (t = '+(T.n*DT).toFixed(2)+' s)']);
+    rows.push(['Start q₀, p₀', fmtQ(q0)+', '+sig(p0,3)+' '+pUnit()]);
+    rows.push(['Now q, p', fmtQ(q)+', '+sig(p,3)+' '+pUnit()]);
+    rows.push([S.sys==='pendulum'?'Winkelgeschwindigkeit θ̇ = p/(mℓ²)':'Velocity v = p/m', sig(p/Mf(),3)+(S.sys==='pendulum'?' rad/s':' m/s')]);
+    rows.push(['Energie H jetzt', eng(H(q,p),'J')]);
+    if(S.gam>0) rows.push(['Durch Reibung verloren', eng(W,'J')]);
+    rows.push(['Bewegung jetzt', kindNow(q,p)]);
+    rows.push(['Periode bei H₀ (keine Dämpfung)', isFinite(A.T)?sig(A.T,4)+' s':'→ ∞']);
+    if(A.J>0 && isFinite(A.J)) rows.push([A.closed?'Fläche seiner Umlaufbahn J = ∮ p dq':'∫ p dθ über eine Umdrehung', eng(A.J,'J·s')]);
+  }else rows.push(['hd','Nr Flugbahn: Klicken Sie auf das Porträt']);
+  rows.push('sep');
+  if(S.cloudOn && S.cloud){
+    const t=S.cloud.n*DT, Ac=cloudArea();
+    rows.push(['hd','Cloud (t = '+t.toFixed(2)+' s)']);
+    rows.push(['Fläche A(t) (Schnürsenkel)', eng(Ac,'J·s')]);
+    rows.push(['A₀ e^(−γt)', eng(S.cloud.A0*Math.exp(-S.gam*t),'J·s')]);
+    rows.push(['A(t) / A₀', (Ac/S.cloud.A0).toFixed(5)]);
+    rows.push(['Grenzpunkte', S.cloud.pts.length+(S.cloud.full?' (Grenze, Wolke gestoppt)':'')]);
+  }
+  $('results').innerHTML=kvRows(rows);
+}
+function updateControls(){
+  sys().sliders.forEach(sl=>{ const el=$('v-'+S.sys+'-'+sl.k); if(el) el.textContent=sl.fmt(S.P[sl.k]); });
+  $('v-gam').textContent=S.gam.toFixed(2)+' s⁻¹';
+  const {qR,pR}=R();
+  $('v-cr').textContent=(S.cr*100).toFixed(1)+' %  (r_q = '+(S.sys==='pendulum'?(S.cr*qR*180/Math.PI).toFixed(1)+'°':sig(S.cr*qR,3)+' m')+')';
+  document.querySelectorAll('[data-sys]').forEach(b=>b.setAttribute('aria-pressed', b.dataset.sys===S.sys));
+  document.querySelectorAll('[data-rate]').forEach(b=>b.setAttribute('aria-pressed', +b.dataset.rate===S.rate));
+  document.querySelectorAll('[data-tg]').forEach(b=>b.setAttribute('aria-pressed', !!S[b.dataset.tg]));
+  $('b-pause').textContent = S.playing ? '⏸ Pause' : '▶ Fortsetzen';
+}
+
+/* ---------- canvas helpers ---------- */
+const scene=$('scene'); let dpr=1, Lc={}, bg=null;
+function resize(){
+  dpr=Math.min(window.devicePixelRatio||1,3);
+  const w=scene.clientWidth, narrow=w<680, h=narrow?720:540;
+  scene.style.height=h+'px'; scene.width=Math.round(w*dpr); scene.height=Math.round(h*dpr);
+  const c=scene.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0);
+  Lc={c,w,h,narrow}; S.bgDirty=true; S.dirty=true;
+}
+function views(){
+  const {w,h,narrow}=Lc;
+  if(narrow){ const hs=250; return {phys:{x0:0,x1:w,y0:0,y1:hs}, ph:{x0:0,x1:w,y0:hs,y1:h}}; }
+  const xs=Math.round(w*0.34); return {phys:{x0:0,x1:xs,y0:0,y1:h}, ph:{x0:xs,x1:w,y0:0,y1:h}};
+}
+function frameOf(v){
+  const b=v.ph, f={x0:b.x0+64, x1:b.x1-16, y0:b.y0+56, y1:b.y1-44};
+  const {qR,pR}=R();
+  f.X=q=>f.x0+(q+qR)/(2*qR)*(f.x1-f.x0);
+  f.Y=p=>f.y1-(p+pR)/(2*pR)*(f.y1-f.y0);
+  f.Q=x=>(x-f.x0)/(f.x1-f.x0)*2*qR-qR;
+  f.P=y=>(f.y1-y)/(f.y1-f.y0)*2*pR-pR;
+  return f;
+}
+function niceStep(span,n){ const raw=span/n, p=Math.pow(10,Math.floor(Math.log10(raw))), f=raw/p; return (f<1.5?1:f<3.5?2:f<7.5?5:10)*p; }
+function text(c,s,x,y,col,align,size,weight){ c.fillStyle=col||C.text; c.textAlign=align||'left'; c.font=(weight||'')+' '+(size||12)+'px '+FONT; c.fillText(s,x,y); }
+function label(c,s,x,y,col,align,size,box){
+  c.font=(size||12)+'px '+FONT; c.textAlign=align||'left';
+  if(box){
+    const tw=c.measureText(s).width;
+    let l = align==='center'? x-tw/2 : align==='right'? x-tw : x;
+    if(l<box.x0+4) x+= box.x0+4-l; else if(l+tw>box.x1-4) x-= l+tw-(box.x1-4);
+  }
+  c.lineWidth=4; c.strokeStyle=C.panel; c.lineJoin='round'; c.strokeText(s,x,y); c.fillStyle=col||C.text; c.fillText(s,x,y);
+}
+function arrow(c,x,y,dx,dy,col,w,hl0){
+  const len=Math.hypot(dx,dy); if(len<3) return false;
+  const ux=dx/len, uy=dy/len, hl=Math.min(hl0||9,len*0.45);
+  c.strokeStyle=col; c.fillStyle=col; c.lineWidth=w||2;
+  c.beginPath(); c.moveTo(x,y); c.lineTo(x+dx-ux*hl*0.8,y+dy-uy*hl*0.8); c.stroke();
+  c.beginPath(); c.moveTo(x+dx,y+dy); c.lineTo(x+dx-ux*hl-uy*hl*0.45, y+dy-uy*hl+ux*hl*0.45); c.lineTo(x+dx-ux*hl+uy*hl*0.45, y+dy-uy*hl-ux*hl*0.45); c.closePath(); c.fill();
+  return true;
+}
+function dot(c,x,y,r,fill,stroke){ c.beginPath(); c.arc(x,y,r,0,2*Math.PI); if(fill){ c.fillStyle=fill; c.fill(); } if(stroke){ c.strokeStyle=stroke; c.lineWidth=1.5; c.stroke(); } }
+
+/* ---------- static background of the phase portrait ---------- */
+function marching(c,f,grid,nx,ny,level){
+  const {qR,pR}=R(), dx=2*qR/nx, dy=2*pR/ny;
+  c.beginPath();
+  for(let j=0;j<ny;j++) for(let i=0;i<nx;i++){
+    const v00=grid[j*(nx+1)+i]-level, v10=grid[j*(nx+1)+i+1]-level, v01=grid[(j+1)*(nx+1)+i]-level, v11=grid[(j+1)*(nx+1)+i+1]-level;
+    const q0=-qR+i*dx, p0=-pR+j*dy, pts=[];
+    if((v00>0)!==(v10>0)) pts.push([q0+dx*v00/(v00-v10), p0]);
+    if((v10>0)!==(v11>0)) pts.push([q0+dx, p0+dy*v10/(v10-v11)]);
+    if((v01>0)!==(v11>0)) pts.push([q0+dx*v01/(v01-v11), p0+dy]);
+    if((v00>0)!==(v01>0)) pts.push([q0, p0+dy*v00/(v00-v01)]);
+    for(let k=0;k+1<pts.length;k+=2){ c.moveTo(f.X(pts[k][0]),f.Y(pts[k][1])); c.lineTo(f.X(pts[k+1][0]),f.Y(pts[k+1][1])); }
+  }
+  c.stroke();
+}
+function buildBg(){
+  const {w,h}=Lc; if(!bg) bg=document.createElement('canvas');
+  bg.width=Math.round(w*dpr); bg.height=Math.round(h*dpr);
+  const c=bg.getContext('2d'); c.setTransform(dpr,0,0,dpr,0,0); c.clearRect(0,0,w,h);
+  const v=views(), f=frameOf(v), {qR,pR}=R(), s=sys(), P=S.P;
+  // separator
+  c.strokeStyle=C.line; c.lineWidth=1; c.beginPath();
+  if(Lc.narrow){ c.moveTo(10,v.phys.y1+0.5); c.lineTo(w-10,v.phys.y1+0.5); } else { c.moveTo(v.phys.x1+0.5,10); c.lineTo(v.phys.x1+0.5,h-10); }
+  c.stroke();
+  // grid + ticks
+  c.font='11px '+FONT;
+  if(S.sys==='pendulum'){
+    [[-Math.PI,'−π'],[-Math.PI/2,'−π/2'],[0,'0'],[Math.PI/2,'π/2'],[Math.PI,'π']].forEach(([q,l])=>{ const x=f.X(q); c.strokeStyle=C.grid; c.beginPath(); c.moveTo(x,f.y0); c.lineTo(x,f.y1); c.stroke(); text(c,l,x,f.y1+15,C.muted,'center',11); });
+  }else{
+    const st=niceStep(2*qR,6);
+    for(let q=Math.ceil(-qR/st)*st;q<=qR+1e-12;q+=st){ const x=f.X(q); c.strokeStyle=C.grid; c.beginPath(); c.moveTo(x,f.y0); c.lineTo(x,f.y1); c.stroke(); text(c,sig(Math.abs(q)<st*1e-6?0:q,2),x,f.y1+15,C.muted,'center',11); }
+  }
+  const sp=niceStep(2*pR,6);
+  for(let p=Math.ceil(-pR/sp)*sp;p<=pR+1e-12;p+=sp){ const y=f.Y(p); c.strokeStyle=C.grid; c.beginPath(); c.moveTo(f.x0,y); c.lineTo(f.x1,y); c.stroke(); text(c,sig(Math.abs(p)<sp*1e-6?0:p,2),f.x0-6,y+4,C.muted,'right',11); }
+  c.strokeStyle=C.line; c.strokeRect(f.x0+0.5,f.y0+0.5,f.x1-f.x0,f.y1-f.y0);
+  text(c,s.qLab,f.x1,f.y1+31,C.muted,'right',11);
+  c.save(); c.translate(v.ph.x0+14,(f.y0+f.y1)/2); c.rotate(-Math.PI/2); text(c,s.pLab,0,0,C.muted,'center',11); c.restore();
+  c.save(); c.beginPath(); c.rect(f.x0,f.y0,f.x1-f.x0,f.y1-f.y0); c.clip();
+  // contours
+  if(S.showC){
+    const nx=180, ny=120, grid=new Float64Array((nx+1)*(ny+1)); let lo=Infinity, hi=-Infinity;
+    for(let j=0;j<=ny;j++) for(let i=0;i<=nx;i++){ const v1=H(-qR+2*qR*i/nx, -pR+2*pR*j/ny); grid[j*(nx+1)+i]=v1; if(v1<lo) lo=v1; if(v1>hi) hi=v1; }
+    c.strokeStyle=C.contour; c.lineWidth=1;
+    const nl=14; for(let k=1;k<=nl;k++){ const lv=lo+(hi-lo)*Math.pow(k/(nl+1),1.6); marching(c,f,grid,nx,ny,lv); }
+  }
+  // flow arrows
+  if(S.showA){
+    const M=s.M(P), nxA=Lc.narrow?13:22, nyA=Lc.narrow?11:15;
+    for(let j=0;j<nyA;j++) for(let i=0;i<nxA;i++){
+      const q=-qR+2*qR*(i+0.5)/nxA, p=-pR+2*pR*(j+0.5)/nyA;
+      const dq=p/M, dp=-s.dV(P,q)-S.gam*p;
+      const sx=dq/(2*qR)*(f.x1-f.x0), sy=-dp/(2*pR)*(f.y1-f.y0), l=Math.hypot(sx,sy);
+      if(l<1e-12) continue;
+      const L=11, x=f.X(q), y=f.Y(p);
+      arrow(c,x-sx/l*L/2,y-sy/l*L/2,sx/l*L,sy/l*L,'#404F6B',1.2,4);
+    }
+  }
+  // separatrix
+  c.setLineDash([7,5]); c.strokeStyle=C.ghost; c.lineWidth=1.4;
+  if(S.sys==='pendulum'){
+    const ps=2*P.m*P.l*P.l*Math.sqrt(G/P.l);
+    for(const sg of [1,-1]){ c.beginPath(); for(let i=0;i<=200;i++){ const q=-Math.PI+2*Math.PI*i/200, x=f.X(q), y=f.Y(sg*ps*Math.cos(q/2)); i?c.lineTo(x,y):c.moveTo(x,y); } c.stroke(); }
+  }else if(S.sys==='dw'){
+    const qm=Math.SQRT2*P.a;
+    for(const sg of [1,-1]){ c.beginPath(); for(let i=0;i<=300;i++){ const q=-qm+2*qm*i/300, x=f.X(q), y=f.Y(sg*Math.sqrt(Math.max(0,2*P.m*(P.V0-s.V(P,q))))); i?c.lineTo(x,y):c.moveTo(x,y); } c.stroke(); }
+  }
+  c.setLineDash([]);
+  c.restore();
+  S.bgDirty=false;
+}
+
+/* ---------- drawing ---------- */
+function drawFixed(c,f){
+  const P=S.P, s=sys(), box={x0:f.x0,x1:f.x1}, nw=Lc.narrow;
+  const stable=(q,l,dy)=>{ const x=f.X(q), y=f.Y(0); dot(c,x,y,3.5,C.ghost); dot(c,x,y,7,null,C.ghost); if(l) label(c,l,x,y+(dy||20),C.muted,'center',11,box); };
+  const saddle=(q,l,al)=>{ const x=f.X(q), y=f.Y(0); dot(c,x,y,5,C.panel,C.ghost); if(l) label(c,l,x+(al==='left'?9:al==='right'?-9:0),y+20,C.muted,al||'center',11,box); };
+  if(S.sys==='spring') stable(0,'stabil (Mitte)');
+  else if(S.sys==='pendulum'){ stable(0,nw?'centre':'Mitte (hängend)'); saddle(-Math.PI,nw?'saddle':'Sattel (aufrecht)','left'); saddle(Math.PI,nw?'':'saddle','right'); }
+  else { stable(-P.a,'centre'); stable(P.a,'centre'); saddle(0,'saddle'); }
+  // separatrix label
+  if(S.sys==='pendulum'){
+    const ps=2*P.m*P.l*P.l*Math.sqrt(G/P.l), q=-Math.PI*0.5;
+    label(c,'Separatrix H = mgℓ = '+eng(P.m*G*P.l,'J'),f.X(q),f.Y(ps*Math.cos(q/2))-8,C.ghost,'center',11,box);
+  }else if(S.sys==='dw'){
+    const q=-P.a; label(c,'separatrix H = V₀ = '+eng(P.V0,'J'),f.X(q),f.Y(Math.sqrt(2*P.m*P.V0))-10,C.ghost,'center',11,box);
+  }
+  if(S.sys==='pendulum') label(c,'θ = −π und θ = π sind der gleiche Zustand',f.x1-4,f.y1-8,C.muted,'right',11,box);
+}
+
+
+function drawScene(){
+  if(S.bgDirty) buildBg();
+  const {c,w,h}=Lc, v=views(), f=frameOf(v), {qR,pR}=R();
+  c.clearRect(0,0,w,h);
+  c.drawImage(bg,0,0,w,h);
+  c.save(); c.beginPath(); c.rect(f.x0,f.y0,f.x1-f.x0,f.y1-f.y0); c.clip();
+  // cloud
+  if(S.cloudOn && S.cloud){
+    const pts=S.cloud.pts; let off=[0];
+    if(S.sys==='pendulum'){
+      let mn=Infinity,mx=-Infinity; for(const p of pts){ if(p.q<mn) mn=p.q; if(p.q>mx) mx=p.q; }
+      off=[]; const k0=Math.ceil((-Math.PI-mx)/(2*Math.PI)), k1=Math.floor((Math.PI-mn)/(2*Math.PI));
+      for(let k=k0;k<=k1 && off.length<60;k++) off.push(2*Math.PI*k);
+    }
+    for(const o of off){
+      c.beginPath(); pts.forEach((p,i)=>{ const x=f.X(p.q+o), y=f.Y(p.p); i?c.lineTo(x,y):c.moveTo(x,y); }); c.closePath();
+      c.fillStyle=C.fill; c.fill(); c.strokeStyle=C.text; c.lineWidth=1.1; c.stroke();
+    }
+    for(const m of S.cloud.mem){ const q=S.sys==='pendulum'?wrapPi(m.q):m.q; dot(c,f.X(q),f.Y(m.p),1.8,C.strong); }
+  }
+  // trajectories
+  const nT=S.trajs.length;
+  S.trajs.forEach((T,idx)=>{
+    const sel=idx===nT-1, col=sel?C.strong:'#7c7c84';
+    c.strokeStyle=col; c.lineWidth=sel?2:1.4; c.beginPath();
+    let prev=null;
+    const pts=T.trail.concat([[T.y[0],T.y[1]]]);
+    for(const [q0,p] of pts){
+      const q=S.sys==='pendulum'?wrapPi(q0):q0, x=f.X(q), y=f.Y(p);
+      if(prev===null || Math.abs(q-prev)>Math.PI) c.moveTo(x,y); else c.lineTo(x,y);
+      prev=q;
+    }
+    c.stroke();
+  });
+  c.restore();
+  drawFixed(c,f);
+  S.trajs.forEach((T,idx)=>{
+    const sel=idx===nT-1, q=S.sys==='pendulum'?wrapPi(T.y[0]):T.y[0];
+    const sq={x:f.X(T.u*qR), y:f.Y(T.v*pR)};
+    c.strokeStyle=sel?C.ghost:'#515F7A'; c.lineWidth=1.2; c.beginPath(); c.moveTo(sq.x-4,sq.y-4); c.lineTo(sq.x+4,sq.y+4); c.moveTo(sq.x+4,sq.y-4); c.lineTo(sq.x-4,sq.y+4); c.stroke();
+    const x=f.X(q), y=f.Y(T.y[1]);
+    if(x>=f.x0-2 && x<=f.x1+2 && y>=f.y0-2 && y<=f.y1+2) dot(c,x,y,sel?6:4,sel?C.strong:'#9a9aa0',C.panel);
+  });
+  if(S.cloudOn){
+    const cx=f.X(S.cloudC[0]*qR), cy=f.Y(S.cloudC[1]*pR), rx=S.cr*(f.x1-f.x0)/2, ry=S.cr*(f.y1-f.y0)/2;
+    c.setLineDash([3,4]); c.strokeStyle=C.ghost; c.lineWidth=1; c.beginPath(); c.ellipse(cx,cy,rx,ry,0,0,2*Math.PI); c.stroke(); c.setLineDash([]);
+    c.strokeStyle=C.ghost; c.beginPath(); c.moveTo(cx-6,cy); c.lineTo(cx+6,cy); c.moveTo(cx,cy-6); c.lineTo(cx,cy+6); c.stroke();
+    label(c,'Wolkenanfang (Widerstand)',cx,cy-ry-7,C.muted,'center',11,{x0:f.x0,x1:f.x1});
+  }
+  // labels in the portrait
+  const box={x0:f.x0,x1:f.x1};
+  const T=S.trajs[nT-1];
+  if(T){
+    const q=S.sys==='pendulum'?wrapPi(T.y[0]):T.y[0], x=f.X(q), y=f.Y(T.y[1]);
+    if(x>=f.x0 && x<=f.x1 && y>=f.y0 && y<=f.y1) label(c,'H = '+eng(H(T.y[0],T.y[1]),'J',3),x+(x>f.x1-120?-10:10),y-10,C.strong,x>f.x1-120?'right':'left',12,box);
+  }
+  const ph=v.ph;
+  text(c,'Phasenporträt',ph.x0+14,ph.y0+20,C.muted,'left',12);
+  if(S.cloudOn && S.cloud){
+    const t=S.cloud.n*DT, A=cloudArea(), Ar=S.cloud.A0*Math.exp(-S.gam*t);
+    const s1='Wolkenbereich A = '+eng(A,'J·s',5)+(S.cloud.full?'  (Wolke stoppte bei t = '+t.toFixed(2)+' s: Grenze zu lang zum Auflösen)':''), s2=(S.gam>0?'A₀e^(−γt) = ':'A₀ = ')+eng(Ar,'J·s',5);
+    label(c,s1,f.x0+8,f.y0+16,C.strong,'left',12,box);
+    label(c,s2,f.x0+8,f.y0+32,C.muted,'left',12,box);
+  }
+  // time and rate
+  const rt = S.rate===1?'Echtzeit':S.rate===2?'wurde 2× schneller abgespielt':S.rate===0.5?'gespielt mit ½ Geschwindigkeit':'gespielt mit ¼ Geschwindigkeit';
+  const tt = 't = '+((S.cloudOn&&S.cloud)?S.cloud.n*DT:(T?T.n*DT:0)).toFixed(2)+' s';
+  c.font='12px '+FONT; const rw=c.measureText(rt).width;
+  text(c,rt,ph.x1-14,ph.y0+20,C.muted,'right',12);
+  text(c,tt,ph.x1-14-rw-16,ph.y0+20,C.strong,'right',12);
+  drawPhys(c,v.phys);
+}
+
+function physGeom(b){
+  const W=b.x1-b.x0, Hh=b.y1-b.y0, {qR}=R();
+  if(S.sys==='spring'){ const xe=b.x0+W*0.58, span=Math.min(W*0.36,170); return {W,Hh,xe,span,X:q=>xe+q/qR*span, yb:b.y0+Hh*0.42}; }
+  if(S.sys==='pendulum'){ const Lp=Math.min(W*0.36,Hh*0.33); return {W,Hh,cx:b.x0+W/2,cy:b.y0+Hh*0.46,Lp}; }
+  const x0=b.x0+26, x1=b.x1-18, yB=b.y1-(Lc.narrow?50:120), yT=b.y0+48;
+  const P=S.P, Vmax=SYS.dw.V(P,qR);
+  return {W,Hh,X:q=>x0+(q+qR)/(2*qR)*(x1-x0), Q:x=>(x-x0)/(x1-x0)*2*qR-qR, Y:V=>yB-V/Vmax*(yB-yT), x0,x1,yB,yT};
+}
+function drawPhys(c,b){
+  const box={x0:b.x0,x1:b.x1}, P=S.P, T=S.trajs[S.trajs.length-1], g=physGeom(b), {qR}=R();
+  text(c,sys().name+(S.sys==='dw'?': Partikel in V(x)':''),b.x0+14,b.y0+20,C.muted,'left',12);
+  const mem=(S.cloudOn&&S.cloud)?S.cloud.mem:[];
+  const by=b.y1-16;
+  if(S.sys==='spring'){
+    const yb=g.yb, bw=34, bh=30, wall=b.x0+18;
+    c.fillStyle='#18233A'; c.fillRect(wall-8,yb-46,8,92); c.strokeStyle=C.dim; c.lineWidth=1; c.strokeRect(wall-8+0.5,yb-46+0.5,8,92);
+    c.strokeStyle=C.line; c.beginPath(); c.moveTo(wall,yb+bh/2+2); c.lineTo(b.x1-10,yb+bh/2+2); c.stroke();
+    // equilibrium mark
+    c.setLineDash([4,4]); c.strokeStyle=C.dim; c.beginPath(); c.moveTo(g.xe,yb-44); c.lineTo(g.xe,yb+60); c.stroke(); c.setLineDash([]);
+    label(c,'x = 0',g.xe,yb-50,C.muted,'center',11,box);
+    // ruler
+    const ry=yb+bh/2+22;
+    for(let q=-0.15;q<=0.1501;q+=0.05){ const x=g.X(q); c.strokeStyle=C.dim; c.beginPath(); c.moveTo(x,ry-4); c.lineTo(x,ry+4); c.stroke(); text(c,sig(Math.abs(q)<1e-9?0:q,2),x,ry+17,C.muted,'center',10); }
+    c.strokeStyle=C.dim; c.beginPath(); c.moveTo(g.X(-0.15),ry); c.lineTo(g.X(0.15),ry); c.stroke();
+    text(c,'m',g.X(0.15)+10,ry+4,C.muted,'left',10);
+    // cloud copies
+    for(const m of mem){ const x=g.X(m.q); if(x>b.x0 && x<b.x1) dot(c,x,ry-12,1.8,'rgba(244,244,244,0.55)'); }
+    if(T){
+      const q=T.y[0], xb=g.X(q), xl=xb-bw/2;
+      // spring zigzag
+      const nC=14, x0=wall, x1=xl; c.strokeStyle=C.text; c.lineWidth=1.5; c.beginPath(); c.moveTo(x0,yb);
+      for(let i=1;i<=nC*2;i++){ const x=x0+(x1-x0)*(i/(nC*2+1)); c.lineTo(x, yb+(i%2?-9:9)); }
+      c.lineTo(x1,yb); c.stroke();
+      c.fillStyle=C.strong; c.beginPath(); c.roundRect? c.roundRect(xl,yb-bh/2,bw,bh,5) : c.rect(xl,yb-bh/2,bw,bh); c.fill();
+      text(c,'m',xb,yb+4,C.bg,'center',12,'600');
+      const v=T.y[1]/P.m, vs=Math.sign(v)*Math.min(60,Math.abs(v)/(Math.sqrt(P.k/P.m)*qR)*60);
+      if(arrow(c,xb,yb-bh/2-14,vs,0,C.text,1.8)) label(c,'v = '+sig(v,3)+' m/s',xb+vs/2,yb-bh/2-22,C.text,'center',11,box);
+      label(c,'x = '+sig(q,3)+' m,  F = −kx = '+sig(-P.k*q,3)+' N',(b.x0+b.x1)/2,by,C.strong,'center',12,box);
+    }
+    if(mem.length) label(c,'Punkte: die Mitglieder der Cloud',g.xe,ry-22,C.muted,'center',10,box);
+  }else if(S.sys==='pendulum'){
+    const {cx,cy,Lp}=g;
+    c.strokeStyle=C.line; c.setLineDash([3,4]); c.beginPath(); c.arc(cx,cy,Lp,0,2*Math.PI); c.stroke(); c.setLineDash([]);
+    c.strokeStyle=C.dim; c.lineWidth=1; c.setLineDash([2,4]); c.beginPath(); c.moveTo(cx,cy); c.lineTo(cx,cy+Lp+16); c.stroke(); c.setLineDash([]);
+    for(const m of mem){ const x=cx+Lp*Math.sin(m.q), y=cy+Lp*Math.cos(m.q); c.strokeStyle='rgba(214,214,214,0.13)'; c.lineWidth=1; c.beginPath(); c.moveTo(cx,cy); c.lineTo(x,y); c.stroke(); dot(c,x,y,2.6,'rgba(244,244,244,0.5)'); }
+    c.fillStyle='#18233A'; c.fillRect(cx-22,cy-5,44,5);
+    if(T){
+      const th=T.y[0], x=cx+Lp*Math.sin(th), y=cy+Lp*Math.cos(th);
+      c.strokeStyle=C.strong; c.lineWidth=2.2; c.beginPath(); c.moveTo(cx,cy); c.lineTo(x,y); c.stroke();
+      dot(c,x,y,9,C.strong,C.panel);
+      const tw=wrapPi(th);
+      if(Math.abs(tw)>0.03){ c.strokeStyle=C.ghost; c.lineWidth=1.2; c.beginPath(); c.arc(cx,cy,Lp*0.3,Math.PI/2,Math.PI/2-tw,tw>0); c.stroke();
+        const am=Math.PI/2-tw/2; label(c,'θ',cx+Lp*0.42*Math.cos(am),cy+Lp*0.42*Math.sin(am)+4,C.text,'center',12,box); }
+      const om=T.y[1]/Mf(), vt=om*P.l, w0=Math.sqrt(G/P.l), vl=Math.max(-60,Math.min(60,om/(2*w0)*60));
+      if(arrow(c,x,y,vl*Math.cos(th),-vl*Math.sin(th),C.text,1.8)) {}
+      label(c,'ℓ = '+P.l.toFixed(2)+' m',cx+8,cy-10,C.muted,'left',11,box);
+      label(c,'θ = '+fmtQ(th)+',  v = ℓθ̇ = '+sig(vt,3)+' m/s',(b.x0+b.x1)/2,by,C.strong,'center',12,box);
+    }
+  }else{
+    const s=SYS.dw;
+    // potential curve
+    c.strokeStyle=C.text; c.lineWidth=2; c.beginPath();
+    for(let i=0;i<=200;i++){ const q=-qR+2*qR*i/200, x=g.X(q), y=g.Y(s.V(P,q)); i?c.lineTo(x,y):c.moveTo(x,y); } c.stroke();
+    c.strokeStyle=C.line; c.beginPath(); c.moveTo(g.x0,g.yB+0.5); c.lineTo(g.x1,g.yB+0.5); c.stroke();
+    [[-P.a,'−a'],[0,'0'],[P.a,'+a']].forEach(([q,l])=>{ const x=g.X(q); c.strokeStyle=C.dim; c.beginPath(); c.moveTo(x,g.yB); c.lineTo(x,g.yB+5); c.stroke(); text(c,l,x,g.yB+17,C.muted,'center',11); });
+    text(c,'x',g.x1,g.yB+17,C.muted,'right',11);
+    // barrier bracket
+    const yt=g.Y(P.V0), xs=g.X(0);
+    c.strokeStyle=C.dim; c.setLineDash([3,3]); c.beginPath(); c.moveTo(g.X(-P.a),yt); c.lineTo(g.X(P.a),yt); c.stroke(); c.setLineDash([]);
+    label(c,'V₀ = '+eng(P.V0,'J',3),g.X(P.a*0.55),yt-6,C.muted,'center',11,box);
+    for(const m of mem){ const x=g.X(m.q); if(x>g.x0&&x<g.x1) dot(c,x,g.Y(s.V(P,m.q))-6,2.2,'rgba(244,244,244,0.5)'); }
+    if(T){
+      const q=T.y[0], E=H(T.y[0],T.y[1]), ye=g.Y(E);
+      if(ye>b.y0+30){ c.setLineDash([6,4]); c.strokeStyle=C.ghost; c.lineWidth=1.2; c.beginPath(); c.moveTo(g.x0,ye); c.lineTo(g.x1,ye); c.stroke(); c.setLineDash([]);
+        label(c,'E = '+eng(E,'J',3),g.x1-2,ye-6,C.ghost,'right',11,box); }
+      const x=g.X(q), y=g.Y(s.V(P,q));
+      if(x>=g.x0-4 && x<=g.x1+4) dot(c,x,y-8,8,C.strong,C.panel);
+      const v=T.y[1]/P.m, vs=Math.sign(v)*Math.min(55,Math.abs(v)/(2*Math.sqrt(2*P.V0/P.m))*110);
+      arrow(c,x,y-26,vs,0,C.text,1.8);
+      void xs;
+      label(c,'x = '+sig(q,3)+' m,  v = '+sig(v,3)+' m/s',(b.x0+b.x1)/2,by,C.strong,'center',12,box);
+    }
+  }
+}
+
+/* ---------- interaction ---------- */
+function ptr(e){ const r=scene.getBoundingClientRect(); return {x:e.clientX-r.left, y:e.clientY-r.top}; }
+scene.addEventListener('pointerdown', e=>{
+  const p=ptr(e), v=views(), f=frameOf(v), {qR,pR}=R();
+  const inPh = p.x>=f.x0 && p.x<=f.x1 && p.y>=f.y0 && p.y<=f.y1;
+  const T=S.trajs[S.trajs.length-1];
+  if(inPh){
+    e.preventDefault(); scene.setPointerCapture(e.pointerId);
+    const cx=f.X(S.cloudC[0]*qR), cy=f.Y(S.cloudC[1]*pR);
+    const rx=Math.max(16,S.cr*(f.x1-f.x0)/2), ry=Math.max(16,S.cr*(f.y1-f.y0)/2);
+    const nearC = S.cloudOn && ((p.x-cx)**2/(rx*rx)+(p.y-cy)**2/(ry*ry) <= 1);
+    if(nearC){ S.drag={kind:'cloud', dx:cx-p.x, dy:cy-p.y}; scene.style.cursor='grabbing'; moveCloud(p); }
+    else S.drag={kind:'click', x:p.x, y:p.y};
+    return;
+  }
+  // physical view: drag the body
+  const b=v.phys;
+  if(T && p.x>=b.x0 && p.x<=b.x1 && p.y>=b.y0 && p.y<=b.y1){
+    e.preventDefault(); scene.setPointerCapture(e.pointerId); S.drag={kind:'body'}; moveBody(p);
+  }
+});
+scene.addEventListener('pointermove', e=>{
+  const p=ptr(e);
+  if(!S.drag){
+    const v=views(), f=frameOf(v), {qR,pR}=R();
+    const inPh = p.x>=f.x0 && p.x<=f.x1 && p.y>=f.y0 && p.y<=f.y1;
+    if(inPh){ const cx=f.X(S.cloudC[0]*qR), cy=f.Y(S.cloudC[1]*pR); const rx=Math.max(16,S.cr*(f.x1-f.x0)/2), ry=Math.max(16,S.cr*(f.y1-f.y0)/2); scene.style.cursor = (S.cloudOn && (p.x-cx)**2/(rx*rx)+(p.y-cy)**2/(ry*ry)<=1)?'grab':'crosshair'; }
+    else scene.style.cursor = (p.x<=v.phys.x1 && p.y<=v.phys.y1)?'grab':'default';
+    return;
+  }
+  if(S.drag.kind==='cloud') moveCloud(p);
+  else if(S.drag.kind==='body') moveBody(p);
+});
+function moveCloud(p){
+  const f=frameOf(views()), {qR,pR}=R();
+  const u=Math.max(-1,Math.min(1,f.Q(p.x+S.drag.dx)/qR)), w=Math.max(-1,Math.min(1,f.P(p.y+S.drag.dy)/pR));
+  S.cloudC=[u,w]; resetCloud(); S.dirty=true;
+}
+function moveBody(p){
+  const v=views(), b=v.phys, g=physGeom(b), {qR}=R();
+  let q;
+  if(S.sys==='spring') q=(p.x-g.xe)/g.span*qR;
+  else if(S.sys==='pendulum') q=Math.atan2(p.x-g.cx,p.y-g.cy);
+  else q=g.Q(p.x);
+  q=Math.max(-qR*0.999,Math.min(qR*0.999,q));
+  const T=S.trajs[S.trajs.length-1]; T.u=q/qR; T.v=0; resetTraj(T); S.dirty=true; updateResults();
+}
+function addTraj(u,v){
+  S.trajs.push(makeTraj(u,v)); if(S.trajs.length>6) S.trajs.shift();
+  S.dirty=true; updateResults(); scheduleChecks();
+}
+function endDrag(e){
+  if(!S.drag) return;
+  const d=S.drag; S.drag=null; scene.style.cursor='default';
+  if(d.kind==='click'){
+    const p=ptr(e); if(Math.hypot(p.x-d.x,p.y-d.y)<8){ const f=frameOf(views()), {qR,pR}=R(); addTraj(f.Q(d.x)/qR, f.P(d.y)/pR); }
+  }else if(d.kind==='body'){ scheduleChecks(); }
+  else if(d.kind==='cloud'){ resetCloud(); }
+}
+scene.addEventListener('pointerup', endDrag);
+scene.addEventListener('pointercancel', ()=>{ S.drag=null; });
+scene.addEventListener('keydown', e=>{
+  const st=e.shiftKey?0.1:0.02; let du=0, dv=0;
+  if(e.key==='ArrowLeft') du=-st; else if(e.key==='ArrowRight') du=st; else if(e.key==='ArrowUp') dv=st; else if(e.key==='ArrowDown') dv=-st;
+  else if(e.key==='Enter'){ e.preventDefault(); addTraj(S.cloudC[0],S.cloudC[1]); return; }
+  else return;
+  e.preventDefault(); S.cloudC=[Math.max(-1,Math.min(1,S.cloudC[0]+du)),Math.max(-1,Math.min(1,S.cloudC[1]+dv))]; resetCloud(); S.dirty=true;
+});
+
+document.querySelectorAll('[data-sys]').forEach(b=>b.addEventListener('click',()=>loadSystem(b.dataset.sys)));
+document.querySelectorAll('[data-rate]').forEach(b=>b.addEventListener('click',()=>{ S.rate=+b.dataset.rate; resetAll(); }));
+document.querySelectorAll('[data-tg]').forEach(b=>b.addEventListener('click',()=>{
+  const k=b.dataset.tg; S[k]=!S[k];
+  if(k==='cloudOn'){ resetCloud(); } else S.bgDirty=true;
+  S.dirty=true; updateControls(); updateResults(); updateLiveCheck();
+}));
+$('s-gam').addEventListener('input',e=>{ S.gam=+e.target.value; updateControls(); paramChanged(); });
+$('s-cr').addEventListener('input',e=>{ S.cr=+e.target.value; updateControls(); resetAll(); });
+$('b-start').addEventListener('click',resetAll);
+$('b-pause').addEventListener('click',()=>{ S.playing=!S.playing; updateControls(); });
+$('b-clear').addEventListener('click',()=>{ S.trajs=[]; S.dirty=true; updateResults(); computeChecks(); updateLiveCheck(); });
+window.addEventListener('resize',resize);
+
+/* ---------- loop ---------- */
+let last=performance.now(), lastUi=0;
+function frame(now){
+  const dt=Math.min((now-last)/1000,0.05); last=now;
+  if(S.playing && !(S.drag && S.drag.kind!=='click')){ advance(dt*S.rate); S.dirty=true; }
+  else if(S.cloudOn && S.cloud && S.cloud.pending){ refine(400000); S.dirty=true; }
+  if(S.dirty){
+    drawScene(); S.dirty=false;
+    if(now-lastUi>150){ updateResults(); updateLiveCheck(); lastUi=now; }
+  }
+  requestAnimationFrame(frame);
+}
+
+/* ---------- start ---------- */
+$('s-gam').value=S.gam; $('s-cr').value=S.cr;
+resize(); loadSystem('pendulum');
+requestAnimationFrame(frame);
+window.__ps={S,CK:()=>CK,cloudArea,analytic,testOrbit,computeChecks,resetAll,loadSystem,advance,refine,quadDW,ellKE,H};
+})();
+</script>
+
+</body></html>

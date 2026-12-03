@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Streuung: Wie weit wird ein Teilchen abgelenkt? · Streuung</title>
+<style>
+  :root { --bg: #0E1626; --panel: #142035; --line: #26324A; --text: #d6d6d6; --dim: #9a9a9a; --track: #4F5D78; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 26px 24px 10px; }
+  h1 { font-size: 22px; font-weight: 500; color: #fff; margin: 0; }
+  .say { color: var(--dim); font-size: 14px; margin: 4px 0 14px; min-height: 42px; }
+  canvas { display: block; width: 100%; }
+  #scene { border-radius: 14px; cursor: grab; touch-action: none; background: #0E1626; }
+  #scene.drag { cursor: grabbing; }
+  .legend { font-size: 12.5px; color: var(--dim); margin-top: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1.25fr 1.1fr; gap: 28px; margin-top: 16px; align-items: start; }
+  @media (max-width: 720px) { .row { grid-template-columns: 1fr; gap: 16px; } }
+  .lab { color: var(--dim); font-size: 12.5px; }
+  .big { color: #fff; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .mid { color: #fff; font-size: 18px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; background: transparent; margin: 8px 0 10px; }
+  input[type=range]:focus { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; margin-top: -6px; box-shadow: none; }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; box-shadow: none; }
+  .pill { display: inline-block; background: transparent; color: var(--text); border: 1px solid var(--track); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; margin: 0 4px 6px 0; }
+  .pill:hover { background: #fff; color: #090E1A; }
+  .pill.on { border-color: #e6e6e6; color: #fff; }
+  .pill.on:hover { color: #090E1A; }
+  .vals { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .vals b { color: #fff; font-weight: 400; }
+  .bar { height: 8px; border-radius: 99px; background: #1A2740; overflow: hidden; margin: 4px 0 8px; }
+  .bar > div { height: 100%; border-radius: 99px; background: #e6e6e6; }
+  .more { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+  details { flex: 0 0 auto; }
+  details[open] { flex-basis: 100%; }
+  details > summary { list-style: none; display: inline-block; border: 1px solid #2E3B59; color: var(--dim); border-radius: 999px; padding: 5px 14px; font-size: 13px; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary:hover, details[open] > summary { border-color: #e6e6e6; color: #fff; }
+  .panel { background: var(--panel); border-radius: 14px; padding: 14px 18px; margin-top: 10px; }
+  .panel p { font-size: 13.5px; }
+  .eq { font-family: "Times New Roman", Times, serif; font-size: 16px; color: #fff; text-align: center; margin: 8px 0; }
+  .eq i, .panel i { font-family: "Times New Roman", Times, serif; font-size: 1.08em; }
+  .crow { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .crow:last-child { border-bottom: none; }
+  .crow .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .crow .v b { color: #fff; font-weight: 400; }
+  .hint { color: var(--dim); font-size: 12px; }
+  footer { color: #7a7a7a; font-size: 12px; max-width: 1100px; margin: 0 auto; padding: 18px 24px 30px; }
+
+  #scene { touch-action: none; }
+  @media (max-width: 600px) { .crow { flex-wrap: wrap; } .crow .v { white-space: normal; text-align: right; margin-left: auto; } .panel { overflow-wrap: anywhere; } }
+</style>
+<style id="language-switch-style">.language-switch{position:fixed;z-index:9999;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));margin:0}.language-switch a{display:inline-block;padding:8px 14px;border:1px solid rgba(200,215,245,.45);border-radius:999px;background:rgba(14,22,38,.94);color:#f4f6fb;text-decoration:none;font:600 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.02em;box-shadow:0 2px 10px rgba(0,0,0,.16);backdrop-filter:blur(8px)}.language-switch a:hover{background:#263653;border-color:#fff}.language-switch a:focus-visible{outline:2px solid #fff;outline-offset:3px}</style></head>
+<body><nav class="language-switch" aria-label="Sprache"><a href="../../../orbits/scattering/index.html" hreflang="en" lang="en">English</a></nav>
+<div class="wrap">
+  <h1>Streuung: Wie weit wird ein Teilchen abgelenkt?</h1>
+  <div class="say" id="say"></div>
+  <canvas id="scene" height="440"></canvas>
+  <div class="legend">Ein paralleler Strahl von links; Ziehen Sie den markierten Partikel, um seinen Wirkungsparameter zu ändern. b. Markiert: b, der kleinste Abstand und die Auslenkung θ. Rechts: Teilchen pro Raumwinkel gegen Rutherfords Formel.</div>
+
+  <div class="row">
+    <div>
+      <div class="lab" id="el">Kinetische Energie E <b id="ev" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="e" min="0" max="1000" step="1" value="300" aria-label="Energie">
+      <div class="lab" style="margin-top:6px">Auswirkungsparameter b <b id="bv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="b" min="0" max="1000" step="1" value="200" aria-label="Auswirkungsparameter">
+      <div class="lab" style="margin-top:8px">Was streut</div>
+      <div style="margin-top:4px"><button class="pill on" data-mode="alpha">α-Teilchen auf einem Kern</button><button class="pill" data-mode="comet">Komet an der Sonne vorbei</button><button class="pill" data-mode="ball">Ball auf einer Billardkugel</button></div>
+      <div style="margin-top:4px" id="tg"><button class="pill on" data-t="Au">Gold</button><button class="pill" data-t="Ag">Silber</button><button class="pill" data-t="Al">Aluminium</button></div>
+    </div>
+    <div>
+      <div class="lab">Durchbiegung θ</div>
+      <div class="big" id="th"></div>
+      <div class="vals"><span>nächster Abstand r_min</span><b id="rm"></b></div>
+      <div class="vals"><span id="dl">Frontalabstand d = kq₁q₂/E</span><b id="dd"></b></div>
+      <div class="vals"><span>Aufprallparameter für 90°: d/2</span><b id="b90"></b></div>
+      <div class="vals"><span>Querschnitt dσ/dΩ bei θ</span><b id="ds"></b></div>
+    </div>
+    <div>
+      <div class="vals"><span>Querschnitt für θ &gt; 90°: πd²/4</span><b id="s90"></b></div>
+      <div class="vals"><span id="cl">berührt den Kern darunter</span><b id="rc"></b></div>
+      <div class="lab" id="warn" style="margin-top:6px;color:#fff"></div>
+      <div style="margin-top:8px"><button class="pill" id="go">▶ Senden Sie den Strahl erneut</button><button class="pill" id="pause">⏸ Pause</button></div>
+    </div>
+  </div>
+
+  <div class="more">
+    <details id="how">
+      <summary>Wie es funktioniert</summary>
+      <div class="panel">
+        <p><b>Wie man es benutzt.</b> Ein paralleler Strahl kommt von links. Ziehen Sie das markierte Partikel nach oben oder unten (oder verwenden Sie den Schieberegler), um seinen Aufprallparameter <i>b</i>festzulegen, die Entfernung, um die es ohne die Kraft verfehlen würde; Mit dem anderen Schieberegler wird die Energie (bei der Billardkugel: der Kontaktabstand) eingestellt. Drei Arten von Kraft: eine, die drückt (α-Teilchen und -Kern), eine, die zieht (Komet und Sonne) und eine, die nur bei Kontakt wirkt (Billardkugel). Die anderen Teilchen zeigen den gesamten Strahl. Rechts: Wie viele Partikel landen in jedem Winkel?</p>
+        <p><b>Die Ablenkung.</b> Eine Kraft, die abfällt, wenn 1/<i>r</i><sup>2</sup> den Pfad in eine Hyperbel biegt. Energie und Drehimpuls bleiben erhalten, und die Ablenkung hängt nur vom Verhältnis von <i>b</i> zum Frontalabstand <i>d</i>ab, bei dem ein direkt in die Mitte geschossenes Teilchen anhalten würde (abstoßend) oder von der Länge, die durch die Stärke der Anziehung bestimmt wird (attraktiv):</p>
+        <div class="eq">tan(<i>θ</i>/2) = <i>d</i>/(2<i>b</i>),&nbsp;&nbsp; <i>d</i> = <i>k q</i><sub>1</sub><i>q</i><sub>2</sub>/<i>E</i> (Ladungen),   <i>d</i> = 2<i>GM</i>/<i>v</i><sub>∞</sub><sup>2</sup> (Schwerkraft)</div>
+        <p>Der kleinste Abstand ist <i>r</i><sub>min</sub> = <i>d</i>/2 + √(<i>d</i><sup>2</sup>/4 + <i>b</i><sup>2</sup>), wenn die Kraft drückt, und √(<i>d</i><sup>2</sup>/4 + <i>b</i><sup>2</sup>) − <i>d</i>/2, wenn sie zieht. Hinter einem abstoßenden Kern hinterlässt der Strahl einen leeren Schatten; hinter der Sonne kreuzen sich die Wege.</p>
+        <p><b>Billardkugel (harte Kugel).</b> Eine kleine Kugel, die von einer großen abprallt, spürt bis dahin überhaupt keine Kraft sie berühren sich im Kontaktabstand <i>R</i> (die Summe der beiden Radien) und wird dann wie Licht an einem Spiegel reflektiert. Der Einfallswinkel gegen die Oberflächennormale beträgt arcsin(<i>b</i>/<i>R</i>), also ist <i>θ</i> = π − 2 arcsin(<i>b</i>/<i>R</i>) = 2 arccos(<i>b</i>/<i>R</i>): Ein zentraler Treffer geht direkt zurück, ein streifender Treffer ändert kaum seinen Kurs, und oberhalb von <i>b</i> = <i>R</i> passiert nichts. Die Geschwindigkeit geht nicht ein. Von <i>b</i> = <i>R</i> cos(<i>θ</i>/2) ist der Querschnitt d<i>σ</i>/dΩ = <i>R</i><sup>2</sup>/4, in jeder Richtung gleich, und die gesamte Kugel blockiert <i>σ</i> = π<i>R</i><sup>2</sup>, ihren Schatten. (Hier wird die große Kugel festgehalten; zwei gleiche Billardkugeln, die beide frei sind, verlassen sie im rechten Winkel zueinander.)</p>
+        <p><b>Rutherfords Formel.</b> Partikel mit Aufprallparametern zwischen <i>b</i> und <i>b</i> + d<i>b</i> (einem Ring mit der Fläche 2π<i>b</i> d<i>b</i>) landen zwischen <i>θ</i> und <i>θ</i> + d<i>θ</i> (einem Raumwinkel 2π sin <i>θ</i> d<i>θ</i>). Das Verhältnis ist der differentielle Wirkungsquerschnitt,</p>
+        <div class="eq">d<i>σ</i>/dΩ = (<i>b</i>/sin <i>θ</i>) |d<i>b</i>/d<i>θ</i>| = (<i>d</i>/4)<sup>2</sup> / sin<sup>4</sup>(<i>θ</i>/2)</div>
+        <p>Das Diagramm zählt die gleichmäßig über eine Scheibe verteilten Partikel eines Strahls (Punkte, pro Raumwinkel) und vergleicht sie mit dieser Formel (Linie). Nur wenige werden zurückgeschleudert, aber viel mehr, als ein „Plumpudding“-Atom zulassen würde: So fand Rutherford 1911 den Kern. Alles mit <i>b</i> &lt; <i>d</i>/2 geht um mehr als 90° zurück, eine Zielfläche von π<i>d</i><sup>2</sup>/4.</p>
+        <p><b>Das Modell.</b> Ein Punktziel, das nicht zurückstößt, nur eine 1/<i>r</i><sup>2</sup> Kraft. Für α-Teilchen <i>k e</i><sup>2</sup> = 1,43996 MeV fm, <i>q</i><sub>1</sub> = 2<i>e</i>hat der Kern den Radius 1,2 fm · <i>A</i><sup>1/3</sup>; Wenn das α-Teilchen (1,9 fm) es berührt, übernimmt die starke Kraft und Rutherfords Formel gilt nicht mehr, wie für Aluminium über etwa 5 MeV zu sehen ist. Die Wege sind numerisch integriert (Runge–Kutta), die Zahlen sind die exakten Formeln.</p>
+      </div>
+    </details>
+    <details id="chkBox">
+      <summary id="chkSum">Numerischer Vergleich mit der analytischen Lösung</summary>
+      <div class="panel" id="chk"></div>
+    </details>
+  </div>
+</div>
+<footer><a href="https://github.com/LukasSchreyoegg" style="text-decoration: underline; margin-right: 20px">GitHub</a><a href="mailto:lukas.schreyoegg@tum.de" style="text-decoration: underline">lukas.schreyoegg@tum.de</a></footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const deg = x => x * 180 / Math.PI, rad = x => x * Math.PI / 180;
+const K = 8.9875517923e9, EPS0 = 8.8541878128e-12, MU0 = 1.25663706212e-6;
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+
+// canvas in CSS pixels; the CSS height is remembered once (cv.dataset.h), otherwise it grows on Retina
+function setupCanvas(cv, hCss) {
+  const dpr = window.devicePixelRatio || 1;
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute("height");
+  const w = cv.clientWidth, h = hCss || +cv.dataset.h;
+  cv.style.height = h + "px";
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+let pending = false;
+function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
+window.addEventListener("resize", () => schedule());
+
+// group of pills: one is "on"
+function pills(attr, onPick) {
+  const all = document.querySelectorAll(`[${attr}]`);
+  all.forEach(b => b.addEventListener("click", () => { all.forEach(x => x.classList.toggle("on", x === b)); onPick(b.getAttribute(attr)); schedule(); }));
+}
+function setPill(attr, val) { document.querySelectorAll(`[${attr}]`).forEach(x => x.classList.toggle("on", x.getAttribute(attr) === String(val))); }
+
+// numbers with SI prefixes
+function eng(v, unit, digits = 3) {
+  if (!isFinite(v)) return "–";
+  if (v === 0) return "0 " + unit;
+  const p = [[1e9, "G"], [1e6, "M"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "μ"], [1e-9, "n"], [1e-12, "p"], [1e-15, "f"]];
+  const a = Math.abs(v);
+  for (const [f, s] of p) if (a >= f * 0.9995) return String(parseFloat((v / f).toPrecision(digits))) + " " + s + unit;
+  return v.toExponential(2) + " " + unit;
+}
+const pct = v => (100 * v).toFixed(Math.abs(v) >= 0.0995 || v === 0 ? 1 : 2) + " %";
+
+// check tile: rows {name, num, ana, f (formatter), ref, tol (relative), abs (absolute tolerance)}
+function showChecks(rows, note) {
+  rows.forEach(r => { if (r.pass === undefined) r.pass = Math.abs(r.num - r.ana) <= Math.max(r.abs || 0, (r.tol ?? 1e-6) * Math.abs(r.ana)); });
+  $("chkSum").textContent = "Numerischer Vergleich mit der analytischen Lösung " + (rows.every(r => r.pass) ? "✓" : "✗");
+  $("chk").innerHTML = rows.map(r => `<div class="crow"><span>${r.name}</span><span class="v"><b>${r.f(r.num)}</b> <span class="hint">gegenüber ${r.f(r.ana)} (${r.ref})</span> ${r.pass ? "✓" : "✗"}</span></div>`).join("") +
+    (note ? `<div class="hint" style="margin-top:8px">${note}</div>` : "");
+  return rows;
+}
+
+// text with a halo in the background colour, so it stays readable on top of lines
+function label(ctx, text, x, y, opt = {}) {
+  ctx.font = `${opt.size || 12.5}px ${FONT}`; ctx.textAlign = opt.align || "left";
+  const cw = ctx.canvas.clientWidth, tw = ctx.measureText(text).width, al = opt.align || "left";   // keep the text inside the canvas
+  if (cw) { const x0 = al === "right" ? x - tw : al === "center" ? x - tw / 2 : x; if (x0 < 4) x += 4 - x0; else if (x0 + tw > cw - 4) x -= x0 + tw - (cw - 4); }
+  ctx.save(); ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = opt.bg || "#0E1626"; ctx.strokeText(text, x, y); ctx.restore();
+  ctx.fillStyle = opt.color || "#9a9a9a"; ctx.fillText(text, x, y); ctx.textAlign = "left";
+}
+// small open arrow head at (x, y) pointing along (ux, uy)
+function head(ctx, x, y, ux, uy, s = 5) {
+  const nx = -uy, ny = ux;
+  ctx.beginPath(); ctx.moveTo(x - ux * s + nx * s * 0.75, y - uy * s + ny * s * 0.75); ctx.lineTo(x, y); ctx.lineTo(x - ux * s - nx * s * 0.75, y - uy * s - ny * s * 0.75); ctx.stroke();
+}
+function arrow(ctx, x0, y0, x1, y1, s = 5) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  head(ctx, x1, y1, (x1 - x0) / L, (y1 - y0) / L, Math.min(s, L * 0.5));
+}
+// point charge: positive = white disc with a dark "+", negative = dark disc with a white ring and "−"
+function chargeDisc(ctx, x, y, q, r = 9, ghost = false) {
+  ctx.save();
+  if (ghost) { ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+  else if (q > 0) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); }
+  else { ctx.fillStyle = "#0E1626"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r - 0.8, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = ghost ? "rgba(255,255,255,0.6)" : q > 0 ? "#0E1626" : "#fff"; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+  const a = r * 0.45; ctx.beginPath(); ctx.moveTo(x - a, y); ctx.lineTo(x + a, y); if (q > 0) { ctx.moveTo(x, y - a); ctx.lineTo(x, y + a); } ctx.stroke();
+  ctx.restore();
+}
+// Gauss–Legendre nodes and weights on [-1, 1]
+function gaussLegendre(n) {
+  const x = new Float64Array(n), w = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 0;
+    for (let it = 0; it < 100; it++) {
+      let p1 = 1, p2 = 0;
+      for (let j = 1; j <= n; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; }
+      pp = n * (z * p1 - p2) / (z * z - 1);
+      const z1 = z; z = z1 - p1 / pp; if (Math.abs(z - z1) < 1e-15) break;
+    }
+    x[i] = z; w[i] = 2 / ((1 - z * z) * pp * pp);
+  }
+  return { x, w };
+}
+// integral of f over [a, b] with n Gauss–Legendre points
+const GL = {};
+function integrate(f, a, b, n = 64) {
+  const g = GL[n] || (GL[n] = gaussLegendre(n)); let s = 0;
+  for (let i = 0; i < n; i++) s += g.w[i] * f(0.5 * (b - a) * g.x[i] + 0.5 * (b + a));
+  return 0.5 * (b - a) * s;
+}
+
+
+// ======================================================================
+// Physics, in units of the head-on distance d and the speed far away: r̈ = ±½ r̂/r²
+// ======================================================================
+const KE2 = 1.43996, GMS = 1.32712440018e20, AU = 1.495978707e11;
+const TARGET = { Au: { Z: 79, A: 197, name: "gold" }, Ag: { Z: 47, A: 108, name: "silver" }, Al: { Z: 13, A: 27, name: "aluminium" } };
+const state = { Rb: 3.5, bb: 2, mode: "alpha", t: "Au", E: 5, b: 30, v: 30, bc: 2, tau: 0, play: true, drag: false };
+const rep = () => state.mode === "alpha", ball = () => state.mode === "ball";
+// physical scales: lengths in fm (α) or AU (comet)
+function P() { if (ball()) return { d: state.Rb, b: state.bb, W: 10, R: state.Rb, Rc: state.Rb, unit: "cm", bMax: 10 };
+  if (rep()) { const T = TARGET[state.t], d = 2 * T.Z * KE2 / state.E; return { d, b: state.b, W: 150, R: 1.2 * Math.cbrt(T.A), Rc: 1.2 * (Math.cbrt(T.A) + Math.cbrt(4)), unit: "fm", bMax: 150 }; }
+  const d = 2 * GMS / (state.v * 1e3) ** 2 / AU; return { d, b: state.bc, W: 10, R: 6.957e8 / AU, Rc: 6.957e8 / AU, unit: "AU", bMax: 10 }; }
+const theta = (d, b) => ball() ? (Math.abs(b) < d ? 2 * Math.acos(Math.abs(b) / d) : 0) : 2 * Math.atan2(d, 2 * Math.abs(b));
+const rMin = (d, b) => ball() ? Math.max(d, Math.abs(b)) : rep() ? d / 2 + Math.sqrt(d * d / 4 + b * b) : Math.sqrt(d * d / 4 + b * b) - d / 2;
+// one path, dimensionless: from x = −X0 at height β, until it is farther than X1 and moving away
+function path(beta, X0, X1, sgn, fac = 0.004, nMax = 20000) {
+  const f = (x, y) => { const r = Math.hypot(x, y), a = sgn * 0.5 / (r * r * r); return [a * x, a * y]; };
+  let r0 = Math.hypot(X0, beta), v0 = Math.sqrt(Math.max(1e-6, 1 - sgn / r0)), y = [-X0, beta, v0, 0]; const X = [y[0]], Y = [y[1]], T = [0]; let t = 0, rmin = r0;
+  for (let i = 0; i < nMax; i++) { const r = Math.hypot(y[0], y[1]), dt = Math.max(1e-5, fac * r) / Math.max(0.3, Math.hypot(y[2], y[3]));
+    const der = z => { const a = f(z[0], z[1]); return [z[2], z[3], a[0], a[1]]; }, k1 = der(y), k2 = der(y.map((q, j) => q + dt / 2 * k1[j])), k3 = der(y.map((q, j) => q + dt / 2 * k2[j])), k4 = der(y.map((q, j) => q + dt * k3[j]));
+    y = y.map((q, j) => q + dt / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j])); t += dt; const rn = Math.hypot(y[0], y[1]); rmin = Math.min(rmin, rn);
+    if (i % 2 === 0) { X.push(y[0]); Y.push(y[1]); T.push(t); } if (rn > X1 && y[0] * y[2] + y[1] * y[3] > 0) break; if (rn < 1e-3) break; }
+  X.push(y[0]); Y.push(y[1]); T.push(t); return { X, Y, T, vx: y[2], vy: y[3], rmin }; }
+// hard sphere (units of the contact distance R): straight in, mirror reflection at the surface, straight out
+function pathBall(beta, X0, X1) { const X = [-X0], Y = [beta], T = [0]; let vx = 1, vy = 0, x = -X0, y = beta, t = 0, rmin;
+  if (Math.abs(beta) < 1) { const xh = -Math.sqrt(1 - beta * beta); t += xh - x; x = xh; X.push(x); Y.push(y); T.push(t); rmin = 1; const dot = vx * x + vy * y; vx -= 2 * dot * x; vy -= 2 * dot * y; }
+  else { t += X0; x = 0; X.push(x); Y.push(y); T.push(t); rmin = Math.abs(beta); }
+  const L = X1 + X0; t += L; x += vx * L; y += vy * L; X.push(x); Y.push(y); T.push(t); return { X, Y, T, vx, vy, rmin }; }
+let PATHS = null, SEL = null, TMAX = 1;
+function compute() { const p = P(), sgn = state.mode === "comet" ? -1 : 1, pf = ball() ? pathBall : path, X0 = Math.max(1.15 * p.W / p.d, 25), X1 = Math.max(1.6 * p.W / p.d, 25), n = 24;
+  PATHS = []; for (let k = 0; k <= n; k++) { const bb = -p.bMax * 0.94 + 2 * p.bMax * 0.94 * k / n; PATHS.push(pf(Math.max(Math.abs(bb), state.mode === "comet" ? 0.02 * p.d : 0) * Math.sign(bb || 1) / p.d, X0, X1, sgn)); }
+  const bs = Math.abs(p.b) < (state.mode === "comet" ? 0.02 * p.d : 0) ? 0.02 * p.d : p.b; SEL = pf(bs / p.d, X0, X1, sgn); TMAX = Math.max(...PATHS.map(q => q.T[q.T.length - 1]), SEL.T[SEL.T.length - 1]);
+  state.t0 = X0 - 1.12 * p.W / p.d; }   // the beam enters the picture at this time
+function posAt(q, t) { const T = q.T; if (t >= T[T.length - 1]) return [q.X[T.length - 1], q.Y[T.length - 1]]; let lo = 0, hi = T.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (T[m] <= t) lo = m; else hi = m; }
+  const s = (t - T[lo]) / (T[hi] - T[lo] || 1); return [q.X[lo] + s * (q.X[hi] - q.X[lo]), q.Y[lo] + s * (q.Y[hi] - q.Y[lo])]; }
+// the detector: a beam spread evenly over a disc of radius bMax, counted per solid angle in 10° bins
+function histogram() { const p = P(), N = 200000, bins = new Array(18).fill(0);
+  for (let i = 0; i < N; i++) { const bb = p.bMax * Math.sqrt((i + 0.5) / N), th = theta(p.d, bb) * 180 / Math.PI; if (ball() && th === 0) continue; bins[Math.min(17, Math.floor(th / 10))]++; }
+  return bins.map((c, k) => ({ th: k * 10 + 5, v: c / N / (2 * Math.PI * (Math.cos(k * 10 * Math.PI / 180) - Math.cos((k + 1) * 10 * Math.PI / 180))) })); }
+
+// ======================================================================
+// Drawing
+// ======================================================================
+let G = null, HIST = null;
+function layout(w) { const narrow = w < 640, H = narrow ? 600 : 440, sw = narrow ? w : Math.round(w * 0.62);
+  return { w, H, narrow, sc: narrow ? { x: 0, y: 0, w, h: 330 } : { x: 0, y: 0, w: sw, h: H }, hc: narrow ? { x: 52, y: 380, w: w - 70, h: 170 } : { x: sw + 64, y: 40, w: w - sw - 84, h: H - 100 } }; }
+function drawScene() {
+  const cv = $("scene"); G = layout(cv.clientWidth); const { ctx } = setupCanvas(cv, G.H), g = G, p = P(), S = g.sc, sgn = state.mode === "comet" ? -1 : 1;
+  const lab = (s, x, y, o = {}) => label(ctx, s, x, y, Object.assign({ size: 11, bg: "rgba(14,22,38,0.85)" }, o));
+  const cx = S.x + S.w * 0.55, cy = S.y + S.h / 2 + 6, sc = Math.min(S.w * 0.5, S.h * 0.46) / p.W, X = x => cx + x * p.d * sc, Y = y => cy - y * p.d * sc;
+  const t = state.t0 + state.tau, fmt = x => ball() ? x.toFixed(2) + " cm" : rep() ? x.toFixed(x < 10 ? 1 : 0) + " fm" : x.toFixed(x < 1 ? 3 : 2) + " AU";
+  ctx.save(); ctx.beginPath(); ctx.rect(S.x, S.y, S.w, S.h); ctx.clip();
+  // the beam: faint paths and the particles on them
+  for (const q of PATHS) { ctx.strokeStyle = "rgba(255,255,255,0.13)"; ctx.lineWidth = 1; ctx.beginPath(); for (let i = 0; i < q.X.length; i++) i ? ctx.lineTo(X(q.X[i]), Y(q.Y[i])) : ctx.moveTo(X(q.X[i]), Y(q.Y[i])); ctx.stroke(); }
+  for (const q of PATHS) { const [x, y] = posAt(q, t); ctx.fillStyle = "#9a9a9a"; ctx.beginPath(); ctx.arc(X(x), Y(y), 2.6, 0, 2 * Math.PI); ctx.fill(); }
+  // the target: a nucleus to scale, or the Sun
+  const rt = Math.max(4, p.R * sc); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, rt, 0, 2 * Math.PI); ctx.fill();
+  if (rep()) { ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = "#6a6a70"; ctx.beginPath(); ctx.arc(cx, cy, p.Rc * sc, 0, 2 * Math.PI); ctx.stroke(); ctx.restore(); }
+  lab(ball() ? "Billardkugel, Radius R (maßstabsgetreu)" : rep() ? `${TARGET[state.t].name}-Kern (maßstabsgetreu)` : "Sonne", cx + rt + 6, cy + rt + 12, { size: 10.5 });
+  // the highlighted particle: its path, b, the closest point and the deflection angle
+  const q = SEL, bs = p.b; ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); for (let i = 0; i < q.X.length; i++) i ? ctx.lineTo(X(q.X[i]), Y(q.Y[i])) : ctx.moveTo(X(q.X[i]), Y(q.Y[i])); ctx.stroke();
+  ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#4F5D78"; ctx.beginPath(); ctx.moveTo(S.x, cy); ctx.lineTo(S.x + S.w, cy); ctx.moveTo(S.x, Y(bs / p.d)); ctx.lineTo(cx, Y(bs / p.d)); ctx.stroke(); ctx.restore();
+  const xb = S.x + 34; ctx.strokeStyle = "#d6d6d6"; ctx.lineWidth = 1.2; if (Math.abs(Y(bs / p.d) - cy) > 8) { arrow(ctx, xb, cy, xb, Y(bs / p.d), 5); arrow(ctx, xb, Y(bs / p.d), xb, cy, 5); }
+  lab(`b = ${fmt(Math.abs(bs))}`, xb + 6, (cy + Y(bs / p.d)) / 2 + 4, { color: "#d6d6d6" });
+  const th = theta(p.d, bs), dir = Math.sign(bs || 1) * sgn, L = 0.42 * S.w, ox = Math.cos(th), oy = dir * Math.sin(th);
+  // the outgoing asymptote passes through the centre's image: draw it from the vertex of the hyperbola (the crossing of the asymptotes)
+  const n = q.X.length - 1, ax = q.X[n], ay = q.Y[n], ux = q.vx / Math.hypot(q.vx, q.vy), uy = q.vy / Math.hypot(q.vx, q.vy), s0 = (bs / p.d - ay) / uy, vx0 = ax + s0 * ux;   // where the outgoing line meets y = b
+  ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#6a6a70"; ctx.beginPath(); ctx.moveTo(X(vx0), Y(bs / p.d)); ctx.lineTo(X(vx0) + L, Y(bs / p.d)); ctx.stroke(); ctx.restore();
+  if (isFinite(vx0) && Math.abs(uy) > 1e-3) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2; const R0 = 34, a0 = 0, a1 = -Math.atan2(uy, ux); ctx.beginPath(); ctx.arc(X(vx0), Y(bs / p.d), R0, Math.min(a0, a1), Math.max(a0, a1)); ctx.stroke();
+    lab(`θ = ${(th * 180 / Math.PI).toFixed(1)}°`, X(vx0) + (R0 + 8) * Math.cos(a1 / 2), Y(bs / p.d) + (R0 + 8) * Math.sin(a1 / 2) + 4, { color: "#fff" }); }
+  const rmv = rMin(p.d, bs); let im = 0, best = 1e99; for (let i = 0; i < q.X.length; i++) { const r = Math.hypot(q.X[i], q.Y[i]); if (r < best) { best = r; im = i; } }
+  ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = "#9a9a9a"; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(X(q.X[im]), Y(q.Y[im])); ctx.stroke(); ctx.restore();
+  { const ru = Math.hypot(q.X[im], q.Y[im]) || 1, ux2 = q.X[im] / ru, uy2 = q.Y[im] / ru; lab(`r_min = ${fmt(rmv)}`, X(q.X[im]) + 16 * ux2 - (ux2 < 0 ? 4 : -4), Y(q.Y[im]) - 16 * uy2 + 4, { size: 10.5, color: "#d6d6d6", align: ux2 < 0 ? "right" : "left" }); }
+  const [px, py] = posAt(q, t); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(X(px), Y(py), 5, 0, 2 * Math.PI); ctx.fill();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(S.x + 14, Y(bs / p.d), 6, 0, 2 * Math.PI); ctx.fill(); lab("drag", S.x + 6, Y(bs / p.d) - 10, { size: 10, color: "#6a6a70" });
+  ctx.restore();
+  const bar = ball() ? 2 : rep() ? 50 : 2; ctx.strokeStyle = "#6a6a70"; ctx.lineWidth = 1.5; const bx0 = S.x + 14, by0 = S.y + S.h - 14; ctx.beginPath(); ctx.moveTo(bx0, by0); ctx.lineTo(bx0 + bar * sc, by0); ctx.stroke(); lab(ball() ? "2 cm" : rep() ? "50 fm" : "2 AU", bx0 + bar * sc + 6, by0 + 4, { size: 10.5 });
+  if (!g.narrow) { ctx.strokeStyle = "#26324A"; ctx.beginPath(); ctx.moveTo(S.x + S.w + 0.5, 0); ctx.lineTo(S.x + S.w + 0.5, g.H); ctx.stroke(); }
+  // Rutherford: particles per solid angle, counted (dots) and the formula (line), log scale
+  const C = g.hc, Hs = HIST, pd = p.d, fr = th2 => (ball() ? pd * pd / 4 : (pd / 4) ** 2 / Math.sin(th2 / 2) ** 4) / (Math.PI * p.bMax ** 2), lmin = ball() ? Math.log10(fr(1)) - 1.5 : Math.log10(fr(Math.PI)) - 0.6, lmax = ball() ? Math.log10(fr(1)) + 1.5 : Math.log10(fr(10 * Math.PI / 180)) + 0.4;
+  const XA = d => C.x + d / 180 * C.w, YA = v => C.y + C.h - (Math.log10(v) - lmin) / (lmax - lmin) * C.h;
+  ctx.strokeStyle = "#26324A"; ctx.lineWidth = 1; ctx.strokeRect(C.x, C.y, C.w, C.h);
+  lab(g.narrow ? "Teilchen pro Raumwinkel (logarithmisch)" : "Teilchen pro Raumwinkel bei einem gleichmäßig über eine Kreisscheibe verteilten Strahl", C.x, C.y - 10, { color: "#d6d6d6", size: 11.5 });
+  for (let dgr = 0; dgr <= 180; dgr += 30) lab(dgr + "°", XA(dgr), C.y + C.h + 14, { align: "center", size: 10.5 });
+  for (let e = Math.ceil(lmin); e <= lmax; e++) { const y = YA(10 ** e); ctx.strokeStyle = "#162238"; ctx.beginPath(); ctx.moveTo(C.x, y); ctx.lineTo(C.x + C.w, y); ctx.stroke(); lab("10" + String(e).split("").map(c => "⁰¹²³⁴⁵⁶⁷⁸⁹"[+c] || "⁻").join(""), C.x - 4, y + 4, { align: "right", size: 10 }); }
+  ctx.save(); ctx.beginPath(); ctx.rect(C.x, C.y, C.w, C.h); ctx.clip(); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.beginPath(); for (let k = 0; k <= 200; k++) { const d2 = 5 + 175 * k / 200, y = YA(fr(d2 * Math.PI / 180)); k ? ctx.lineTo(XA(d2), y) : ctx.moveTo(XA(d2), y); } ctx.stroke();
+  for (const h of Hs) if (h.v > 0) { ctx.fillStyle = "#9a9a9a"; ctx.beginPath(); ctx.arc(XA(h.th), YA(h.v), 3.5, 0, 2 * Math.PI); ctx.fill(); }
+  const tdeg = th * 180 / Math.PI; ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = "#6a6a70"; ctx.beginPath(); ctx.moveTo(XA(tdeg), C.y); ctx.lineTo(XA(tdeg), C.y + C.h); ctx.stroke(); ctx.restore(); ctx.restore();
+  lab(ball() ? "R²/4: in jeder Richtung gleich häufig" : "1/sin⁴(θ/2)", XA(ball() ? 90 : 32), YA(fr(32 * Math.PI / 180)) - 10, { size: 10.5, color: "#fff", align: ball() ? "center" : "left" }); lab("counted", XA(140), YA(fr(140 * Math.PI / 180)) + (ball() ? 20 : -14), { align: "center", size: 10.5, color: "#9a9a9a" });
+  lab("θ", C.x + C.w, C.y + C.h + 28, { align: "right", size: 10.5 });
+}
+function render() {
+  drawScene(); const p = P(), th = theta(p.d, p.b), fmt = x => ball() ? x.toFixed(2) + " cm" : rep() ? x.toFixed(x < 10 ? 2 : 1) + " fm" : x.toFixed(3) + " AU";
+  $("el").firstChild.textContent = ball() ? "Kontaktabstand R (Summe der Radien) " : rep() ? "Kinetische Energie E " : "Geschwindigkeit in großer Entfernung v∞ "; $("ev").textContent = ball() ? state.Rb.toFixed(2) + " cm" : rep() ? state.E.toFixed(2) + " MeV" : state.v.toFixed(1) + " km/s";
+  $("bv").textContent = fmt(Math.abs(p.b)); $("th").textContent = (th * 180 / Math.PI).toFixed(2) + "°"; $("rm").textContent = fmt(rMin(p.d, p.b));
+  $("dl").textContent = ball() ? "Kontaktabstand R (unabhängig von der Geschwindigkeit)" : rep() ? "Frontalabstand d = kq₁q₂/E" : "Länge d = 2GM/v∞²"; $("dd").textContent = fmt(p.d); $("b90").textContent = ball() ? fmt(p.d / Math.SQRT2) + " (R/√2)" : fmt(p.d / 2);
+  const dsv = (p.d / 4) ** 2 / Math.sin(th / 2) ** 4; $("ds").textContent = ball() ? `${(p.d * p.d / 4).toPrecision(3)} cm²/sr (R²/4, für jeden Winkel θ gleich)` : rep() ? `${(dsv / 100).toPrecision(3)} b/sr` : `${dsv.toPrecision(3)} AU²/sr`;
+  $("s90").textContent = ball() ? `${(Math.PI * p.d * p.d / 2).toPrecision(3)} cm² (πR²/2, die Hälfte von πR²)` : rep() ? `${(Math.PI * p.d * p.d / 4 / 100).toPrecision(3)} b (1 b = 100 fm²)` : `${(Math.PI * p.d * p.d / 4).toPrecision(3)} AU²`;
+  $("cl").textContent = ball() ? "trifft die Kugel, wenn |b| <" : rep() ? "berührt den Atomkern, wenn r_min <" : "streift die Sonne, wenn r_min <"; $("rc").textContent = fmt(p.Rc); $("tg").style.display = rep() ? "" : "none";
+  const touch = !ball() && rMin(p.d, p.b) < p.Rc; $("warn").textContent = touch ? (rep() ? "Dieses Teilchen berührt den Atomkern: Hier wirkt die starke Kraft, und die Rutherford-Formel gilt nicht mehr." : "Dieser Komet prallt auf die Sonne.") : "";
+  $("say").textContent = ball() ? `Eine kleine Kugel stößt mit einer Billardkugel zusammen. Sie spürt die Billardkugel nur, wenn sie sie berührt (|b| < R). Bei b = ${fmt(Math.abs(p.b))} wird sie um ${(th * 180 / Math.PI).toFixed(1)}° abgelenkt. Die Geschwindigkeit spielt dabei keine Rolle, und alle Richtungen sind gleich wahrscheinlich.` : rep() ? `Ein α-Teilchen mit ${state.E.toFixed(1)} MeV trifft auf ${TARGET[state.t].name}: Bei einem zentralen Treffer käme es im Abstand ${fmt(p.d)} zum Stillstand. Bei b = ${fmt(Math.abs(p.b))} wird es um ${(th * 180 / Math.PI).toFixed(1)}° abgelenkt.`
+    : `Ein Komet fliegt mit ${state.v.toFixed(0)} km/s an der Sonne vorbei: Die Anziehungskraft krümmt seine Bahn bei b = ${fmt(Math.abs(p.b))} um ${(th * 180 / Math.PI).toFixed(1)}°.`;
+}
+let lastT = performance.now();
+function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; const p = P();
+  if (!document.hidden && state.play && !state.drag) { state.tau += dt * (2.3 * p.W / p.d) / 5; if (state.t0 + state.tau > TMAX + 0.5) state.tau = 0; }
+  render(); requestAnimationFrame(frame); }
+function update() { compute(); HIST = histogram(); }
+
+// ======================================================================
+// Checks
+// ======================================================================
+function checks() {
+  // 1) and 2) a path integrated from very far away, β = b/d = 0.7, repulsive
+  const q = path(0.7, 1e6, 1e6, 1, 0.0005, 400000), thn = Math.atan2(q.vy, q.vx), tha = 2 * Math.atan2(1, 1.4);
+  // 3) the formula dσ/dΩ integrated over 80°–100°, against the count of an even beam
+  const bmax = 3, N = 400000; let c = 0; for (let i = 0; i < N; i++) { const b = bmax * Math.sqrt((i + 0.5) / N), th = 2 * Math.atan2(1, 2 * b); if (th > 80 * Math.PI / 180 && th <= 100 * Math.PI / 180) c++; }
+  let I = 0; const n = 2000, a = 80 * Math.PI / 180, z = 100 * Math.PI / 180; for (let k = 0; k <= n; k++) { const th = a + (z - a) * k / n, w = k === 0 || k === n ? 1 : k % 2 ? 4 : 2; I += w * (1 / 16) / Math.sin(th / 2) ** 4 * 2 * Math.PI * Math.sin(th); } I *= (z - a) / n / 3;
+  // 4) hard sphere: share of an even beam (disc of radius 3 R) scattered into 80°–100°, against the isotropic cross section R²/4
+  let cb = 0; for (let i = 0; i < N; i++) { const b = bmax * Math.sqrt((i + 0.5) / N); if (b < 1) { const th = 2 * Math.acos(b); if (th > 80 * Math.PI / 180 && th <= 100 * Math.PI / 180) cb++; } }
+  showChecks([
+    { name: "Ablenkung: Runge-Kutta-Integration aus einer Entfernung von einer Million d und zurück, b = 0.7 d (abstoßende Kraft)", num: thn * 180 / Math.PI, ana: tha * 180 / Math.PI, f: x => x.toFixed(6) + "°", ref: "2 arctan(d/2b)", tol: 1e-6 },
+    { name: "Kleinster Abstand auf derselben Bahn", num: q.rmin, ana: 0.5 + Math.sqrt(0.25 + 0.49), f: x => x.toFixed(6) + " d", ref: "d/2 + √(d²/4 + b²)", tol: 1e-6 },
+    { name: "Billardkugel: Anteil eines gleichmäßigen Strahls (Kreisscheibe mit Radius 3 R), der in den Winkelbereich 80°–100° zurückgeworfen wird", num: cb / N, ana: 0.25 * 2 * Math.PI * (Math.cos(80 * Math.PI / 180) - Math.cos(100 * Math.PI / 180)) / (Math.PI * 9), f: x => x.toFixed(6), ref: "R²/4 · ΔΩ / (π b_max²)", tol: 1e-3 },
+    { name: "Anteil eines gleichmäßigen Strahls (Kreisscheibe mit Radius 3 d), der in den Winkelbereich 80°–100° gestreut wird", num: c / N, ana: I / (Math.PI * bmax * bmax), f: x => x.toFixed(6), ref: "∫ dσ/dΩ dΩ / (π b_max²)", tol: 1e-3 },
+  ], "Die Zeilen 1 und 2 integrieren die Bewegungsgleichung numerisch. Die Zeilen 3 und 4 zählen die Teilchen eines gleichmäßigen Strahls, die in den Winkelbereich 80° bis 100° gestreut werden, und vergleichen den Anteil mit dem über diesen Richtungsring integrierten Wirkungsquerschnitt: konstant für die Billardkugel, Rutherford-Formel für die 1/r²-Kraft.");
+}
+
+// ======================================================================
+// Interaction
+// ======================================================================
+const scene = $("scene");
+function local(ev) { const r = scene.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+function bFromY(y) { const p = P(), S = G.sc, cy = S.y + S.h / 2 + 6, sc = Math.min(S.w * 0.5, S.h * 0.46) / p.W; return Math.max(-p.bMax, Math.min(p.bMax, (cy - y) / sc)); }
+function setB(v) { if (ball()) state.bb = v; else if (rep()) state.b = v; else state.bc = v; }
+scene.addEventListener("pointerdown", ev => { const [x, y] = local(ev); if (x > G.sc.x + G.sc.w || y > G.sc.y + G.sc.h) return; state.drag = true; setB(bFromY(y)); state.tau = 0; update(); scene.setPointerCapture(ev.pointerId); });
+scene.addEventListener("pointermove", ev => { const [x, y] = local(ev); if (state.drag) { setB(bFromY(y)); compute(); syncSliders(); } else scene.style.cursor = x < G.sc.x + G.sc.w && y < G.sc.y + G.sc.h ? "ns-resize" : "default"; });
+const end = () => { if (state.drag) { state.drag = false; state.tau = 0; update(); } };
+scene.addEventListener("pointerup", end); scene.addEventListener("pointercancel", end);
+const E_OF = v => ball() ? 1 + 9 * v / 1000 : rep() ? 0.5 * Math.pow(60, v / 1000) : 3 * Math.pow(30, v / 1000);   // α: 0.5–30 MeV, comet: 3–90 km/s
+function syncSliders() { const p = P(); $("e").value = ball() ? Math.round(1000 * (state.Rb - 1) / 9) : rep() ? Math.round(1000 * Math.log(state.E / 0.5) / Math.log(60)) : Math.round(1000 * Math.log(state.v / 3) / Math.log(30)); $("b").value = Math.round(1000 * Math.abs(p.b) / p.bMax); }
+$("e").addEventListener("input", e => { if (ball()) state.Rb = E_OF(+e.target.value); else if (rep()) state.E = E_OF(+e.target.value); else state.v = E_OF(+e.target.value); compute(); state.tau = 0; });
+$("b").addEventListener("input", e => { const p = P(); setB(p.bMax * +e.target.value / 1000 * Math.sign(p.b || 1)); compute(); state.tau = 0; });
+for (const id of ["e", "b"]) $(id).addEventListener("change", () => { update(); state.tau = 0; });
+pills("data-mode", m => { state.mode = m; update(); syncSliders(); state.tau = 0; });
+pills("data-t", t => { state.t = t; update(); state.tau = 0; });
+$("go").addEventListener("click", () => { state.tau = 0; });
+$("pause").addEventListener("click", () => { state.play = !state.play; $("pause").textContent = state.play ? "⏸ Pause" : "▶ Abspielen"; $("pause").classList.toggle("on", !state.play); });
+checks(); update(); syncSliders(); G = layout(scene.clientWidth);
+requestAnimationFrame(frame);
+window.VIZ = { state, render, update };
+
+</script>
+</body>
+</html>

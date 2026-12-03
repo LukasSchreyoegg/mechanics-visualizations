@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Der schräge Wurf: Wie weit, wie hoch, wie lange? · Schräger Wurf</title>
+<style>
+  :root { --bg: #0E1626; --panel: #142035; --line: #26324A; --text: #d6d6d6; --dim: #9a9a9a; --track: #4F5D78; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 26px 24px 10px; }
+  h1 { font-size: 22px; font-weight: 500; color: #fff; margin: 0; }
+  .say { color: var(--dim); font-size: 14px; margin: 4px 0 14px; min-height: 42px; }
+  canvas { display: block; width: 100%; }
+  #scene { border-radius: 14px; cursor: grab; touch-action: none; background: #0E1626; }
+  #scene.drag { cursor: grabbing; }
+  .legend { font-size: 12.5px; color: var(--dim); margin-top: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1.25fr 1.1fr; gap: 28px; margin-top: 16px; align-items: start; }
+  @media (max-width: 720px) { .row { grid-template-columns: 1fr; gap: 16px; } }
+  .lab { color: var(--dim); font-size: 12.5px; }
+  .big { color: #fff; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .mid { color: #fff; font-size: 18px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; background: transparent; margin: 8px 0 10px; }
+  input[type=range]:focus { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; margin-top: -6px; box-shadow: none; }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; box-shadow: none; }
+  .pill { display: inline-block; background: transparent; color: var(--text); border: 1px solid var(--track); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; margin: 0 4px 6px 0; }
+  .pill:hover { background: #fff; color: #090E1A; }
+  .pill.on { border-color: #e6e6e6; color: #fff; }
+  .pill.on:hover { color: #090E1A; }
+  .vals { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .vals b { color: #fff; font-weight: 400; }
+  .bar { height: 8px; border-radius: 99px; background: #1A2740; overflow: hidden; margin: 4px 0 8px; }
+  .bar > div { height: 100%; border-radius: 99px; background: #e6e6e6; }
+  .more { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+  details { flex: 0 0 auto; }
+  details[open] { flex-basis: 100%; }
+  details > summary { list-style: none; display: inline-block; border: 1px solid #2E3B59; color: var(--dim); border-radius: 999px; padding: 5px 14px; font-size: 13px; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary:hover, details[open] > summary { border-color: #e6e6e6; color: #fff; }
+  .panel { background: var(--panel); border-radius: 14px; padding: 14px 18px; margin-top: 10px; }
+  .panel p { font-size: 13.5px; }
+  .eq { font-family: "Times New Roman", Times, serif; font-size: 16px; color: #fff; text-align: center; margin: 8px 0; }
+  .eq i, .panel i { font-family: "Times New Roman", Times, serif; font-size: 1.08em; }
+  .crow { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .crow:last-child { border-bottom: none; }
+  .crow .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .crow .v b { color: #fff; font-weight: 400; }
+  .hint { color: var(--dim); font-size: 12px; }
+  footer { color: #7a7a7a; font-size: 12px; max-width: 1100px; margin: 0 auto; padding: 18px 24px 30px; }
+
+  #scene { cursor: crosshair; touch-action: none; }
+  @media (max-width: 600px) { .crow { flex-wrap: wrap; } .crow .v { white-space: normal; text-align: right; margin-left: auto; } .panel { overflow-wrap: anywhere; } }
+</style>
+<style id="language-switch-style">.language-switch{position:fixed;z-index:9999;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));margin:0}.language-switch a{display:inline-block;padding:8px 14px;border:1px solid rgba(200,215,245,.45);border-radius:999px;background:rgba(14,22,38,.94);color:#f4f6fb;text-decoration:none;font:600 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.02em;box-shadow:0 2px 10px rgba(0,0,0,.16);backdrop-filter:blur(8px)}.language-switch a:hover{background:#263653;border-color:#fff}.language-switch a:focus-visible{outline:2px solid #fff;outline-offset:3px}</style></head>
+<body><nav class="language-switch" aria-label="Sprache"><a href="../../../motion/projectile/index.html" hreflang="en" lang="en">English</a></nav>
+<div class="wrap">
+  <h1>Der schräge Wurf: Wie weit, wie hoch, wie lange?</h1>
+  <div class="say" id="say"></div>
+  <canvas id="scene" height="440"></canvas>
+  <div class="legend">Ziehen Sie den Pfeil, um den Wurf einzustellen: Seine Richtung bestimmt den Abwurfwinkel, seine Länge die Anfangsgeschwindigkeit. Ziehen Sie die Plattformkante, um die Abwurfhöhe zu ändern. Markiert sind der höchste Punkt und der Auftreffpunkt. Das Raster zeigt Meter.</div>
+
+  <div class="row">
+    <div>
+      <div class="lab">Startgeschwindigkeit v₀</div>
+      <div class="big" id="vv"></div>
+      <input type="range" id="v" min="0.5" max="40" step="0.5" value="20" aria-label="Startgeschwindigkeit">
+      <div class="lab" style="margin-top:6px">Winkel α <b id="alv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="al" min="0" max="90" step="1" value="45" aria-label="Winkel">
+      <div class="lab" style="margin-top:6px">Starthöhe h <b id="hv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="h" min="0" max="60" step="0.5" value="5" aria-label="Starthöhe">
+    </div>
+    <div>
+      <div class="lab">Aktueller Wurf</div>
+      <div class="vals"><span>Distanz (Reichweite)</span><b id="oR"></b></div>
+      <div class="vals"><span>Zeit in der Luft</span><b id="oT"></b></div>
+      <div class="vals"><span>Zeit bis zum Scheitelpunkt</span><b id="oTt"></b></div>
+      <div class="vals"><span>Scheitelhöhe über dem Boden</span><b id="oH"></b></div>
+      <div class="vals"><span>Geschwindigkeit beim Auftreffen</span><b id="oV"></b></div>
+      <div class="vals"><span>Landewinkel (unterhalb der Horizontalen)</span><b id="oA"></b></div>
+      <div class="lab" id="bestLab" style="margin-top:6px"></div>
+      <div><button class="pill" id="useBest">Optimalen Winkel einstellen</button></div>
+    </div>
+    <div>
+      <div class="lab" >Himmelskörper</div>
+      <div style="margin-top:4px"><button class="pill on" data-planet="earth">Erde</button><button class="pill" data-planet="moon">Mond</button><button class="pill" data-planet="mars">Mars</button></div>
+      <div class="lab" style="margin-top:6px"></div>
+      <div style="margin-top:4px"><button class="pill" id="air">Luftwiderstand</button><button class="pill" id="vec">Geschwindigkeitspfeile</button></div>
+      <div style="margin-top:4px"><button class="pill" id="throw">▶ Werfen</button></div>
+      <div class="lab" id="airLab"></div>
+    </div>
+  </div>
+
+  <div class="more">
+    <details id="how">
+      <summary>Wie es funktioniert</summary>
+      <div class="panel">
+        <p><b>Bedienung.</b> Zielen Sie mit dem Pfeil: Seine Richtung ist der Startwinkel, seine Länge die Startgeschwindigkeit (oder ziehen Sie an eine beliebige Stelle im Bild, um dorthin zu zielen). Ziehen Sie an der Oberseite der Plattform, um die Starthöhe zu ändern. Beim Loslassen wird der Ball geworfen. Die Schieberegler stellen exakte Werte ein.</p>
+        <p><b>Ohne Luftwiderstand.</b> Es wirkt nur die Gewichtskraft, daher gilt <i>a</i><sub>x</sub> = 0 und <i>a</i><sub>y</sub> = −<i>g</i>:</p>
+        <div class="eq"><i>x</i> = <i>v</i><sub>0</sub> cos <i>α</i> · <i>t</i>, &nbsp; <i>y</i> = <i>h</i> + <i>v</i><sub>0</sub> sin <i>α</i> · <i>t</i> − ½<i>gt</i><sup>2</sup></div>
+        <p>Der Scheitelpunkt wird nach <i>t</i><sub>top</sub> = <i>v</i><sub>0</sub> sin <i>α</i>/<i>g</i> erreicht; seine Höhe beträgt <i>h</i> + <i>v</i><sub>0</sub><sup>2</sup> sin<sup>2</sup><i>α</i>/(2<i>g</i>). Die Flugzeit bis zum Auftreffen auf den Boden (<i>y</i> = 0) beträgt</p>
+        <div class="eq"><i>T</i> = [<i>v</i><sub>0</sub> sin <i>α</i> + √(<i>v</i><sub>0</sub><sup>2</sup> sin<sup>2</sup><i>α</i> + 2<i>gh</i>)]/<i>g</i>, &nbsp; <i>R</i> = <i>v</i><sub>0</sub> cos <i>α</i> · <i>T</i></div>
+        <p>Beim Abwurf aus Bodenhöhe (<i>h</i> = 0) gelten <i>T</i> = 2<i>v</i><sub>0</sub> sin <i>α</i>/<i>g</i> und <i>R</i> = <i>v</i><sub>0</sub><sup>2</sup> sin 2<i>α</i>/<i>g</i>. Die Reichweite ist bei 45° maximal; Winkel, die zusammen 90° ergeben, führen zum selben Auftreffpunkt. Bei einem Start aus größerer Höhe ist der optimale Winkel kleiner als 45° und erfüllt tan <i>α</i>* = <i>v</i><sub>0</sub>/√(<i>v</i><sub>0</sub><sup>2</sup> + 2<i>gh</i>). Aus der Energieerhaltung folgt für die Auftreffgeschwindigkeit √(<i>v</i><sub>0</sub><sup>2</sup> + 2<i>gh</i>) – unabhängig vom Abwurfwinkel.</p>
+        <p><b>Mit Luftwiderstand.</b> Die Widerstandskraft eines Balls wächst mit dem Quadrat seiner Geschwindigkeit und wirkt der Bewegungsrichtung entgegen: <b><i>F</i></b> = −½<i>ρ c</i><sub>w</sub><i>A</i> |<b><i>v</i></b>| <b><i>v</i></b>. Dadurch sind die Bewegungen in horizontaler und vertikaler Richtung gekoppelt; eine geschlossene Lösung gibt es nicht. Die Flugbahn wird deshalb schrittweise berechnet. Mit Luftwiderstand steigt der Ball weniger hoch, fällt steiler herab und erreicht eine geringere Reichweite. Der optimale Abwurfwinkel liegt unter 45°. Die gestrichelte Kurve zeigt denselben Wurf ohne Luftwiderstand.</p>
+        <p><b>Modellannahmen.</b> Tennisball mit 57 g Masse und 6,7 cm Durchmesser, <i>c</i><sub>w</sub> = 0,5. Auf der Erde gilt <i>g</i> = 9,81 m/s²; bei einer Luftdichte von 1,2 kg/m³ beträgt die Endgeschwindigkeit 23 m/s. Auf dem Mars gilt <i>g</i> = 3,71 m/s² bei 0,020 kg/m³ Luftdichte, auf dem Mond <i>g</i> = 1,62 m/s² und es gibt keine Luft. Die Bewegung wird mit einem Runge-Kutta-Verfahren 4. Ordnung und einer Schrittweite von 1/240 s berechnet. Drall und Wind bleiben unberücksichtigt. Flugbahnen mit langer Flugzeit werden beschleunigt dargestellt; der Faktor steht in der Szene.</p>
+      </div>
+    </details>
+    <details id="chkBox">
+      <summary id="chkSum">Numerischer Vergleich mit der analytischen Lösung</summary>
+      <div class="panel" id="chk"></div>
+    </details>
+  </div>
+</div>
+<footer><a href="https://github.com/LukasSchreyoegg" style="text-decoration: underline; margin-right: 20px">GitHub</a><a href="mailto:lukas.schreyoegg@tum.de" style="text-decoration: underline">lukas.schreyoegg@tum.de</a></footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const deg = x => x * 180 / Math.PI, rad = x => x * Math.PI / 180;
+const K = 8.9875517923e9, EPS0 = 8.8541878128e-12, MU0 = 1.25663706212e-6;
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+
+// canvas in CSS pixels; the CSS height is remembered once (cv.dataset.h), otherwise it grows on Retina
+function setupCanvas(cv, hCss) {
+  const dpr = window.devicePixelRatio || 1;
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute("height");
+  const w = cv.clientWidth, h = hCss || +cv.dataset.h;
+  cv.style.height = h + "px";
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+let pending = false;
+function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
+window.addEventListener("resize", () => schedule());
+
+// group of pills: one is "on"
+function pills(attr, onPick) {
+  const all = document.querySelectorAll(`[${attr}]`);
+  all.forEach(b => b.addEventListener("click", () => { all.forEach(x => x.classList.toggle("on", x === b)); onPick(b.getAttribute(attr)); schedule(); }));
+}
+function setPill(attr, val) { document.querySelectorAll(`[${attr}]`).forEach(x => x.classList.toggle("on", x.getAttribute(attr) === String(val))); }
+
+// numbers with SI prefixes
+function eng(v, unit, digits = 3) {
+  if (!isFinite(v)) return "–";
+  if (v === 0) return "0 " + unit;
+  const p = [[1e9, "G"], [1e6, "M"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "μ"], [1e-9, "n"], [1e-12, "p"], [1e-15, "f"]];
+  const a = Math.abs(v);
+  for (const [f, s] of p) if (a >= f * 0.9995) return String(parseFloat((v / f).toPrecision(digits))) + " " + s + unit;
+  return v.toExponential(2) + " " + unit;
+}
+const pct = v => (100 * v).toFixed(Math.abs(v) >= 0.0995 || v === 0 ? 1 : 2) + " %";
+
+// check tile: rows {name, num, ana, f (formatter), ref, tol (relative), abs (absolute tolerance)}
+function showChecks(rows, note) {
+  rows.forEach(r => { if (r.pass === undefined) r.pass = Math.abs(r.num - r.ana) <= Math.max(r.abs || 0, (r.tol ?? 1e-6) * Math.abs(r.ana)); });
+  $("chkSum").textContent = "Numerischer Vergleich mit der analytischen Lösung " + (rows.every(r => r.pass) ? "✓" : "✗");
+  $("chk").innerHTML = rows.map(r => `<div class="crow"><span>${r.name}</span><span class="v"><b>${r.f(r.num)}</b> <span class="hint">gegenüber ${r.f(r.ana)} (${r.ref})</span> ${r.pass ? "✓" : "✗"}</span></div>`).join("") +
+    (note ? `<div class="hint" style="margin-top:8px">${note}</div>` : "");
+  return rows;
+}
+
+// text with a halo in the background colour, so it stays readable on top of lines
+function label(ctx, text, x, y, opt = {}) {
+  ctx.font = `${opt.size || 12.5}px ${FONT}`; ctx.textAlign = opt.align || "left";
+  const cw = ctx.canvas.clientWidth, tw = ctx.measureText(text).width, al = opt.align || "left";   // keep the text inside the canvas
+  if (cw) { const x0 = al === "right" ? x - tw : al === "center" ? x - tw / 2 : x; if (x0 < 4) x += 4 - x0; else if (x0 + tw > cw - 4) x -= x0 + tw - (cw - 4); }
+  ctx.save(); ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = opt.bg || "#0E1626"; ctx.strokeText(text, x, y); ctx.restore();
+  ctx.fillStyle = opt.color || "#9a9a9a"; ctx.fillText(text, x, y); ctx.textAlign = "left";
+}
+// small open arrow head at (x, y) pointing along (ux, uy)
+function head(ctx, x, y, ux, uy, s = 5) {
+  const nx = -uy, ny = ux;
+  ctx.beginPath(); ctx.moveTo(x - ux * s + nx * s * 0.75, y - uy * s + ny * s * 0.75); ctx.lineTo(x, y); ctx.lineTo(x - ux * s - nx * s * 0.75, y - uy * s - ny * s * 0.75); ctx.stroke();
+}
+function arrow(ctx, x0, y0, x1, y1, s = 5) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  head(ctx, x1, y1, (x1 - x0) / L, (y1 - y0) / L, Math.min(s, L * 0.5));
+}
+// point charge: positive = white disc with a dark "+", negative = dark disc with a white ring and "−"
+function chargeDisc(ctx, x, y, q, r = 9, ghost = false) {
+  ctx.save();
+  if (ghost) { ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+  else if (q > 0) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); }
+  else { ctx.fillStyle = "#0E1626"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r - 0.8, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = ghost ? "rgba(255,255,255,0.6)" : q > 0 ? "#0E1626" : "#fff"; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+  const a = r * 0.45; ctx.beginPath(); ctx.moveTo(x - a, y); ctx.lineTo(x + a, y); if (q > 0) { ctx.moveTo(x, y - a); ctx.lineTo(x, y + a); } ctx.stroke();
+  ctx.restore();
+}
+// Gauss–Legendre nodes and weights on [-1, 1]
+function gaussLegendre(n) {
+  const x = new Float64Array(n), w = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 0;
+    for (let it = 0; it < 100; it++) {
+      let p1 = 1, p2 = 0;
+      for (let j = 1; j <= n; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; }
+      pp = n * (z * p1 - p2) / (z * z - 1);
+      const z1 = z; z = z1 - p1 / pp; if (Math.abs(z - z1) < 1e-15) break;
+    }
+    x[i] = z; w[i] = 2 / ((1 - z * z) * pp * pp);
+  }
+  return { x, w };
+}
+// integral of f over [a, b] with n Gauss–Legendre points
+const GL = {};
+function integrate(f, a, b, n = 64) {
+  const g = GL[n] || (GL[n] = gaussLegendre(n)); let s = 0;
+  for (let i = 0; i < n; i++) s += g.w[i] * f(0.5 * (b - a) * g.x[i] + 0.5 * (b + a));
+  return 0.5 * (b - a) * s;
+}
+
+
+// ======================================================================
+// Physics
+// ======================================================================
+const PLANETS = { earth: { g: 9.81, rho: 1.2, name: "Erde" }, moon: { g: 1.62, rho: 0, name: "Mond" }, mars: { g: 3.71, rho: 0.020, name: "Mars" } };
+const BALL_A = Math.PI * 0.0335 ** 2, BALL_M = 0.057, CW = 0.5;
+const state = { v: 20, al: 45 * Math.PI / 180, h: 5, planet: "earth", air: false, vec: false, t: 0, flying: false, drag: null, path: null, ghost: null, S: null };
+const par = (o = {}) => { const P = PLANETS[o.planet || state.planet]; return { v: o.v ?? state.v, al: o.al ?? state.al, h: o.h ?? state.h, g: P.g, km: (o.air ?? state.air) ? 0.5 * P.rho * CW * BALL_A / BALL_M : 0 }; };
+// Runge–Kutta path until the ball reaches the ground; apex and landing found between two steps
+function fly(p, dt = 1 / 240) {
+  const acc = (vx, vy) => { const s = p.km ? Math.hypot(vx, vy) : 0; return [-p.km * s * vx, -p.g - p.km * s * vy]; };
+  let x = 0, y = p.h, vx = p.v * Math.cos(p.al), vy = p.v * Math.sin(p.al), t = 0;
+  const P = { x: [x], y: [y], vx: [vx], vy: [vy], dt, T: 0, R: 0, top: { t: 0, x: 0, y: p.h }, vI: [vx, vy], p };
+  if (y <= 1e-12 && vy <= 0) { P.vI = [vx, vy]; return P; }
+  for (let n = 0; n < 400000; n++) {
+    const a1 = acc(vx, vy), a2 = acc(vx + 0.5 * dt * a1[0], vy + 0.5 * dt * a1[1]), a3 = acc(vx + 0.5 * dt * a2[0], vy + 0.5 * dt * a2[1]), a4 = acc(vx + dt * a3[0], vy + dt * a3[1]);
+    const nx = x + dt * (vx + dt / 6 * (a1[0] + a2[0] + a3[0])), ny = y + dt * (vy + dt / 6 * (a1[1] + a2[1] + a3[1]));
+    const nvx = vx + dt / 6 * (a1[0] + 2 * a2[0] + 2 * a3[0] + a4[0]), nvy = vy + dt / 6 * (a1[1] + 2 * a2[1] + 2 * a3[1] + a4[1]);
+    if (vy > 0 && nvy <= 0) { const s = vy / (vy - nvy); P.top = { t: t + s * dt, x: x + s * (nx - x), y: y + vy * s * dt / 2 }; }
+    if (ny < 0) { // landing: solve the cubic Hermite between the two steps for y = 0 (bisection)
+      let a = 0, b = 1; const H = s => { const h00 = 2 * s ** 3 - 3 * s * s + 1, h10 = s ** 3 - 2 * s * s + s, h01 = -2 * s ** 3 + 3 * s * s, h11 = s ** 3 - s * s; return h00 * y + h10 * dt * vy + h01 * ny + h11 * dt * nvy; };
+      for (let k = 0; k < 60; k++) { const m = (a + b) / 2; if (H(m) > 0) a = m; else b = m; }
+      const s = (a + b) / 2; P.T = t + s * dt; P.R = x + s * (nx - x) + 0 * s; P.vI = [vx + s * (nvx - vx), vy + s * (nvy - vy)];
+      // x with Hermite as well (smooth)
+      { const h00 = 2 * s ** 3 - 3 * s * s + 1, h10 = s ** 3 - 2 * s * s + s, h01 = -2 * s ** 3 + 3 * s * s, h11 = s ** 3 - s * s; P.R = h00 * x + h10 * dt * vx + h01 * nx + h11 * dt * nvx; }
+      P.x.push(P.R); P.y.push(0); P.vx.push(P.vI[0]); P.vy.push(P.vI[1]); return P; }
+    x = nx; y = ny; vx = nvx; vy = nvy; t += dt; P.x.push(x); P.y.push(y); P.vx.push(vx); P.vy.push(vy);
+  }
+  return P;
+}
+function at(P, t) { if (t >= P.T) { const n = P.x.length - 1; return { x: P.x[n], y: P.y[n], vx: P.vx[n], vy: P.vy[n] }; }
+  const u = t / P.dt, i = Math.floor(u), s = u - i; return { x: P.x[i] + s * (P.x[i + 1] - P.x[i]), y: P.y[i] + s * (P.y[i + 1] - P.y[i]), vx: P.vx[i] + s * (P.vx[i + 1] - P.vx[i]), vy: P.vy[i] + s * (P.vy[i + 1] - P.vy[i]) }; }
+// exact results without air (used for the numbers when the air is off)
+function exact(p) { const s = Math.sin(p.al), c = Math.cos(p.al), vy = p.v * s, T = (vy + Math.sqrt(vy * vy + 2 * p.g * p.h)) / p.g;
+  return { T, R: p.v * c * T, tt: Math.max(0, vy / p.g), H: p.h + Math.max(0, vy) ** 2 / (2 * p.g), vI: Math.sqrt(p.v * p.v + 2 * p.g * p.h), aI: Math.atan2(Math.sqrt(vy * vy + 2 * p.g * p.h), p.v * c) }; }
+function bestAngle(p) {
+  if (!p.km) return Math.atan(p.v / Math.sqrt(p.v * p.v + 2 * p.g * p.h));
+  const R = a => fly(Object.assign({}, p, { al: a }), 1 / 120).R; let a = 0, b = Math.PI / 2, r = 0.618034, c = b - r * (b - a), d = a + r * (b - a), fc = R(c), fd = R(d);
+  for (let k = 0; k < 30; k++) { if (fc > fd) { b = d; d = c; fd = fc; c = b - r * (b - a); fc = R(c); } else { a = c; c = d; fc = fd; d = a + r * (b - a); fd = R(d); } }
+  return 0.5 * (a + b);
+}
+function recompute() { const p = par(); state.path = fly(p); state.ghost = p.km ? fly(Object.assign({}, p, { km: 0 })) : null; state.best = bestAngle(p); }
+function throwIt() { state.t = 0; state.flying = true; }
+
+// ======================================================================
+// Drawing
+// ======================================================================
+let G = null;
+const nice = x => { const e = Math.pow(10, Math.floor(Math.log10(x))), m = x / e; return (m < 1.5 ? 1 : m < 3.5 ? 2 : m < 7.5 ? 5 : 10) * e; };
+function bounds() { let X = 5, Y = Math.max(3, state.h); const add = P => { X = Math.max(X, P.R, P.top.x); Y = Math.max(Y, P.top.y, P.p.h); };
+  add(state.path); if (state.ghost) add(state.ghost); return [X, Y]; }
+function layout(w) { const narrow = w < 640, H = narrow ? 320 : 440, xL = narrow ? 40 : 54, yG = H - (narrow ? 40 : 42), top = narrow ? 30 : 34, [X, Y] = bounds();
+  const target = Math.min((w - xL - (narrow ? 14 : 30)) / (X * 1.04), (yG - top) / (Y * 1.1));
+  if (!state.S || state.lastW !== w) { state.S = target; state.lastW = w; } state.Starget = target;
+  return { w, H, narrow, xL, yG, S: state.S, KV: narrow ? 2.6 : 3.6 }; }
+const PX = x => G.xL + x * G.S, PY = y => G.yG - y * G.S;
+function dots(ctx, P, t0, t1, alpha, dash = false) {
+  ctx.save(); if (dash) { ctx.setLineDash([5, 5]); ctx.lineWidth = 1; ctx.strokeStyle = `rgba(255,255,255,${alpha})`; } else { ctx.setLineDash([0, 8]); ctx.lineCap = "round"; ctx.lineWidth = 2.6; ctx.strokeStyle = `rgba(255,255,255,${alpha})`; }
+  ctx.beginPath(); const i0 = Math.floor(t0 / P.dt), i1 = Math.min(P.x.length - 1, Math.ceil(t1 / P.dt)); let first = true;
+  const s0 = at(P, t0); ctx.moveTo(PX(s0.x), PY(s0.y)); for (let i = i0 + 1; i <= i1; i++) { const tt = Math.min(i * P.dt, t1); const s = i * P.dt <= t1 ? { x: P.x[i], y: P.y[i] } : at(P, t1); ctx.lineTo(PX(s.x), PY(s.y)); } ctx.stroke(); ctx.restore();
+}
+function drawScene() {
+  const cv = $("scene"); G = layout(cv.clientWidth); const g = G, { ctx, w, h } = setupCanvas(cv, g.H), P = state.path;
+  const lab = (s, x, y, o = {}) => label(ctx, s, x, y, Object.assign({ size: 11.5, bg: "rgba(14,22,38,0.85)" }, o));
+  // grid and axes (metres)
+  const st = nice(85 / g.S); ctx.lineWidth = 1;
+  for (let x = st; PX(x) < w; x += st) { ctx.strokeStyle = "#162238"; ctx.beginPath(); ctx.moveTo(PX(x), 0); ctx.lineTo(PX(x), g.yG); ctx.stroke(); }
+  for (let y = st; PY(y) > 8; y += st) { ctx.strokeStyle = "#162238"; ctx.beginPath(); ctx.moveTo(g.xL, PY(y)); ctx.lineTo(w, PY(y)); ctx.stroke(); lab(String(+y.toFixed(6)), g.xL - 16, PY(y) + 4, { align: "right", size: 10.5 }); }
+  lab("m", g.xL - 16, g.yG + 15, { align: "right", size: 10.5 });
+  ctx.fillStyle = "#162137"; ctx.fillRect(0, g.yG, w, h - g.yG); ctx.strokeStyle = "#3A4A66"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, g.yG); ctx.lineTo(w, g.yG); ctx.stroke();
+  for (let x = st; PX(x) < w; x += st) lab(String(+x.toFixed(6)), PX(x), g.yG + 15, { align: "center", size: 10.5 });
+  // platform (drag its top)
+  const yh = PY(state.h); ctx.fillStyle = "#18233A"; ctx.strokeStyle = state.drag === "h" ? "#fff" : "#3A4A66"; ctx.lineWidth = 1.2; ctx.fillRect(g.xL - 12, yh, 12, g.yG - yh); ctx.strokeRect(g.xL - 12, yh, 12, g.yG - yh);
+  ctx.fillStyle = state.drag === "h" ? "#fff" : "#9a9a9a"; ctx.fillRect(g.xL - 14, yh - 2, 16, 3);
+  if (state.h > 0 && g.yG - yh > 16) lab(`h = ${state.h.toFixed(1)} m`, g.xL + 6, (yh + g.yG) / 2 + 4, { color: "#d6d6d6" });
+  // this throw: predicted path, flown part, ghost without air
+  if (state.ghost) dots(ctx, state.ghost, 0, state.ghost.T, 0.3, true);
+  dots(ctx, P, 0, P.T, 0.16); const tf = state.flying || state.t > 0 ? Math.min(state.t, P.T) : 0; if (tf > 0) dots(ctx, P, 0, tf, 0.5);
+  if (P.top.y > state.h + 1e-6 && P.T > 0) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(PX(P.top.x), PY(P.top.y), 4, 0, 2 * Math.PI); ctx.stroke();
+    lab(`Scheitelpunkt: ${P.top.y.toFixed(1)} m nach ${P.top.t.toFixed(2)} s`, PX(P.top.x), PY(P.top.y) - 12, { align: "center", color: "#fff" }); }
+  if (P.T > 0) { const x = PX(P.R); ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, g.yG - 7); ctx.lineTo(x, g.yG + 5); ctx.stroke();
+    lab(`${P.R.toFixed(1)} m nach ${P.T.toFixed(2)} s`, x, g.yG - 14, { align: x > w - 120 ? "right" : x < g.xL + 100 ? "left" : "center", color: "#fff" }); }
+  // the ball and its velocity
+  const b = at(P, tf); const bx = PX(b.x), by = PY(b.y);
+  if (state.vec) { const k = g.KV; ctx.save(); ctx.setLineDash([4, 3]); ctx.strokeStyle = "rgba(255,255,255,0.75)"; ctx.lineWidth = 1.3;
+      if (Math.abs(b.vx) * k > 6) arrow(ctx, bx, by, bx + b.vx * k, by, 6); if (Math.abs(b.vy) * k > 6) arrow(ctx, bx, by, bx, by - b.vy * k, 6); ctx.restore();
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; if (Math.hypot(b.vx, b.vy) * k > 6) arrow(ctx, bx, by, bx + b.vx * k, by - b.vy * k, 7);
+    if (Math.abs(b.vx) * k > 18) lab(`vₓ = ${b.vx.toFixed(1)}`, bx + b.vx * k / 2, by + 14, { align: "center", size: 11 });
+    if (Math.abs(b.vy) * k > 18) lab(`v_y = ${b.vy.toFixed(1)}`, bx + 6, by - b.vy * k / 2, { size: 11 });
+    lab(`v = ${Math.hypot(b.vx, b.vy).toFixed(1)} m/s`, bx + b.vx * k + 8, by - b.vy * k - 6, { color: "#fff", size: 11 }); }
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(bx, by, 5.5, 0, 2 * Math.PI); ctx.fill();
+  // launch arrow: direction = angle, length = speed
+  const x0 = PX(0), y0 = PY(state.h), L = state.v * g.KV, tx = x0 + L * Math.cos(state.al), ty = y0 - L * Math.sin(state.al);
+  if (!state.flying || state.t === 0 || state.drag) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; arrow(ctx, x0, y0, tx, ty, 7); }
+  else { ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1.6; arrow(ctx, x0, y0, tx, ty, 6); }
+  ctx.strokeStyle = state.drag === "aim" ? "#fff" : "rgba(255,255,255,0.55)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(tx, ty, 9, 0, 2 * Math.PI); ctx.stroke();
+  ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = "#4F5D78"; ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x0 + 34, y0); ctx.stroke(); ctx.restore();
+  ctx.strokeStyle = "#9a9a9a"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x0, y0, 26, Math.min(0, -state.al), Math.max(0, -state.al)); ctx.stroke();
+  lab(`${(state.al * 180 / Math.PI).toFixed(0)}°`, x0 + 36 * Math.cos(state.al / 2), y0 - 36 * Math.sin(state.al / 2) + 4, { color: "#fff", align: "left" });
+  lab(`${state.v.toFixed(1)} m/s`, tx + 12, ty - 10, { color: "#fff" });
+  // time
+  const fast = playRate(); lab(`t = ${tf.toFixed(2)} s` + (fast > 1.01 ? `  (mit Faktor ${fast.toFixed(1)} beschleunigt)` : ""), w - 8, 16, { align: "right", color: "#d6d6d6" });
+}
+const playRate = () => Math.max(1, state.path.T / 7);
+function render() {
+  drawScene();
+  const p = par(), P = state.path, E = exact(p), useE = !p.km, d = x => (x * 180 / Math.PI).toFixed(1) + "°";
+  $("vv").textContent = state.v.toFixed(1) + " m/s"; $("alv").textContent = (state.al * 180 / Math.PI).toFixed(0) + "°"; $("hv").textContent = state.h.toFixed(1) + " m";
+  $("v").value = state.v; $("al").value = Math.round(state.al * 180 / Math.PI); $("h").value = state.h;
+  const T = useE ? E.T : P.T, R = useE ? E.R : P.R, tt = useE ? E.tt : (P.top.y > p.h ? P.top.t : 0), H = useE ? E.H : Math.max(p.h, P.top.y);
+  const vI = useE ? E.vI : Math.hypot(...P.vI), aI = useE ? E.aI : Math.atan2(-P.vI[1], P.vI[0]);
+  $("oR").textContent = R.toFixed(2) + " m"; $("oT").textContent = T.toFixed(2) + " s"; $("oTt").textContent = tt > 0 ? tt.toFixed(2) + " s" : "0 s (es beginnt oben)";
+  $("oH").textContent = H.toFixed(2) + " m"; $("oV").textContent = vI.toFixed(1) + " m/s"; $("oA").textContent = d(aI);
+  $("bestLab").textContent = `Größte Wurfweite bei dieser Geschwindigkeit und Starthöhe: ${d(state.best)}${p.km ? " (mit Luftwiderstand)" : ""}`;
+  $("airLab").textContent = state.planet === "moon" ? "Der Mond hat keine Luft." : state.air ? `Luftwiderstand ∝ v² bei einem Tennisball (${PLANETS[state.planet].name}). Gestrichelt ist derselbe Wurf ohne Luftwiderstand.` : "";
+  $("say").textContent = "Zielen Sie mit dem Pfeil: Seine Richtung ist der Winkel, seine Länge die Geschwindigkeit. Ziehen Sie an der Oberseite der Plattform, um die Höhe zu ändern, und lassen Sie sie dann los, um zu werfen. Die unten aufgeführten Zahlen gehören zum abgebildeten Wurf.";
+}
+let lastT = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!document.hidden && G && state.Starget) state.S += (state.Starget - state.S) * Math.min(1, dt / 0.3);
+  if (!document.hidden && state.flying && !state.drag) { state.t += dt * playRate(); if (state.t >= state.path.T) { state.t = state.path.T; state.flying = false; } }
+  render(); requestAnimationFrame(frame);
+}
+
+// ======================================================================
+// Checks
+// ======================================================================
+function checks() {
+  const p = { v: 20, al: 30 * Math.PI / 180, h: 15, g: 9.81, km: 0 }, P = fly(p, 1 / 480), E = exact(p);
+  const pb = { v: 20, al: 0, h: 15, g: 9.81, km: 0 }, scan = a => fly(Object.assign({}, pb, { al: a }), 1 / 480).R;
+  let a = 0, b = 1.2, r = 0.618034, c = b - r * (b - a), dd = a + r * (b - a), fc = scan(c), fd = scan(dd);
+  for (let k = 0; k < 40; k++) { if (fc > fd) { b = dd; dd = c; fd = fc; c = b - r * (b - a); fc = scan(c); } else { a = c; c = dd; fc = fd; dd = a + r * (b - a); fd = scan(dd); } }
+  const aNum = (a + b) / 2, aAna = Math.atan(20 / Math.sqrt(400 + 2 * 9.81 * 15));
+  // a tennis ball falling from rest with drag ∝ v² approaches v_T tanh(g t / v_T)
+  const km = 0.5 * 1.2 * CW * BALL_A / BALL_M, vT = Math.sqrt(9.81 / km), F = fly({ v: 0, al: -Math.PI / 2, h: 300, g: 9.81, km }, 1 / 960), s3 = at(F, 3);
+  showChecks([
+    { name: "Reichweite von 15 m bei 20 m/s und 30° (Runge–Kutta)", num: P.R, ana: E.R, f: x => x.toFixed(6) + " m", ref: "v₀ cos α · T", tol: 1e-7 },
+    { name: "Zeit in der Luft für denselben Wurf", num: P.T, ana: E.T, f: x => x.toFixed(6) + " s", ref: "[v₀ sin α + √(v₀² sin²α + 2gh)]/g", tol: 1e-7 },
+    { name: "Landegeschwindigkeit (Energieerhaltung)", num: Math.hypot(...P.vI), ana: E.vI, f: x => x.toFixed(6) + " m/s", ref: "√(v₀² + 2gh)", tol: 1e-7 },
+    { name: "Bester Winkel ab 15 m bei 20 m/s, durch Durchsuchen der berechneten Bereiche", num: aNum * 180 / Math.PI, ana: aAna * 180 / Math.PI, f: x => x.toFixed(4) + "°", ref: "tan α* = v₀/√(v₀² + 2gh)", tol: 1e-5 },
+    { name: "Mit Luft: Geschwindigkeit nach Fall 3 s aus dem Ruhezustand", num: -s3.vy, ana: vT * Math.tanh(9.81 * 3 / vT), f: x => x.toFixed(6) + " m/s", ref: "v_T tanh(gt/v_T)", tol: 1e-6 },
+  ], "Die Wege werden Schritt für Schritt mit Runge–Kutta integriert; Der Landepunkt liegt zwischen den letzten beiden Stufen. Ohne Luft ergeben sich die Zahlen unter dem Bild aus den exakten Formeln, mit Luft aus dem berechneten Weg. Der beste Winkel mit Luft wird auf die gleiche Weise wie in Zeile 4 ermittelt, indem die berechneten Bereiche durchsucht werden.");
+}
+
+// ======================================================================
+// Interaction
+// ======================================================================
+const scene = $("scene");
+function local(ev) { const r = scene.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+function aimAt(x, y) { const dx = x - PX(0), dy = PY(state.h) - y; let a = Math.atan2(dy, Math.max(dx, 0.001)); a = Math.max(0, Math.min(90, a * 180 / Math.PI)); state.al = Math.round(a) * Math.PI / 180;
+  state.v = Math.max(0.5, Math.min(40, Math.round(2 * Math.hypot(dx, dy) / G.KV) / 2)); recompute(); }
+scene.addEventListener("pointerdown", ev => { const [x, y] = local(ev);
+  state.drag = Math.hypot(x - (G.xL - 6), y - PY(state.h)) < 18 ? "h" : "aim"; state.flying = false; state.t = 0;
+  if (state.drag === "aim") aimAt(x, y); scene.setPointerCapture(ev.pointerId); });
+scene.addEventListener("pointermove", ev => { const [x, y] = local(ev);
+  if (state.drag === "h") { state.h = Math.max(0, Math.min(60, Math.round(2 * (G.yG - y) / G.S) / 2)); recompute(); }
+  else if (state.drag === "aim") aimAt(x, y);
+  else scene.style.cursor = Math.hypot(x - (G.xL - 6), y - PY(state.h)) < 18 ? "ns-resize" : "crosshair"; });
+const end = () => { if (state.drag) { state.drag = null; throwIt(); } };
+scene.addEventListener("pointerup", end); scene.addEventListener("pointercancel", end);
+$("v").addEventListener("input", e => { state.v = +e.target.value; recompute(); state.flying = false; state.t = 0; });
+$("al").addEventListener("input", e => { state.al = +e.target.value * Math.PI / 180; recompute(); state.flying = false; state.t = 0; });
+$("h").addEventListener("input", e => { state.h = +e.target.value; recompute(); state.flying = false; state.t = 0; });
+for (const id of ["v", "al", "h"]) $(id).addEventListener("change", throwIt);
+pills("data-planet", pl => { state.planet = pl; recompute(); throwIt(); });
+const toggle = (id, key, after) => $(id).addEventListener("click", () => { state[key] = !state[key]; $(id).classList.toggle("on", state[key]); if (after) after(); });
+toggle("air", "air", () => { recompute(); throwIt(); }); toggle("vec", "vec");
+$("throw").addEventListener("click", throwIt);
+$("useBest").addEventListener("click", () => { state.al = Math.round(state.best * 180 / Math.PI * 10) / 10 * Math.PI / 180; recompute(); throwIt(); });
+checks(); recompute(); G = layout($("scene").clientWidth); throwIt();
+requestAnimationFrame(frame);
+window.VIZ = { state, render, recompute, throwIt, fly };
+
+</script>
+</body>
+</html>

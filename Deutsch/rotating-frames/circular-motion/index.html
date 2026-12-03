@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Von einem Drehrahmen aus gesehen: ein Ball auf einer Schnur, ein Ball über einem Drehteller · Kreisbewegung</title>
+<style>
+  :root { --bg: #0E1626; --panel: #142035; --line: #26324A; --text: #d6d6d6; --dim: #9a9a9a; --track: #4F5D78; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 26px 24px 10px; }
+  h1 { font-size: 22px; font-weight: 500; color: #fff; margin: 0; }
+  .say { color: var(--dim); font-size: 14px; margin: 4px 0 14px; min-height: 42px; }
+  canvas { display: block; width: 100%; }
+  #scene { border-radius: 14px; cursor: grab; touch-action: none; background: #0E1626; }
+  #scene.drag { cursor: grabbing; }
+  .legend { font-size: 12.5px; color: var(--dim); margin-top: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1.25fr 1.1fr; gap: 28px; margin-top: 16px; align-items: start; }
+  @media (max-width: 720px) { .row { grid-template-columns: 1fr; gap: 16px; } }
+  .lab { color: var(--dim); font-size: 12.5px; }
+  .big { color: #fff; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .mid { color: #fff; font-size: 18px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; background: transparent; margin: 8px 0 10px; }
+  input[type=range]:focus { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; margin-top: -6px; box-shadow: none; }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; box-shadow: none; }
+  .pill { display: inline-block; background: transparent; color: var(--text); border: 1px solid var(--track); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; margin: 0 4px 6px 0; }
+  .pill:hover { background: #fff; color: #090E1A; }
+  .pill.on { border-color: #e6e6e6; color: #fff; }
+  .pill.on:hover { color: #090E1A; }
+  .vals { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .vals b { color: #fff; font-weight: 400; }
+  .bar { height: 8px; border-radius: 99px; background: #1A2740; overflow: hidden; margin: 4px 0 8px; }
+  .bar > div { height: 100%; border-radius: 99px; background: #e6e6e6; }
+  .more { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+  details { flex: 0 0 auto; }
+  details[open] { flex-basis: 100%; }
+  details > summary { list-style: none; display: inline-block; border: 1px solid #2E3B59; color: var(--dim); border-radius: 999px; padding: 5px 14px; font-size: 13px; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary:hover, details[open] > summary { border-color: #e6e6e6; color: #fff; }
+  .panel { background: var(--panel); border-radius: 14px; padding: 14px 18px; margin-top: 10px; }
+  .panel p { font-size: 13.5px; }
+  .eq { font-family: "Times New Roman", Times, serif; font-size: 16px; color: #fff; text-align: center; margin: 8px 0; }
+  .eq i, .panel i { font-family: "Times New Roman", Times, serif; font-size: 1.08em; }
+  .crow { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .crow:last-child { border-bottom: none; }
+  .crow .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .crow .v b { color: #fff; font-weight: 400; }
+  .hint { color: var(--dim); font-size: 12px; }
+  footer { color: #7a7a7a; font-size: 12px; max-width: 1100px; margin: 0 auto; padding: 18px 24px 30px; }
+
+  @media (max-width: 600px) { .crow { flex-wrap: wrap; } .crow .v { white-space: normal; text-align: right; margin-left: auto; } .panel { overflow-wrap: anywhere; } }
+</style>
+<style id="language-switch-style">.language-switch{position:fixed;z-index:9999;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));margin:0}.language-switch a{display:inline-block;padding:8px 14px;border:1px solid rgba(200,215,245,.45);border-radius:999px;background:rgba(14,22,38,.94);color:#f4f6fb;text-decoration:none;font:600 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.02em;box-shadow:0 2px 10px rgba(0,0,0,.16);backdrop-filter:blur(8px)}.language-switch a:hover{background:#263653;border-color:#fff}.language-switch a:focus-visible{outline:2px solid #fff;outline-offset:3px}</style></head>
+<body><nav class="language-switch" aria-label="Sprache"><a href="../../../rotating-frames/circular-motion/index.html" hreflang="en" lang="en">English</a></nav>
+<div class="wrap">
+  <h1>Von einem Drehrahmen aus gesehen: ein Ball auf einer Schnur, ein Ball über einem Drehteller</h1>
+  <div class="say" id="say"></div>
+  <canvas id="scene" height="440"></canvas>
+  <div class="legend">Links: von außen gesehen (der Raum). Rechts: das Gleiche beim Vorwärtsdrehen, mit der Hand oder mit der Drehscheibe; Die Kreuze sind feste Markierungen im Raum. An der Schnur können Sie den Ball im linken Bild ziehen, um die Länge zu ändern.</div>
+
+  <div class="row">
+    <div>
+      <div class="lab" id="vLab">Geschwindigkeit des Balls v</div>
+      <div class="big" id="vv"></div>
+      <input type="range" id="v" min="0.5" max="8" step="0.1" value="3" aria-label="Geschwindigkeit">
+      <div class="lab" style="margin-top:6px"><span id="rLab">Länge der Saite r</span> <b id="rv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="r" min="0.2" max="2" step="0.05" value="1.2" aria-label="Radius">
+      <div class="lab" style="margin-top:6px">Masse des Balls m <b id="mv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="m" min="0.05" max="2" step="0.05" value="0.2" aria-label="Masse">
+      <div id="tBox" style="display:none"><div class="lab" style="margin-top:6px">Drehteller: Umdrehungen pro Minute <b id="rpmv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="rpm" min="1" max="40" step="0.5" value="12" aria-label="Umdrehungen pro Minute">
+      <div class="lab" style="margin-top:6px">Wurfrichtung (0° = in der Mitte, + nach links) <b id="dirv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="dir" min="-80" max="80" step="1" value="0" aria-label="Wurfrichtung"></div>
+    </div>
+    <div>
+      <div class="lab">Zahlen</div>
+      <div id="sNums">
+      <div class="vals"><span>Winkelgeschwindigkeit ω = v/r</span><b id="ow"></b></div>
+      <div class="vals"><span>eine Umdrehung T = 2πr/v</span><b id="oT"></b></div>
+      <div class="vals"><span>Umdrehungen pro Minute</span><b id="of"></b></div>
+      <div class="vals"><span>Beschleunigung zur Mitte v²/r = ω²r</span><b id="oa"></b></div>
+      <div class="vals"><span>Zug der Saite F = mv²/r</span><b id="oF"></b></div>
+      <div class="vals"><span>Drehimpuls L = mrv</span><b id="oL"></b></div>
+      <div class="vals" id="cutRow"><span>seit dem Schnitt: Zeit, Entfernung von der Hand</span><b id="oc"></b></div>
+      </div>
+      <div id="tNums" style="display:none">
+      <div class="vals"><span>Drehteller: ω, eine Umdrehung</span><b id="tw"></b></div>
+      <div class="vals"><span>Geschwindigkeit des Randes ωR</span><b id="tr"></b></div>
+      <div class="vals"><span>Ball vom Raum aus gesehen (Wurf + Rand)</span><b id="tl"></b></div>
+      <div class="vals"><span>kommt der Mitte am nächsten</span><b id="tc"></b></div>
+      <div class="vals"><span>Zeit, bis er den Drehteller verlässt</span><b id="tt"></b></div>
+      <div class="vals"><span>Corioliskraft 2mωv′ beim Wurf</span><b id="tf"></b></div>
+      </div>
+    </div>
+    <div>
+      <div class="lab">Der Ball</div>
+      <div style="margin-top:4px"><button class="pill on" data-mode="string">auf einer Schnur</button><button class="pill" data-mode="table">über einen Plattenteller geworfen</button></div>
+      <div style="margin-top:4px" id="sBtns"><button class="pill" id="cut">✂ Schneiden Sie die Schnur durch</button><button class="pill" id="reset">↻ Nochmals binden</button></div>
+      <div style="margin-top:4px;display:none" id="tBtns"><button class="pill" id="throw">▶ Erneut werfen</button></div>
+      <div class="lab" style="margin-top:6px"></div>
+      <div style="margin-top:4px"><button class="pill on" id="sv">Geschwindigkeit</button><button class="pill on" id="sf">Kräfte</button><button class="pill" id="sa">Beschleunigung</button></div>
+      <div style="margin-top:4px"><button class="pill on" data-rate="1">Echtzeit</button><button class="pill" data-rate="0.25">¼ Geschwindigkeit</button><button class="pill" id="pause">⏸ Pause</button></div>
+    </div>
+  </div>
+
+  <div class="more">
+    <details id="how">
+      <summary>Wie es funktioniert</summary>
+      <div class="panel">
+        <p><b>Bedienung.</b> Stellen Sie die Geschwindigkeit, die Länge der Schnur und die Masse ein; alternativ können Sie den Ball im linken Bild ziehen. Schneiden Sie die Schnur durch und vergleichen Sie die beiden Ansichten. Mit „Wieder befestigen“ starten Sie erneut. Links sehen Sie die Bewegung aus dem ruhenden Raumbezugssystem. Rechts sehen Sie sie aus dem mit der Hand rotierenden Bezugssystem, in dem die Schnur stets nach rechts zeigt. Die Kreuze markieren feste Punkte im Raum und scheinen sich im rotierenden Bild rückwärts zu bewegen.</p>
+        <p><b>Von außen gesehen.</b> Die Geschwindigkeit bleibt gleich, aber die Richtung der Geschwindigkeit ändert sich, sodass der Ball zur Mitte hin beschleunigt wird, <i>a</i> = <i>v</i><sup>2</sup>/<i>r</i> = <i>ω</i><sup>2</sup><i>r</i>. Die einzige Kraft ist der Zug an der Schnur, <i>F</i> = <i>mv</i><sup>2</sup>/<i>r</i>. Wenn die Schnur durchtrennt wird, wirkt keine Kraft mehr: Der Ball fliegt geradlinig entlang der Tangente mit der Geschwindigkeit, die er in diesem Moment hatte. Sein Drehimpuls um die Hand, <i>L</i> = <i>mrv</i>, bleibt gleich, ebenso wie seine Geschwindigkeit.</p>
+        <p><b>Im Bezugssystem der rotierenden Hand.</b> Das rechte Bild dreht sich gemeinsam mit der Hand. Die Schnur zeigt deshalb immer nach vorn, und der Werfer steht auf der Drehscheibe stets unten. Die Markierungen im Raum bewegen sich scheinbar rückwärts. Während die Schnur gespannt ist, ruht der Ball in diesem Bezugssystem, obwohl die Schnur an ihm zieht. Damit Newtons Bewegungsgleichung auch im rotierenden System gilt, führt man die nach außen gerichtete Zentrifugalkraft mω²r ein. Nach dem Durchtrennen der Schnur bewegt sich der Ball in diesem System auf einer gekrümmten Bahn nach außen. Ein Körper, der sich relativ zum rotierenden System bewegt, erfährt außerdem die Corioliskraft −2mω × v′. Im rotierenden Bezugssystem gilt:</p>
+        <div class="eq"><i>m</i><b><i>a</i></b>′ = <b><i>F</i></b> + <i>mω</i><sup>2</sup><b><i>r</i></b>′ − 2<i>m</i><b><i>ω</i></b> × <b><i>v</i></b>′</div>
+        <p>Für konstantes ω und eine Bewegung in der Ebene gilt diese Beziehung. Scheinkräfte treten nur in der rotierenden Beschreibung auf; im ruhenden Raumbezugssystem wirkt nach dem Durchtrennen keine Kraft mehr auf den Ball. Beide Bilder zeigen dieselbe Bewegung aus verschiedenen Bezugssystemen.</p>
+        <p><b>Wurf von einer rotierenden Scheibe.</b> Wirft eine Person am Rand einer rotierenden Scheibe einen Ball zur Mitte, erscheint seine Bahn aus Sicht des Raums geradlinig. Der Ball behält jedoch die seitliche Geschwindigkeit ωR des Scheibenrands und verfehlt deshalb die Mitte, während sich die Person weiterdreht. Aus Sicht der Scheibe krümmt sich die Bahn nach rechts, wenn sich die Scheibe gegen den Uhrzeigersinn dreht. Ursache sind Coriolis- und Zentrifugalkraft. Ähnliche Effekte treten bei einem Ball auf einem Karussell, bei großräumigen Luftströmungen und beim Foucaultschen Pendel auf.</p>
+        <p><b>Modell und Grenzen.</b> Dargestellt ist eine Kugel an einer masselosen Schnur, die sich in einer horizontalen Ebene bewegt; die Szene zeigt sie von oben. Die Schwerkraft ist nicht eingezeichnet. Nach dem Durchtrennen dreht sich die Hand mit derselben Winkelgeschwindigkeit ω weiter. Auf der Drehscheibe gleitet die Kugel reibungsfrei und rollt nicht. Im ruhenden Bezugssystem wirkt nach dem Schnitt keine Kraft auf sie.</p>
+      </div>
+    </details>
+    <details id="chkBox">
+      <summary id="chkSum">Numerischer Vergleich mit der analytischen Lösung</summary>
+      <div class="panel" id="chk"></div>
+    </details>
+  </div>
+</div>
+<footer><a href="https://github.com/LukasSchreyoegg" style="text-decoration: underline; margin-right: 20px">GitHub</a><a href="mailto:lukas.schreyoegg@tum.de" style="text-decoration: underline">lukas.schreyoegg@tum.de</a></footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const deg = x => x * 180 / Math.PI, rad = x => x * Math.PI / 180;
+const K = 8.9875517923e9, EPS0 = 8.8541878128e-12, MU0 = 1.25663706212e-6;
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+
+// canvas in CSS pixels; the CSS height is remembered once (cv.dataset.h), otherwise it grows on Retina
+function setupCanvas(cv, hCss) {
+  const dpr = window.devicePixelRatio || 1;
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute("height");
+  const w = cv.clientWidth, h = hCss || +cv.dataset.h;
+  cv.style.height = h + "px";
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+let pending = false;
+function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
+window.addEventListener("resize", () => schedule());
+
+// group of pills: one is "on"
+function pills(attr, onPick) {
+  const all = document.querySelectorAll(`[${attr}]`);
+  all.forEach(b => b.addEventListener("click", () => { all.forEach(x => x.classList.toggle("on", x === b)); onPick(b.getAttribute(attr)); schedule(); }));
+}
+function setPill(attr, val) { document.querySelectorAll(`[${attr}]`).forEach(x => x.classList.toggle("on", x.getAttribute(attr) === String(val))); }
+
+// numbers with SI prefixes
+function eng(v, unit, digits = 3) {
+  if (!isFinite(v)) return "–";
+  if (v === 0) return "0 " + unit;
+  const p = [[1e9, "G"], [1e6, "M"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "μ"], [1e-9, "n"], [1e-12, "p"], [1e-15, "f"]];
+  const a = Math.abs(v);
+  for (const [f, s] of p) if (a >= f * 0.9995) return String(parseFloat((v / f).toPrecision(digits))) + " " + s + unit;
+  return v.toExponential(2) + " " + unit;
+}
+const pct = v => (100 * v).toFixed(Math.abs(v) >= 0.0995 || v === 0 ? 1 : 2) + " %";
+
+// check tile: rows {name, num, ana, f (formatter), ref, tol (relative), abs (absolute tolerance)}
+function showChecks(rows, note) {
+  rows.forEach(r => { if (r.pass === undefined) r.pass = Math.abs(r.num - r.ana) <= Math.max(r.abs || 0, (r.tol ?? 1e-6) * Math.abs(r.ana)); });
+  $("chkSum").textContent = "Numerischer Vergleich mit der analytischen Lösung " + (rows.every(r => r.pass) ? "✓" : "✗");
+  $("chk").innerHTML = rows.map(r => `<div class="crow"><span>${r.name}</span><span class="v"><b>${r.f(r.num)}</b> <span class="hint">gegenüber ${r.f(r.ana)} (${r.ref})</span> ${r.pass ? "✓" : "✗"}</span></div>`).join("") +
+    (note ? `<div class="hint" style="margin-top:8px">${note}</div>` : "");
+  return rows;
+}
+
+// text with a halo in the background colour, so it stays readable on top of lines
+function label(ctx, text, x, y, opt = {}) {
+  ctx.font = `${opt.size || 12.5}px ${FONT}`; ctx.textAlign = opt.align || "left";
+  const cw = ctx.canvas.clientWidth, tw = ctx.measureText(text).width, al = opt.align || "left";   // keep the text inside the canvas
+  if (cw) { const x0 = al === "right" ? x - tw : al === "center" ? x - tw / 2 : x; if (x0 < 4) x += 4 - x0; else if (x0 + tw > cw - 4) x -= x0 + tw - (cw - 4); }
+  ctx.save(); ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = opt.bg || "#0E1626"; ctx.strokeText(text, x, y); ctx.restore();
+  ctx.fillStyle = opt.color || "#9a9a9a"; ctx.fillText(text, x, y); ctx.textAlign = "left";
+}
+// small open arrow head at (x, y) pointing along (ux, uy)
+function head(ctx, x, y, ux, uy, s = 5) {
+  const nx = -uy, ny = ux;
+  ctx.beginPath(); ctx.moveTo(x - ux * s + nx * s * 0.75, y - uy * s + ny * s * 0.75); ctx.lineTo(x, y); ctx.lineTo(x - ux * s - nx * s * 0.75, y - uy * s - ny * s * 0.75); ctx.stroke();
+}
+function arrow(ctx, x0, y0, x1, y1, s = 5) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  head(ctx, x1, y1, (x1 - x0) / L, (y1 - y0) / L, Math.min(s, L * 0.5));
+}
+// point charge: positive = white disc with a dark "+", negative = dark disc with a white ring and "−"
+function chargeDisc(ctx, x, y, q, r = 9, ghost = false) {
+  ctx.save();
+  if (ghost) { ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+  else if (q > 0) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); }
+  else { ctx.fillStyle = "#0E1626"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r - 0.8, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = ghost ? "rgba(255,255,255,0.6)" : q > 0 ? "#0E1626" : "#fff"; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+  const a = r * 0.45; ctx.beginPath(); ctx.moveTo(x - a, y); ctx.lineTo(x + a, y); if (q > 0) { ctx.moveTo(x, y - a); ctx.lineTo(x, y + a); } ctx.stroke();
+  ctx.restore();
+}
+// Gauss–Legendre nodes and weights on [-1, 1]
+function gaussLegendre(n) {
+  const x = new Float64Array(n), w = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 0;
+    for (let it = 0; it < 100; it++) {
+      let p1 = 1, p2 = 0;
+      for (let j = 1; j <= n; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; }
+      pp = n * (z * p1 - p2) / (z * z - 1);
+      const z1 = z; z = z1 - p1 / pp; if (Math.abs(z - z1) < 1e-15) break;
+    }
+    x[i] = z; w[i] = 2 / ((1 - z * z) * pp * pp);
+  }
+  return { x, w };
+}
+// integral of f over [a, b] with n Gauss–Legendre points
+const GL = {};
+function integrate(f, a, b, n = 64) {
+  const g = GL[n] || (GL[n] = gaussLegendre(n)); let s = 0;
+  for (let i = 0; i < n; i++) s += g.w[i] * f(0.5 * (b - a) * g.x[i] + 0.5 * (b + a));
+  return 0.5 * (b - a) * s;
+}
+
+
+// ======================================================================
+// The ball (positions in m, in the room), the turning hand, the cut
+// ======================================================================
+const state = { mode: "string", rpm: 12, dir: 0, v: 3, r: 1.2, m: 0.2, t: 0, cut: null, rate: 1, play: true, sv: true, sf: true, sa: false, drag: false, trail: [] };
+const om = () => state.mode === "table" ? 2 * Math.PI * state.rpm / 60 : state.v / state.r;
+// ball in the room at time t
+function ball(t) {
+  if (!state.cut || t < state.cut.t) { const p = om() * t; return { x: state.r * Math.cos(p), y: state.r * Math.sin(p), vx: -state.v * Math.sin(p), vy: state.v * Math.cos(p) }; }
+  const c = state.cut, d = t - c.t; return { x: c.x + c.vx * d, y: c.y + c.vy * d, vx: c.vx, vy: c.vy };
+}
+// the same, seen from the hand: rotate back by ω t; velocity relative to the turning frame v′ = R(−ωt)(v − ω × r)
+function turning(b, t) { const p = om() * t, c = Math.cos(p), s = Math.sin(p), w = om();
+  const rvx = b.vx + w * b.y, rvy = b.vy - w * b.x;
+  return { x: c * b.x + s * b.y, y: -s * b.x + c * b.y, vx: c * rvx + s * rvy, vy: -s * rvx + c * rvy }; }
+// on the turntable the ball is "cut loose" at t = 0 from the thrower at (R, 0): throw velocity relative to the disc plus the speed of the rim
+function throwBall() { const d = state.dir * Math.PI / 180, R = state.r, w = om(); state.cut = { t: 0, x: R, y: 0, vx: -state.v * Math.cos(d), vy: -state.v * Math.sin(d) + w * R }; }
+function reset() { state.cut = null; state.trail = []; state.t = 0; state.out = 0; if (state.mode === "table") throwBall(); }
+const rate = () => state.cut ? Math.min(state.rate, 0.25) : state.rate;     // after the cut everything runs at most at ¼ speed
+
+// ======================================================================
+// Drawing: two panels
+// ======================================================================
+let G = null;
+function layout(w) { const narrow = w < 640, H = narrow ? 700 : 440, pw = narrow ? w : (w - 12) / 2, ph = narrow ? 346 : H;
+  const panels = narrow ? [{ x: 0, y: 0, w, h: ph }, { x: 0, y: ph + 8, w, h: ph }] : [{ x: 0, y: 0, w: pw, h: ph }, { x: pw + 12, y: 0, w: pw, h: ph }];
+  const S = 0.4 * Math.min(pw, ph) / 2; return { w, H, narrow, panels, S }; }
+function drawPanel(ctx, P, rot) {
+  const g = G, S = g.S, cx = P.x + P.w / 2, cy = P.y + P.h / 2 + (g.narrow ? 6 : 10), X = x => cx + x * S, Y = y => cy - y * S, t = state.t, w = om();
+  const lab = (s, x, y, o = {}) => label(ctx, s, x, y, Object.assign({ size: 11.5, bg: "rgba(14,22,38,0.85)" }, o));
+  ctx.save(); ctx.beginPath(); ctx.roundRect(P.x, P.y, P.w, P.h, 14); ctx.fillStyle = "#0E1626"; ctx.fill(); ctx.strokeStyle = "#26324A"; ctx.lineWidth = 1; ctx.stroke(); ctx.clip();
+  // seen from the hand / the turntable: the turning frame, turned once more by β so that the string points straight ahead (up),
+  // and on the turntable the thrower stands at the bottom and throws upwards
+  const be = state.mode === "table" ? -Math.PI / 2 : Math.PI / 2, cb = Math.cos(be), sb = Math.sin(be);
+  const rotB = q => ({ x: cb * q.x - sb * q.y, y: sb * q.x + cb * q.y, vx: cb * q.vx - sb * q.vy, vy: sb * q.vx + cb * q.vy });
+  const view = q => rot ? rotB(turning(q, t)) : q;
+  // fixed marks of the room (turn backwards in the turning view)
+  for (let k = 0; k < 12; k++) { const a = 2 * Math.PI * k / 12, R0 = 2.35; let q = { x: R0 * Math.cos(a), y: R0 * Math.sin(a), vx: 0, vy: 0 }; if (rot) q = rotB(turning(q, t));
+    const qx = X(q.x), qy = Y(q.y); ctx.strokeStyle = "#3A4A66"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(qx - 4, qy - 4); ctx.lineTo(qx + 4, qy + 4); ctx.moveTo(qx + 4, qy - 4); ctx.lineTo(qx - 4, qy + 4); ctx.stroke(); }
+  if (state.mode === "table") { // the turntable: disc with spokes that turn with it, and the thrower on the rim
+    const pd = rot ? be : w * t; ctx.fillStyle = "#162137"; ctx.strokeStyle = "#3A4A66"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, state.r * S, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    for (let k = 0; k < 6; k++) { const a = pd + k * Math.PI / 3; ctx.strokeStyle = "#26324A"; ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(X(state.r * Math.cos(a)), Y(state.r * Math.sin(a))); ctx.stroke(); }
+    const tx = X(state.r * Math.cos(pd)), ty = Y(state.r * Math.sin(pd)); ctx.fillStyle = "#9a9a9a"; ctx.beginPath(); ctx.arc(tx, ty, 7, 0, 2 * Math.PI); ctx.fill(); lab("thrower", tx + 16 * Math.cos(pd), ty - 16 * Math.sin(pd) + 4 + (Math.sin(pd) < -0.5 ? 6 : Math.sin(pd) > 0.5 ? -4 : 0), { size: 10.5, align: Math.abs(Math.cos(pd)) < 0.3 ? "center" : Math.cos(pd) >= 0 ? "left" : "right" });
+    ctx.save(); ctx.setLineDash([2, 4]); ctx.strokeStyle = "#4F5D78"; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(cx, cy); ctx.stroke(); ctx.restore(); }
+  // circle of the tied ball
+  if (state.mode !== "table") { ctx.save(); ctx.setLineDash([0, 9]); ctx.lineCap = "round"; ctx.lineWidth = 2.6; ctx.strokeStyle = "rgba(255,255,255,0.22)"; ctx.beginPath(); ctx.arc(cx, cy, state.r * S, 0, 2 * Math.PI); ctx.stroke(); ctx.restore(); }
+  // path since the cut
+  if (state.cut) { ctx.save(); ctx.setLineDash([0, 8]); ctx.lineCap = "round"; ctx.lineWidth = 2.6; ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.beginPath();
+    const n = 160, d = t - state.cut.t; for (let i = 0; i <= n; i++) { const q = view(ball(state.cut.t + d * i / n)); i ? ctx.lineTo(X(q.x), Y(q.y)) : ctx.moveTo(X(q.x), Y(q.y)); } ctx.stroke(); ctx.restore(); }
+  // the hand and the string
+  const ph = rot ? be : w * t, sx = Math.cos(ph), sy = Math.sin(ph), b = view(ball(t));
+  if (state.mode !== "table") { ctx.strokeStyle = "#9a9a9a"; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(cx, cy);
+  if (state.cut) ctx.lineTo(X(0.3 * state.r * sx), Y(0.3 * state.r * sy)); else ctx.lineTo(X(b.x), Y(b.y)); ctx.stroke(); }
+  ctx.fillStyle = "#18233A"; ctx.strokeStyle = "#6a6a70"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, 7, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+  if (rot && state.mode !== "table") lab("Ihre Hand: Die Sehne zeigt immer geradeaus", cx, cy + 34, { align: "center", size: 10.5 });
+  // turning direction of the hand
+  ctx.strokeStyle = "#6a6a70"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(cx, cy, 15, -0.2 - ph, -1.6 - ph, true); ctx.stroke(); { const a = -1.6 - ph; head(ctx, cx + 15 * Math.cos(a), cy + 15 * Math.sin(a), Math.sin(a), -Math.cos(a), 4); }
+  // the ball and its arrows
+  const bx = X(b.x), by = Y(b.y), sc = g.narrow ? 11 : 14;      // px per m/s
+  const forceScale = 46 / Math.max(0.5, state.m * state.v ** 2 / state.r);
+  if (state.sv) { const L = Math.hypot(b.vx, b.vy) * sc; if (L > 4) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2; arrow(ctx, bx + 9 * b.vx / Math.hypot(b.vx, b.vy), by - 9 * b.vy / Math.hypot(b.vx, b.vy), bx + b.vx * sc, by - b.vy * sc, 7); lab("v", bx + b.vx * sc + 8, by - b.vy * sc - 4, { color: "#fff", size: 12 }); }
+    else lab(rot ? "hier in Ruhe" : "", bx + 14, by + 4); }
+  const F = (fx, fy, name, dashed, side = 0) => { const L = Math.hypot(fx, fy); if (L * forceScale < 5) return; const ux = fx / L, uy = fy / L, Lp = Math.min(110, L * forceScale);
+    ctx.save(); if (dashed) ctx.setLineDash([5, 3]); ctx.strokeStyle = "#fff"; ctx.lineWidth = dashed ? 1.6 : 2.4; arrow(ctx, bx + 10 * ux, by - 10 * uy, bx + (10 + Lp) * ux, by - (10 + Lp) * uy, 7); ctx.restore();
+    const txt = `${name} ${L.toFixed(2)} N`, o = { align: "center", color: dashed ? "#d6d6d6" : "#fff", size: 11 };
+    if (!side) { lab(txt, bx + (20 + Lp) * ux, by - (20 + Lp) * uy + 4, o); return; }
+    // beside the middle of the arrow: side +1 above (or left), −1 below (or right), in screen coordinates
+    let nx = uy, ny = ux; if (Math.abs(ny) > 0.3 ? ny > 0 : nx > 0) { nx = -nx; ny = -ny; } if (side < 0) { nx = -nx; ny = -ny; }
+    lab(txt, bx + (10 + Lp / 2) * ux + 13 * nx, by - (10 + Lp / 2) * uy + 13 * ny + 4, o); };
+  if (state.sf) {
+    const m = state.m, rr = Math.hypot(b.x, b.y);
+    if (!state.cut) { F(-b.x / rr * m * w * w * state.r, -b.y / rr * m * w * w * state.r, "string", false, 1); if (rot) F(b.x / rr * m * w * w * rr, b.y / rr * m * w * w * rr, "centrifugal", true, -1); }
+    else if (rot) { F(m * w * w * b.x, m * w * w * b.y, "centrifugal", true); F(2 * m * w * b.vy, -2 * m * w * b.vx, "Coriolis", true); }   // −2m ω×v′ with ω out of the screen
+  }
+  if (state.sa && !rot && !state.cut) { const L = 30 + 4 * w * w * state.r; ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = "#d6d6d6"; ctx.lineWidth = 1.5; const ux = -b.x / state.r, uy = -b.y / state.r;
+    arrow(ctx, bx + 10 * ux - 8 * uy, by - 10 * uy - 8 * ux, bx + (10 + Math.min(L, state.r * S - 20)) * ux - 8 * uy, by - (10 + Math.min(L, state.r * S - 20)) * uy - 8 * ux, 6); ctx.restore(); lab("a = v²/r", bx + 40 * ux - 18 * uy, by - 40 * uy - 18 * ux, { align: "center", size: 11 }); }
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(bx, by, 8, 0, 2 * Math.PI); ctx.fill();
+  // titles and scale bar
+  lab(rot ? (state.mode === "table" ? "vom Drehteller aus gesehen (sich mitdrehen)" : "von der Hand aus gesehen (Drehen mit der Schnur)") : "von außen gesehen (vom Raum aus)", P.x + 12, P.y + 20, { color: "#fff", size: 12.5 });
+  const bar = state.r < 0.6 ? 0.2 : 0.5; ctx.strokeStyle = "#6a6a70"; ctx.lineWidth = 1.5; const bx0 = P.x + 14, by0 = P.y + P.h - 16; ctx.beginPath(); ctx.moveTo(bx0, by0); ctx.lineTo(bx0 + bar * S, by0); ctx.moveTo(bx0, by0 - 4); ctx.lineTo(bx0, by0 + 4); ctx.moveTo(bx0 + bar * S, by0 - 4); ctx.lineTo(bx0 + bar * S, by0 + 4); ctx.stroke();
+  lab(bar + " m", bx0 + bar * S + 8, by0 + 4, { size: 11 });
+  if (!rot && state.cut) lab(state.mode === "table" ? "keine Kraft: eine gerade Linie" : "keine Kraft: geradeaus entlang der Tangente", P.x + P.w - 12, P.y + 40, { align: "right", color: "#d6d6d6" });
+  if (rot && state.cut) lab("gedrückt durch Kräfte, die nur in dieser Ansicht existieren", P.x + P.w - 12, P.y + 40, { align: "right", color: "#d6d6d6" });
+  ctx.restore();
+}
+function drawScene() {
+  const cv = $("scene"); G = layout(cv.clientWidth); const { ctx } = setupCanvas(cv, G.H);
+  drawPanel(ctx, G.panels[0], false); drawPanel(ctx, G.panels[1], true);
+  if (rate() < 1) label(ctx, state.cut && state.rate === 1 && state.mode !== "table" ? "nach dem Schnitt: mit einem Viertel der Geschwindigkeit" : "mit einem Viertel der Geschwindigkeit", G.w - 10, G.H - 12, { size: 11, align: "right" });
+}
+function render() {
+  drawScene();
+  const v = state.v, r = state.r, m = state.m, w = om(), a = v * v / r;
+  $("vv").textContent = v.toFixed(1) + " m/s"; $("rv").textContent = r.toFixed(2) + " m"; $("mv").textContent = (m * 1000).toFixed(0) + " g";
+  $("ow").textContent = w.toFixed(2) + " rad/s"; $("oT").textContent = (2 * Math.PI / w).toFixed(2) + " s"; $("of").textContent = (60 * w / (2 * Math.PI)).toFixed(0);
+  $("oa").textContent = `${a.toFixed(1)} m/s² = ${(a / 9.81).toFixed(2)} g`; $("oF").textContent = (m * a).toFixed(2) + " N"; $("oL").textContent = (m * r * v).toFixed(3) + " kg m²/s";
+  $("cutRow").style.display = state.cut ? "" : "none";
+  const tm = state.mode === "table"; $("sNums").style.display = tm ? "none" : ""; $("tNums").style.display = tm ? "" : "none"; $("tBox").style.display = tm ? "" : "none"; $("sBtns").style.display = tm ? "none" : ""; $("tBtns").style.display = tm ? "" : "none";
+  $("vLab").textContent = tm ? "Wurfgeschwindigkeit v′ (relativ zum Drehteller)" : "Geschwindigkeit des Balls v"; $("rLab").textContent = tm ? "Radius der Drehscheibe R" : "Länge der Saite r";
+  $("rpmv").textContent = state.rpm.toFixed(1); $("dirv").textContent = state.dir.toFixed(0) + "°";
+  if (tm && state.cut) { const c = state.cut, sp = Math.hypot(c.vx, c.vy), dmin = Math.abs(c.x * c.vy - c.y * c.vx) / sp, bq = c.x * c.vx + c.y * c.vy, tl = (-bq + Math.sqrt(bq * bq - (c.x * c.x + c.y * c.y - state.r ** 2) * sp * sp)) / (sp * sp);
+    $("tw").textContent = `${w.toFixed(2)} rad/s, ${(2 * Math.PI / w).toFixed(1)} s`; $("tr").textContent = (w * state.r).toFixed(2) + " m/s"; $("tl").textContent = sp.toFixed(2) + " m/s";
+    $("tc").textContent = dmin.toFixed(2) + " m"; $("tt").textContent = tl.toFixed(2) + " s"; $("tf").textContent = (2 * m * w * v).toFixed(2) + " N"; }
+  if (state.cut) { const b = ball(state.t); $("oc").textContent = `${(state.t - state.cut.t).toFixed(2)} s, ${Math.hypot(b.x, b.y).toFixed(2)} m`; }
+ $("say").textContent = state.mode === "table" ? "Der Werfer auf der Drehscheibe zielt auf die Mitte. Vom Raum aus gesehen fliegt der Ball geradeaus, nimmt aber die Geschwindigkeit des Randes mit und verfehlt sein Ziel. Von der Drehscheibe aus gesehen krümmt es sich weg, angetrieben durch die Coriolis- und die Zentrifugalkraft."
+    : state.cut
+    ? "Schnitt. Von außen betrachtet drückt nichts mehr den Ball: Er fliegt geradeaus entlang der Tangente. Von der drehenden Hand aus gesehen driftet es auf einer Kurve nach außen, angetrieben durch die Zentrifugalkraft und die Corioliskraft, die nur in der drehenden Ansicht vorhanden sind."
+    : "Von außen gesehen läuft der Ball auf einem Kreis, weil die Schnur ihn zur Mitte hin zieht, F = mv²/r. Von der drehenden Hand aus gesehen steht die Kugel still: Dort wird der Zug der Sehne durch die Zentrifugalkraft ausgeglichen.";
+}
+let lastT = performance.now();
+function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!document.hidden && state.play && !state.drag) { state.t += dt * rate(); if (state.cut) { const b = ball(state.t); if (Math.hypot(b.x, b.y) > (state.mode === "table" ? state.r + 0.05 : 2.6)) { state.out = (state.out || 0) + dt; if (state.out > 1.2) reset(); } } }
+  render(); requestAnimationFrame(frame); }
+
+// ======================================================================
+// Checks
+// ======================================================================
+function checks() {
+  // 1) after the cut: integrate the motion in the turning frame, a′ = ω²r′ − 2ω×v′, and compare with the rotated straight line
+  const v = 3, r = 1.2, w = v / r; let S = [r, 0, 0, 0];   // at the cut: at (r, 0), at rest in the turning frame
+  const f = q => [q[2], q[3], w * w * q[0] + 2 * w * q[3], w * w * q[1] - 2 * w * q[2]];
+  const add = (q, d, c) => q.map((x, i) => x + c * d[i]), dt = 1e-4, N = 10000;
+  for (let i = 0; i < N; i++) { const k1 = f(S), k2 = f(add(S, k1, dt / 2)), k3 = f(add(S, k2, dt / 2)), k4 = f(add(S, k3, dt)); S = S.map((x, j) => x + dt / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j])); }
+  const T = N * dt, lx = r, ly = v * T, c = Math.cos(w * T), s = Math.sin(w * T), ex = c * lx + s * ly, ey = -s * lx + c * ly;
+  // 2) the string as a very stiff spring: average pull over one turn vs m v²/r
+  const m = 0.2, k = 4e4, rr = (r + Math.sqrt(r * r + 4 * m * v * v / k)) / 2; let Q = [rr, 0, 0, v], Fs = 0;
+  const g2 = q => { const d = Math.hypot(q[0], q[1]), Fm = k * (d - r) / m; return [q[2], q[3], -Fm * q[0] / d, -Fm * q[1] / d]; }, h = 2e-5, M = Math.round(2 * Math.PI * rr / v / h);
+  for (let i = 0; i < M; i++) { const k1 = g2(Q), k2 = g2(add(Q, k1, h / 2)), k3 = g2(add(Q, k2, h / 2)), k4 = g2(add(Q, k3, h)); Q = Q.map((x, j) => x + h / 6 * (k1[j] + 2 * k2[j] + 2 * k3[j] + k4[j])); Fs += k * (Math.hypot(Q[0], Q[1]) - r); }
+  // 3) angular momentum after the cut, from the turning-frame solution transformed back: L = m (x v_y − y v_x) in the room
+  const bx = c * S[0] - s * S[1], by = s * S[0] + c * S[1], vxr = c * S[2] - s * S[3], vyr = s * S[2] + c * S[3], vx = vxr - w * by, vy = vyr + w * bx, L = m * (bx * vy - by * vx);
+  showChecks([
+    { name: "Nach dem Schnitt, 1 s später: Drehrahmen-Bewegungsgleichung gegenüber der gedrehten Geraden", num: Math.hypot(S[0] - ex, S[1] - ey), ana: 0, f: x => x.toExponential(1) + " m", ref: "0", abs: 1e-9 },
+    { name: "Saite als steife Feder: durchschnittlicher Zug über eine Umdrehung (3 m/s, 1,2 m, 200 g)", num: Fs / M, ana: m * v * v / rr, f: x => x.toFixed(6) + " N", ref: "m v²/r", tol: 1e-4 },
+    { name: "Drehimpuls 1 s nach dem Schnitt, aus der Drehrahmenlösung", num: L, ana: m * r * v, f: x => x.toFixed(9) + " kg m²/s", ref: "m r v", tol: 1e-9 },
+  ], "Linie 1 integriert m a′ = mω²r′ − 2mω × v′ im Drehrahmen (Runge-Kutta, 0,1-ms-Schritte), beginnend im Ruhezustand am Schnitt, und vergleicht mit dem von außen gesehenen Geradeausflug, um ωt zurückgedreht. Linie 2 lässt eine sehr steife Saite den Ball bewegen und mittelt dessen Zugkraft. Zeile 3 transformiert die Drehrahmenlösung zurück auf den Raum: Der Drehimpuls um die Hand bleibt m r v.");
+}
+
+// ======================================================================
+// Interaction
+// ======================================================================
+const scene = $("scene");
+function onBall(ev) { const rc = scene.getBoundingClientRect(), x = ev.clientX - rc.left, y = ev.clientY - rc.top, P = G.panels[0], cx = P.x + P.w / 2, cy = P.y + P.h / 2 + (G.narrow ? 6 : 10), b = ball(state.t);
+  return { hit: !state.cut && Math.hypot(x - (cx + b.x * G.S), y - (cy - b.y * G.S)) < 22, d: Math.hypot(x - cx, y - cy) / G.S }; }
+scene.addEventListener("pointerdown", ev => { const o = onBall(ev); if (!o.hit) return; state.drag = true; scene.setPointerCapture(ev.pointerId); });
+scene.addEventListener("pointermove", ev => { const o = onBall(ev); if (state.drag) { const p = om() * state.t; state.r = Math.max(0.2, Math.min(2, Math.round(o.d * 20) / 20)); state.t = p / om(); $("r").value = state.r; } else scene.style.cursor = o.hit ? "grab" : "default"; });
+const end = () => { state.drag = false; }; scene.addEventListener("pointerup", end); scene.addEventListener("pointercancel", end);
+const keepAngle = fn => { if (state.mode === "table") { fn(); reset(); return; } const p = om() * state.t; fn(); if (!state.cut) state.t = p / om(); else reset(); };
+$("v").addEventListener("input", e => keepAngle(() => { state.v = +e.target.value; }));
+$("r").addEventListener("input", e => keepAngle(() => { state.r = +e.target.value; }));
+$("m").addEventListener("input", e => { state.m = +e.target.value; });
+pills("data-mode", md => { state.mode = md; if (md === "table" && state.r < 0.8) { state.r = 1.5; $("r").value = 1.5; } reset(); });
+$("rpm").addEventListener("input", e => { state.rpm = +e.target.value; reset(); });
+$("dir").addEventListener("input", e => { state.dir = +e.target.value; reset(); });
+$("throw").addEventListener("click", reset);
+$("cut").addEventListener("click", () => { if (state.cut) return; const b = ball(state.t); state.cut = { t: state.t, x: b.x, y: b.y, vx: b.vx, vy: b.vy }; });
+$("reset").addEventListener("click", reset);
+const toggle = (id, key) => $(id).addEventListener("click", () => { state[key] = !state[key]; $(id).classList.toggle("on", state[key]); });
+toggle("sv", "sv"); toggle("sf", "sf"); toggle("sa", "sa");
+pills("data-rate", r => { state.rate = +r; });
+$("pause").addEventListener("click", () => { state.play = !state.play; $("pause").textContent = state.play ? "⏸ Pause" : "▶ Abspielen"; $("pause").classList.toggle("on", !state.play); });
+checks(); reset();
+requestAnimationFrame(frame);
+window.VIZ = { state, render, reset, ball };
+
+</script>
+</body>
+</html>

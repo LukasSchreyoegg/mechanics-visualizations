@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ein angetriebener Oszillator: Wann schwingt er am meisten? · Angetriebener Oszillator</title>
+<style>
+  :root { --bg: #0E1626; --panel: #142035; --line: #26324A; --text: #d6d6d6; --dim: #9a9a9a; --track: #4F5D78; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 26px 24px 10px; }
+  h1 { font-size: 22px; font-weight: 500; color: #fff; margin: 0; }
+  .say { color: var(--dim); font-size: 14px; margin: 4px 0 14px; min-height: 42px; }
+  canvas { display: block; width: 100%; }
+  #scene { border-radius: 14px; cursor: grab; touch-action: none; background: #0E1626; }
+  #scene.drag { cursor: grabbing; }
+  .legend { font-size: 12.5px; color: var(--dim); margin-top: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1.25fr 1.1fr; gap: 28px; margin-top: 16px; align-items: start; }
+  @media (max-width: 720px) { .row { grid-template-columns: 1fr; gap: 16px; } }
+  .lab { color: var(--dim); font-size: 12.5px; }
+  .big { color: #fff; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .mid { color: #fff; font-size: 18px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; background: transparent; margin: 8px 0 10px; }
+  input[type=range]:focus { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; margin-top: -6px; box-shadow: none; }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; box-shadow: none; }
+  .pill { display: inline-block; background: transparent; color: var(--text); border: 1px solid var(--track); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; margin: 0 4px 6px 0; }
+  .pill:hover { background: #fff; color: #090E1A; }
+  .pill.on { border-color: #e6e6e6; color: #fff; }
+  .pill.on:hover { color: #090E1A; }
+  .vals { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .vals b { color: #fff; font-weight: 400; }
+  .bar { height: 8px; border-radius: 99px; background: #1A2740; overflow: hidden; margin: 4px 0 8px; }
+  .bar > div { height: 100%; border-radius: 99px; background: #e6e6e6; }
+  .more { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+  details { flex: 0 0 auto; }
+  details[open] { flex-basis: 100%; }
+  details > summary { list-style: none; display: inline-block; border: 1px solid #2E3B59; color: var(--dim); border-radius: 999px; padding: 5px 14px; font-size: 13px; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary:hover, details[open] > summary { border-color: #e6e6e6; color: #fff; }
+  .panel { background: var(--panel); border-radius: 14px; padding: 14px 18px; margin-top: 10px; }
+  .panel p { font-size: 13.5px; }
+  .eq { font-family: "Times New Roman", Times, serif; font-size: 16px; color: #fff; text-align: center; margin: 8px 0; }
+  .eq i, .panel i { font-family: "Times New Roman", Times, serif; font-size: 1.08em; }
+  .crow { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .crow:last-child { border-bottom: none; }
+  .crow .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .crow .v b { color: #fff; font-weight: 400; }
+  .hint { color: var(--dim); font-size: 12px; }
+  footer { color: #7a7a7a; font-size: 12px; max-width: 1100px; margin: 0 auto; padding: 18px 24px 30px; }
+
+  #scene { touch-action: none; }
+  @media (max-width: 600px) { .crow { flex-wrap: wrap; } .crow .v { white-space: normal; text-align: right; margin-left: auto; } .panel { overflow-wrap: anywhere; } }
+</style>
+<style id="language-switch-style">.language-switch{position:fixed;z-index:9999;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));margin:0}.language-switch a{display:inline-block;padding:8px 14px;border:1px solid rgba(200,215,245,.45);border-radius:999px;background:rgba(14,22,38,.94);color:#f4f6fb;text-decoration:none;font:600 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.02em;box-shadow:0 2px 10px rgba(0,0,0,.16);backdrop-filter:blur(8px)}.language-switch a:hover{background:#263653;border-color:#fff}.language-switch a:focus-visible{outline:2px solid #fff;outline-offset:3px}</style></head>
+<body><nav class="language-switch" aria-label="Sprache"><a href="../../../oscillations/oscillator/index.html" hreflang="en" lang="en">English</a></nav>
+<div class="wrap">
+  <h1>Ein angetriebener Oszillator: Wann schwingt er am meisten?</h1>
+  <div class="say" id="say"></div>
+  <canvas id="scene" height="440"></canvas>
+  <div class="legend">Links: Der Block auf einer Feder mit einem Dämpfer und der Antriebskraft, unterhalb seiner Position in den letzten 20 s. Rechts: die konstante Amplitude und die Phasenverzögerung gegenüber der Antriebsfrequenz; Der Punkt ist das aktuelle Ω.</div>
+
+  <div class="row">
+    <div>
+      <div class="lab">Masse m <b id="mv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="m" min="0.1" max="5" step="0.05" value="1" aria-label="Masse">
+      <div class="lab" style="margin-top:6px">Federkonstante k <b id="kv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="k" min="1" max="50" step="0.5" value="10" aria-label="Federkonstante">
+      <div class="lab" style="margin-top:6px">Dämpfung b <b id="bv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="b" min="0" max="80" step="0.01" value="0.2" aria-label="Dämpfung">
+      <div class="lab" style="margin-top:6px">Antriebsamplitude F₀ <b id="fv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="f" min="0" max="5" step="0.05" value="1" aria-label="Antriebsamplitude">
+      <div class="lab" style="margin-top:6px">Antriebsfrequenz Ω <b id="wv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="w" min="0.05" max="15" step="0.01" value="2.8" aria-label="Antriebsfrequenz">
+    </div>
+    <div>
+      <div class="lab" id="bigl">Stetige Amplitude A</div>
+      <div class="big" id="amp"></div>
+      <div class="vals"><span>ω₀ = √(k/m), Periode T₀</span><b id="w0"></b></div>
+      <div class="vals"><span>Dämpfung γ = b/2m, Regime</span><b id="ga"></b></div>
+      <div class="vals"><span>gedämpft ω_d = √(ω₀² − γ²)</span><b id="wd"></b></div>
+      <div class="vals"><span>Resonanz Ω_res = √(ω₀² − 2γ²), A dort</span><b id="wr"></b></div>
+      <div class="vals"><span>Qualitätsfaktor Q = ω₀/2γ</span><b id="q"></b></div>
+    </div>
+    <div>
+      <div class="vals"><span id="phl">Phasenverzögerung φ hinter dem Antrieb</span><b id="ph"></b></div>
+      <div class="vals"><span>statische Auslenkung F₀/k</span><b id="st"></b></div>
+      <div class="vals"><span id="tl">Transient verschwindet mit τ = 1/γ</span><b id="tau"></b></div>
+      <div class="vals"><span id="bl">Schwebungsperiode 2π/|Ω − ω_d|</span><b id="beat"></b></div>
+      <div class="vals"><span id="pl">mittlere eingespeiste Leistung, ½bΩ²A²</span><b id="pw"></b></div>
+      <div class="lab" style="margin-top:8px">Modus</div>
+      <div style="margin-top:4px"><button class="pill on" data-mode="driven">angetrieben</button><button class="pill" data-mode="free">kostenlos (kein Laufwerk)</button></div>
+      <div class="lab" style="margin-top:8px">Dämpfung</div>
+      <div style="margin-top:4px"><button class="pill" data-reg="none">ungedämpft</button><button class="pill on" data-reg="under">unterdämpft</button><button class="pill" data-reg="crit">kritisch</button><button class="pill" data-reg="over">überdämpft</button></div>
+      <div style="margin-top:4px"><button class="pill" id="go">▶ Erneut starten</button><button class="pill" id="pause">⏸ Pause</button></div>
+    </div>
+  </div>
+
+  <div class="more">
+    <details id="how">
+      <summary>Wie es funktioniert</summary>
+      <div class="panel">
+        <p><b>Wie man es benutzt.</b> Ein Block auf einer Feder mit Dämpfer (Reibung ∝ Geschwindigkeit), gedrückt durch eine Kraft F₀ cos Ω<i>t</i>. Ziehen Sie den Block, um ihn von einer anderen Position aus zu starten, stellen Sie Masse, Feder, Dämpfung und Antrieb mit den Schiebereglern ein oder ziehen Sie in der Resonanzkurve, um Ω auszuwählen. Bei jeder Änderung beginnt die Bewegung erneut von vorne, sodass Sie den Übergang sehen und sehen können, wie er sich beruhigt. Im Modus „frei“ erfolgt kein Antrieb: Block ziehen und loslassen.</p>
+        <p><b>Bewegungsgleichung.</b> Feder, Dämpfer und Antrieb geben nach</p>
+        <div class="eq"><i>m</i><i>ẍ</i> + <i>b</i><i>ẋ</i> + <i>kx</i> = <i>F</i><sub>0</sub> cos Ω<i>t</i>,&nbsp;&nbsp; <i>ω</i><sub>0</sub> = √(<i>k</i>/<i>m</i>),&nbsp; <i>γ</i> = <i>b</i>/(2<i>m</i>)</div>
+        <p><b>Frei.</b> Ohne Antrieb ist die Lösung <i>x</i> = <i>A</i>e<sup>−<i>γt</i></sup> cos(<i>ω</i><sub>d</sub><i>t</i> + <i>δ</i>) mit <i>ω</i><sub>d</sub> = √(<i>ω</i><sub>0</sub><sup>2</sup> − <i>γ</i><sup>2</sup>) während <i>γ</i> &lt; <i>ω</i><sub>0</sub>. Bei <i>γ</i> = <i>ω</i><sub>0</sub> (kritische Dämpfung) es kehrt am schnellsten zurück, ohne zu überschwingen; darüber kriecht es zurück. Die Zeile „Dämpfung“ stellt direkt die vier Fälle ein: ungedämpft (<i>γ</i> = 0, es schwingt ewig mit <i>ω</i><sub>0</sub>), unterdämpft (<i>γ</i> &lt; <i>ω</i><sub>0</sub>), kritisch (<i>γ</i> = <i>ω</i><sub>0</sub>, <i>x</i> = (<i>x</i><sub>0</sub> + (<i>v</i><sub>0</sub> + <i>γx</i><sub>0</sub>)<i>t</i>)e<sup>−<i>γt</i></sup>) und überdämpft (<i>γ</i> &gt; <i>ω</i><sub>0</sub>, eine Summe zweier abklingender Exponentialfunktionen mit den Raten <i>γ</i> ± √(<i>γ</i><sup>2</sup> − <i>ω</i><sub>0</sub><sup>2</sup>), wobei die langsamere davon zum Kriechen führt). Der gewählte Fall bleibt bestehen, wenn Sie <i>m</i> oder <i>k</i>ändern: Die Dämpfung <i>b</i> = 2<i>mγ</i> folgt. In jeder Periode sinkt die Energie um den Faktor e<sup>−2<i>γT</i><sub>d</sub></sup>, etwa 2π/<i>Q</i> bei schwacher Dämpfung.</p>
+        <p><b>Angetrieben.</b> Die Bewegung ist die Summe aus einem freien Teil, der mit e abklingt<sup>−<i>γt</i></sup>, und der stetigen Reaktion bei der Antriebsfrequenz, <i>x</i> = <i>A</i> cos(Ω<i>t</i> − <i>φ</i>) mit</p>
+        <div class="eq"><i>A</i>(Ω) = (<i>F</i><sub>0</sub>/<i>m</i>) / √((<i>ω</i><sub>0</sub><sup>2</sup> − Ω<sup>2</sup>)<sup>2</sup> + 4<i>γ</i><sup>2</sup>Ω<sup>2</sup>),   tan <i>φ</i> = 2<i>γ</i>Ω/(<i>ω</i><sub>0</sub><sup>2</sup> − Ω<sup>2</sup>)</div>
+        <p>Langsames Fahren: Der Block folgt im Schritt (<i>φ</i> ≈ 0) mit der statischen Auslenkung <i>F</i><sub>0</sub>/<i>k</i>. Schnelles Fahren: Es bewegt sich kaum und schwingt gegen den Antrieb (<i>φ</i> → 180°). Dazwischen, bei Ω<sub>res</sub> = √(<i>ω</i><sub>0</sub><sup>2</sup> − 2<i>γ</i><sup>2</sup>), ist die Amplitude am größten, etwa das <i>Q</i> -fache der statischen Auslenkung; Bei Ω = <i>ω</i><sub>0</sub> beträgt die Phase genau 90° und der Antrieb schiebt mit der Geschwindigkeit, speist also die meiste Leistung ein. Während der freie Teil noch vorhanden ist, schlagen die beiden Frequenzen: Die Amplitude schwillt an und schrumpft mit der Periode 2π/|Ω − <i>ω</i><sub>d</sub>|.</p>
+        <p><b>Weitere Anwendungen</b> . Dieselbe Gleichung beschreibt die Serien-RLC-Schaltung (<i>L</i>, <i>R</i>, 1/<i>C</i> statt <i>m</i>, <i>b</i>, <i>k</i>), ein durch Licht angetriebenes Atom (Streuung in der Optik) und jede Resonanz in einem Labor.</p>
+        <p><b>Das Modell.</b> Eine lineare Feder, Dämpfung proportional zur Geschwindigkeit, keine Reibung auf dem Boden. Die Bewegung ist die exakte Lösung, abgespielt in Echtzeit.</p>
+      </div>
+    </details>
+    <details id="chkBox">
+      <summary id="chkSum">Numerischer Vergleich mit der analytischen Lösung</summary>
+      <div class="panel" id="chk"></div>
+    </details>
+  </div>
+</div>
+<footer><a href="https://github.com/LukasSchreyoegg" style="text-decoration: underline; margin-right: 20px">GitHub</a><a href="mailto:lukas.schreyoegg@tum.de" style="text-decoration: underline">lukas.schreyoegg@tum.de</a></footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const deg = x => x * 180 / Math.PI, rad = x => x * Math.PI / 180;
+const K = 8.9875517923e9, EPS0 = 8.8541878128e-12, MU0 = 1.25663706212e-6;
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+
+// canvas in CSS pixels; the CSS height is remembered once (cv.dataset.h), otherwise it grows on Retina
+function setupCanvas(cv, hCss) {
+  const dpr = window.devicePixelRatio || 1;
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute("height");
+  const w = cv.clientWidth, h = hCss || +cv.dataset.h;
+  cv.style.height = h + "px";
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+let pending = false;
+function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
+window.addEventListener("resize", () => schedule());
+
+// group of pills: one is "on"
+function pills(attr, onPick) {
+  const all = document.querySelectorAll(`[${attr}]`);
+  all.forEach(b => b.addEventListener("click", () => { all.forEach(x => x.classList.toggle("on", x === b)); onPick(b.getAttribute(attr)); schedule(); }));
+}
+function setPill(attr, val) { document.querySelectorAll(`[${attr}]`).forEach(x => x.classList.toggle("on", x.getAttribute(attr) === String(val))); }
+
+// numbers with SI prefixes
+function eng(v, unit, digits = 3) {
+  if (!isFinite(v)) return "–";
+  if (v === 0) return "0 " + unit;
+  const p = [[1e9, "G"], [1e6, "M"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "μ"], [1e-9, "n"], [1e-12, "p"], [1e-15, "f"]];
+  const a = Math.abs(v);
+  for (const [f, s] of p) if (a >= f * 0.9995) return String(parseFloat((v / f).toPrecision(digits))) + " " + s + unit;
+  return v.toExponential(2) + " " + unit;
+}
+const pct = v => (100 * v).toFixed(Math.abs(v) >= 0.0995 || v === 0 ? 1 : 2) + " %";
+
+// check tile: rows {name, num, ana, f (formatter), ref, tol (relative), abs (absolute tolerance)}
+function showChecks(rows, note) {
+  rows.forEach(r => { if (r.pass === undefined) r.pass = Math.abs(r.num - r.ana) <= Math.max(r.abs || 0, (r.tol ?? 1e-6) * Math.abs(r.ana)); });
+  $("chkSum").textContent = "Numerischer Vergleich mit der analytischen Lösung " + (rows.every(r => r.pass) ? "✓" : "✗");
+  $("chk").innerHTML = rows.map(r => `<div class="crow"><span>${r.name}</span><span class="v"><b>${r.f(r.num)}</b> <span class="hint">gegenüber ${r.f(r.ana)} (${r.ref})</span> ${r.pass ? "✓" : "✗"}</span></div>`).join("") +
+    (note ? `<div class="hint" style="margin-top:8px">${note}</div>` : "");
+  return rows;
+}
+
+// text with a halo in the background colour, so it stays readable on top of lines
+function label(ctx, text, x, y, opt = {}) {
+  ctx.font = `${opt.size || 12.5}px ${FONT}`; ctx.textAlign = opt.align || "left";
+  const cw = ctx.canvas.clientWidth, tw = ctx.measureText(text).width, al = opt.align || "left";   // keep the text inside the canvas
+  if (cw) { const x0 = al === "right" ? x - tw : al === "center" ? x - tw / 2 : x; if (x0 < 4) x += 4 - x0; else if (x0 + tw > cw - 4) x -= x0 + tw - (cw - 4); }
+  ctx.save(); ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = opt.bg || "#0E1626"; ctx.strokeText(text, x, y); ctx.restore();
+  ctx.fillStyle = opt.color || "#9a9a9a"; ctx.fillText(text, x, y); ctx.textAlign = "left";
+}
+// small open arrow head at (x, y) pointing along (ux, uy)
+function head(ctx, x, y, ux, uy, s = 5) {
+  const nx = -uy, ny = ux;
+  ctx.beginPath(); ctx.moveTo(x - ux * s + nx * s * 0.75, y - uy * s + ny * s * 0.75); ctx.lineTo(x, y); ctx.lineTo(x - ux * s - nx * s * 0.75, y - uy * s - ny * s * 0.75); ctx.stroke();
+}
+function arrow(ctx, x0, y0, x1, y1, s = 5) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  head(ctx, x1, y1, (x1 - x0) / L, (y1 - y0) / L, Math.min(s, L * 0.5));
+}
+// point charge: positive = white disc with a dark "+", negative = dark disc with a white ring and "−"
+function chargeDisc(ctx, x, y, q, r = 9, ghost = false) {
+  ctx.save();
+  if (ghost) { ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+  else if (q > 0) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); }
+  else { ctx.fillStyle = "#0E1626"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r - 0.8, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = ghost ? "rgba(255,255,255,0.6)" : q > 0 ? "#0E1626" : "#fff"; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+  const a = r * 0.45; ctx.beginPath(); ctx.moveTo(x - a, y); ctx.lineTo(x + a, y); if (q > 0) { ctx.moveTo(x, y - a); ctx.lineTo(x, y + a); } ctx.stroke();
+  ctx.restore();
+}
+// Gauss–Legendre nodes and weights on [-1, 1]
+function gaussLegendre(n) {
+  const x = new Float64Array(n), w = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 0;
+    for (let it = 0; it < 100; it++) {
+      let p1 = 1, p2 = 0;
+      for (let j = 1; j <= n; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; }
+      pp = n * (z * p1 - p2) / (z * z - 1);
+      const z1 = z; z = z1 - p1 / pp; if (Math.abs(z - z1) < 1e-15) break;
+    }
+    x[i] = z; w[i] = 2 / ((1 - z * z) * pp * pp);
+  }
+  return { x, w };
+}
+// integral of f over [a, b] with n Gauss–Legendre points
+const GL = {};
+function integrate(f, a, b, n = 64) {
+  const g = GL[n] || (GL[n] = gaussLegendre(n)); let s = 0;
+  for (let i = 0; i < n; i++) s += g.w[i] * f(0.5 * (b - a) * g.x[i] + 0.5 * (b + a));
+  return 0.5 * (b - a) * s;
+}
+
+
+// ======================================================================
+// Physics: exact solution of m ẍ + b ẋ + k x = F₀ cos Ωt
+// ======================================================================
+const state = { reg: "under", ratio: 0.2 / (2 * Math.sqrt(10)), m: 1, k: 10, b: 0.2, F: 1, W: 2.8, mode: "driven", x0: 0, t: 0, play: true, run: true, drag: false, xs: 1 };
+const P = () => { const w0 = Math.sqrt(state.k / state.m), g = state.b / (2 * state.m), F = state.mode === "driven" ? state.F : 0, W = state.W;
+  const A = (F / state.m) / Math.sqrt((w0 * w0 - W * W) ** 2 + 4 * g * g * W * W), ph = Math.atan2(2 * g * W, w0 * w0 - W * W); return { w0, g, F, W, A, ph }; };
+const Aof = (W, p) => (state.F / state.m) / Math.sqrt((p.w0 * p.w0 - W * W) ** 2 + 4 * p.g * p.g * W * W);
+// free motion from x(0) = a, v(0) = c, for all three regimes
+function hom(t, a, c, w0, g) {
+  if (g < w0 * (1 - 1e-9)) { const wd = Math.sqrt(w0 * w0 - g * g), e = Math.exp(-g * t); return [e * (a * Math.cos(wd * t) + (c + g * a) / wd * Math.sin(wd * t)), e * (c * Math.cos(wd * t) - (g * c + w0 * w0 * a) / wd * Math.sin(wd * t))]; }
+  if (g > w0 * (1 + 1e-9)) { const s = Math.sqrt(g * g - w0 * w0), r1 = -g + s, r2 = -g - s, B = (c - r1 * a) / (r2 - r1), A = a - B; return [A * Math.exp(r1 * t) + B * Math.exp(r2 * t), A * r1 * Math.exp(r1 * t) + B * r2 * Math.exp(r2 * t)]; }
+  const e = Math.exp(-g * t); return [e * (a + (c + g * a) * t), e * (c - g * (c + g * a) * t)]; }
+function xAt(t) { const p = P(), xp = p.A * Math.cos(p.W * t - p.ph), vp = -p.A * p.W * Math.sin(p.W * t - p.ph), h = hom(t, state.x0 - p.A * Math.cos(p.ph), -p.A * p.W * Math.sin(p.ph), p.w0, p.g); return [xp + h[0], vp + h[1]]; }
+function fitScale() { let mx = Math.abs(state.x0); for (let i = 0; i <= 800; i++) mx = Math.max(mx, Math.abs(xAt(i * 0.05)[0])); state.xs = Math.max(mx, 1e-3); }
+
+// ======================================================================
+// Drawing
+// ======================================================================
+let G = null;
+function layout(w) { const narrow = w < 640, H = narrow ? 640 : 440, lw = narrow ? w : Math.round(w * 0.56);
+  if (narrow) return { w, H, narrow, sc: { x: 0, y: 0, w, h: 170 }, cx: { x: 46, y: 214, w: w - 60, h: 110 }, ca: { x: 46, y: 370, w: w - 60, h: 120 }, cp: { x: 46, y: 532, w: w - 60, h: 70 } };
+  return { w, H, narrow, sc: { x: 0, y: 0, w: lw, h: 190 }, cx: { x: 46, y: 232, w: lw - 60, h: 166 }, ca: { x: lw + 70, y: 34, w: w - lw - 90, h: 210 }, cp: { x: lw + 70, y: 300, w: w - lw - 90, h: 98 } }; }
+function spring(ctx, x0, x1, y, n, amp) { ctx.beginPath(); ctx.moveTo(x0, y); const L = x1 - x0, s = 12; ctx.lineTo(x0 + s, y); for (let i = 0; i < n; i++) { const xa = x0 + s + (L - 2 * s) * (i + 0.5) / n; ctx.lineTo(xa, y + (i % 2 ? -amp : amp)); } ctx.lineTo(x1 - s, y); ctx.lineTo(x1, y); ctx.stroke(); }
+function drawScene() {
+  const cv = $("scene"); G = layout(cv.clientWidth); const { ctx } = setupCanvas(cv, G.H), g = G, S = g.sc, p = P(), t = state.t, [x, v] = xAt(t), driven = state.mode === "driven";
+  const lab = (s, xx, yy, o = {}) => label(ctx, s, xx, yy, Object.assign({ size: 11, bg: "rgba(14,22,38,0.85)" }, o));
+  const xe = S.x + S.w * 0.52, sc = S.w * 0.3 / state.xs, X = q => xe + q * sc, yb = S.y + S.h * 0.5, bw = g.narrow ? 46 : 58, bh = g.narrow ? 38 : 46, wall = S.x + 18, yf = yb + bh / 2;
+  // floor, wall, equilibrium mark and ruler
+  ctx.fillStyle = "#18233A"; ctx.fillRect(S.x + 8, yf, S.w - 16, 6); ctx.fillRect(wall - 8, yb - bh, 8, bh * 1.5 + 6);
+  const st = (n => { const q = Math.pow(10, Math.floor(Math.log10(n))), r = n / q; return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10) * q; })(state.xs / 2);
+  for (let k = -6; k <= 6; k++) { const xx = X(k * st); if (xx < wall + 30 || xx > S.x + S.w - 10 || (g.narrow && k % 2)) continue; ctx.strokeStyle = k ? "#3A4A66" : "#9a9a9a"; ctx.beginPath(); ctx.moveTo(xx, yf + 8); ctx.lineTo(xx, yf + (k ? 13 : 18)); ctx.stroke();
+    lab((k * st * 100).toFixed(st < 0.1 ? 1 : 0) + " cm", xx, yf + 28, { align: "center", size: 9.5, color: k ? "#6a6a70" : "#9a9a9a" }); }
+  // spring above, damper below
+  const bx = X(x) - bw / 2; ctx.strokeStyle = "#d6d6d6"; ctx.lineWidth = 1.4; spring(ctx, wall, bx, yb - bh * 0.18, 12, 7);
+  const yd = yb + bh * 0.25, pc = wall + (bx - wall) * 0.45; ctx.strokeStyle = "#6a6a70"; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(wall, yd); ctx.lineTo(pc - 14, yd); ctx.moveTo(pc - 14, yd - 7); ctx.lineTo(pc + 14, yd - 7); ctx.moveTo(pc - 14, yd + 7); ctx.lineTo(pc + 14, yd + 7); ctx.moveTo(pc - 14, yd - 7); ctx.lineTo(pc - 14, yd + 7);
+  ctx.moveTo(pc + 4, yd - 5); ctx.lineTo(pc + 4, yd + 5); ctx.moveTo(pc + 4, yd); ctx.lineTo(bx, yd); ctx.stroke();
+  ctx.fillStyle = state.drag ? "#fff" : "#e6e6e6"; ctx.beginPath(); ctx.roundRect(bx, yb - bh / 2, bw, bh, 6); ctx.fill(); lab(`m`, bx + bw / 2, yb + 4, { align: "center", color: "#0E1626", bg: "rgba(9,14,26,0)" });
+  lab("spring k", wall + 14, yb - bh * 0.18 - 14, { size: 10.5 }); lab("damper b", wall + 14, yd + 22, { size: 10.5, color: "#6a6a70" });
+  if (driven && state.F > 0) { const Fn = Math.cos(p.W * t), L = 46 * Fn; if (Math.abs(L) > 3) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 2.2; const x0 = L > 0 ? bx + bw + 4 : bx - 4; arrow(ctx, x0, yb - bh / 2 - 12, x0 + L, yb - bh / 2 - 12, 7); }
+    lab(`drive ${(state.F * Fn).toFixed(2)} N`, bx + bw / 2, yb - bh / 2 - 24, { align: "center", color: "#fff" }); }
+  lab(`x = ${(x * 100).toFixed(1)} cm, v = ${(v * 100).toFixed(1)} cm/s`, S.x + S.w - 12, S.y + 18, { align: "right", color: "#d6d6d6" });
+  lab(`t = ${t.toFixed(1)} s · Echtzeit`, S.x + 12, S.y + 18, { color: "#9a9a9a", size: 10.5 });
+  if (!state.drag && t < 0.5) lab("den Block ziehen", bx + bw / 2, yb + bh / 2 + 44, { align: "center", size: 10, color: "#6a6a70" });
+  // x(t) over the last 20 s, with the drive scaled to the steady amplitude
+  const C = g.cx, TW = 20, t0 = Math.max(0, t - TW), XT = q => C.x + (q - t0) / TW * C.w, YX = q => C.y + C.h / 2 - q / state.xs * C.h / 2 * 0.92;
+  ctx.strokeStyle = "#26324A"; ctx.lineWidth = 1; ctx.strokeRect(C.x, C.y, C.w, C.h); ctx.beginPath(); ctx.moveTo(C.x, C.y + C.h / 2); ctx.lineTo(C.x + C.w, C.y + C.h / 2); ctx.stroke();
+  if (!driven) { const r = p.g / p.w0, txt = g.narrow ? (r < 1e-9 ? "undamped" : r < 0.995 ? "underdamped" : r <= 1.005 ? "critical" : "overdamped") : (r < 1e-9 ? "ungedämpft: er schwingt ewig" : r < 0.995 ? "unterdämpft: er schwingt und verklingt (gestrichelt: Hüllkurve e^(−γt))" : r <= 1.005 ? "kritische Dämpfung: am schnellsten zurück, ohne Überschwingen" : "überdämpft: er kriecht ohne zurück schwingend"); lab(txt, C.x + C.w, C.y - 9, { align: "right", color: "#fff", size: 11 }); }
+  lab(driven ? (g.narrow ? "x(t); grau: Antrieb (skaliert); gestrichelt: ±A" : "x(t); grau: der Antrieb, skaliert auf die stetige Amplitude; gestrichelt: ±A") : "x(t)", C.x, C.y - 9, { color: "#d6d6d6", size: 11.5 });
+  lab(`${(state.xs * 100).toFixed(state.xs < 0.1 ? 1 : 0)} cm`, C.x - 4, C.y + 10, { align: "right", size: 10 }); lab(`${t0.toFixed(0)} s`, C.x, C.y + C.h + 13, { size: 10 }); lab(`${(t0 + TW).toFixed(0)} s`, C.x + C.w, C.y + C.h + 13, { align: "right", size: 10 });
+  ctx.save(); ctx.beginPath(); ctx.rect(C.x, C.y, C.w, C.h); ctx.clip();
+  if (!driven && p.g > 0 && p.g < p.w0) { const wd = Math.sqrt(p.w0 * p.w0 - p.g * p.g), A0 = Math.abs(state.x0) * Math.sqrt(1 + (p.g / wd) ** 2); ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#4F5D78"; ctx.lineWidth = 1;
+    for (const sg of [1, -1]) { ctx.beginPath(); for (let i = 0; i <= 200; i++) { const q = t0 + TW * i / 200, y = YX(sg * A0 * Math.exp(-p.g * q)); i ? ctx.lineTo(XT(q), y) : ctx.moveTo(XT(q), y); } ctx.stroke(); } ctx.restore(); }
+  if (driven && p.A > 0) { ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#4F5D78"; ctx.beginPath(); ctx.moveTo(C.x, YX(p.A)); ctx.lineTo(C.x + C.w, YX(p.A)); ctx.moveTo(C.x, YX(-p.A)); ctx.lineTo(C.x + C.w, YX(-p.A)); ctx.stroke(); ctx.restore();
+    ctx.strokeStyle = "rgba(154,154,154,0.55)"; ctx.lineWidth = 1.2; ctx.beginPath(); for (let i = 0; i <= 400; i++) { const q = t0 + (t - t0) * i / 400; i ? ctx.lineTo(XT(q), YX(p.A * Math.cos(p.W * q))) : ctx.moveTo(XT(q), YX(p.A * Math.cos(p.W * q))); } ctx.stroke(); }
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.8; ctx.beginPath(); for (let i = 0; i <= 600; i++) { const q = t0 + (t - t0) * i / 600; i ? ctx.lineTo(XT(q), YX(xAt(q)[0])) : ctx.moveTo(XT(q), YX(xAt(q)[0])); } ctx.stroke(); ctx.restore();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(XT(t), YX(x), 3.5, 0, 2 * Math.PI); ctx.fill();
+  if (!g.narrow) { ctx.strokeStyle = "#26324A"; ctx.beginPath(); ctx.moveTo(S.x + S.w + 0.5, 0); ctx.lineTo(S.x + S.w + 0.5, g.H); ctx.stroke(); }
+  // resonance curve A(Ω) and phase φ(Ω); drag in them to set Ω
+  const A = g.ca, Wm = Math.max(2.5 * p.w0, 1.2 * state.W), Fm = state.F || 1, Am = Math.max(...Array.from({ length: 300 }, (_, i) => Aof(Wm * (i + 0.5) / 300, p)), 1e-9) * 1.1, XW = q => A.x + q / Wm * A.w, YA = q => A.y + A.h - q / Am * A.h;
+  ctx.strokeStyle = "#26324A"; ctx.strokeRect(A.x, A.y, A.w, A.h); lab(g.narrow ? "stetige Amplitude A(Ω)" : "stetige Amplitude A(Ω): hier ziehen, um Ω einzustellen", A.x, A.y - 9, { color: "#d6d6d6", size: 11.5 });
+  lab(`${(Am * 100).toFixed(Am < 0.1 ? 1 : 0)} cm`, A.x - 4, A.y + 10, { align: "right", size: 10 }); lab("0", A.x - 4, A.y + A.h, { align: "right", size: 10 });
+  for (const [q, txt] of [[p.w0, "ω₀"]]) { ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = "#4F5D78"; ctx.beginPath(); ctx.moveTo(XW(q), A.y); ctx.lineTo(XW(q), A.y + A.h); ctx.stroke(); ctx.restore(); lab(txt, XW(q), A.y + A.h + 14, { align: "center", size: 10.5 }); }
+  lab(`${Wm.toFixed(1)} rad/s`, A.x + A.w, A.y + A.h + 14, { align: "right", size: 10 });
+  if (state.F > 0) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.8; ctx.beginPath(); for (let i = 1; i <= 400; i++) { const q = Wm * i / 400; i > 1 ? ctx.lineTo(XW(q), YA(Aof(q, p))) : ctx.moveTo(XW(q), YA(Aof(q, p))); } ctx.stroke();
+    const st0 = state.F / state.k; ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = "#6a6a70"; ctx.beginPath(); ctx.moveTo(A.x, YA(st0)); ctx.lineTo(A.x + A.w * 0.25, YA(st0)); ctx.stroke(); ctx.restore(); lab("F₀/k", A.x + A.w * 0.25 + 4, YA(st0) + 4, { size: 10, color: "#6a6a70" }); }
+  const pa = Aof(state.W, p); ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(XW(state.W), YA(state.F > 0 ? pa : 0), 4.5, 0, 2 * Math.PI); ctx.fill();
+  const Cp = g.cp, YP = q => Cp.y + q / Math.PI * Cp.h; ctx.strokeStyle = "#26324A"; ctx.strokeRect(Cp.x, Cp.y, Cp.w, Cp.h); lab("Phasenverzögerung φ(Ω)", Cp.x, Cp.y - 9, { color: "#d6d6d6", size: 11.5 });
+  lab("0°", Cp.x - 4, Cp.y + 9, { align: "right", size: 10 }); lab("180°", Cp.x - 4, Cp.y + Cp.h, { align: "right", size: 10 });
+  ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = "#4F5D78"; ctx.beginPath(); ctx.moveTo(Cp.x, YP(Math.PI / 2)); ctx.lineTo(Cp.x + Cp.w, YP(Math.PI / 2)); ctx.moveTo(XW(p.w0), Cp.y); ctx.lineTo(XW(p.w0), Cp.y + Cp.h); ctx.stroke(); ctx.restore(); lab("90°", Cp.x + Cp.w - 4, YP(Math.PI / 2) - 4, { align: "right", size: 10 });
+  ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.beginPath(); for (let i = 0; i <= 400; i++) { const q = Wm * i / 400, f = Math.atan2(2 * p.g * q, p.w0 * p.w0 - q * q); i ? ctx.lineTo(XW(q), YP(f)) : ctx.moveTo(XW(q), YP(f)); } ctx.stroke();
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(XW(state.W), YP(p.ph), 4, 0, 2 * Math.PI); ctx.fill();
+  if (!driven) { ctx.fillStyle = "rgba(14,22,38,0.75)"; ctx.fillRect(A.x - 50, A.y - 24, A.w + 60, Cp.y + Cp.h - A.y + 44); lab("kein Antrieb in diesem Modus", A.x + A.w / 2, (A.y + Cp.y + Cp.h) / 2, { align: "center", color: "#9a9a9a" }); }
+}
+function render() {
+  drawScene(); const p = P(), d = (x, n = 2) => x.toFixed(n), driven = state.mode === "driven", reg = p.g < p.w0 * 0.999 ? "underdamped" : p.g > p.w0 * 1.001 ? "overdamped" : "critical";
+  $("mv").textContent = d(state.m) + " kg"; $("kv").textContent = d(state.k, 1) + " N/m"; $("bv").textContent = d(state.b) + " kg/s"; $("fv").textContent = d(state.F) + " N"; $("wv").textContent = `${d(state.W)} rad/s (${d(state.W / (2 * Math.PI), 3)} Hz)`;
+  $("bigl").textContent = driven ? "Stetige Amplitude A" : "Periode des gedämpften Schwingens T_d"; const wd = p.g < p.w0 ? Math.sqrt(p.w0 ** 2 - p.g ** 2) : 0;
+  $("amp").textContent = driven ? d(p.A * 100, 2) + " cm" : (wd ? d(2 * Math.PI / wd, 3) + " s" : "keine (kein Schwingen)");
+  $("w0").textContent = `${d(p.w0, 3)} rad/s, ${d(2 * Math.PI / p.w0, 3)} s`; $("ga").textContent = `${d(p.g, 3)} 1/s, ${reg}`; $("wd").textContent = wd ? d(wd, 3) + " rad/s" : "– (kein Schwung)";
+  const wr2 = p.w0 ** 2 - 2 * p.g ** 2; $("wr").textContent = wr2 > 0 ? `${d(Math.sqrt(wr2), 3)} rad/s, ${d(Aof(Math.sqrt(wr2), p) * 100, 2)} cm` : "keiner (zu viel Dämpfung)"; $("q").textContent = p.g > 0 ? d(p.w0 / (2 * p.g), 2) : "∞";
+  $("ph").textContent = driven ? (p.ph * 180 / Math.PI).toFixed(1) + "°" : "–"; $("st").textContent = d(state.F / state.k * 100, 2) + " cm";
+  $("tau").textContent = p.g > 0 ? d(1 / p.g, 2) + " s" : "∞ (nie)"; $("beat").textContent = driven && wd && Math.abs(state.W - wd) > 1e-6 ? d(2 * Math.PI / Math.abs(state.W - wd), 2) + " s" : "–";
+  $("pw").textContent = driven ? (0.5 * state.b * state.W ** 2 * p.A ** 2 * 1000).toFixed(2) + " mW" : "–";
+  $("say").textContent = driven ? `Bei einer Anregung mit ${d(state.W / p.w0, 2)} ω₀ schwingt der Klotz nach dem Einschwingvorgang mit einer Amplitude von ${d(p.A * 100, 2)} cm und hinkt der Anregung um ${(p.ph * 180 / Math.PI).toFixed(0)}° hinterher. Ziehen Sie die Resonanzkurve, um Ω zu ändern.`
+    : `Without drive: ${reg}, ` + (wd ? `Er schwingt mit der Periode ${d(2 * Math.PI / wd, 2)} s und verliert pro Schwingung ${d(100 * (1 - Math.exp(-2 * p.g * 2 * Math.PI / wd)), 1)} % seiner Energie.` : reg === "critical" ? "es kehrt so schnell wie möglich zurück, ohne zu überschwingen." : "es kriecht zurück, ohne zu schwingen.");
+}
+let lastT = performance.now();
+function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now; if (!document.hidden && state.play && state.run && !state.drag) state.t += dt; render(); requestAnimationFrame(frame); }
+function restart() { state.t = 0; state.run = true; fitScale(); }
+
+// ======================================================================
+// Checks
+// ======================================================================
+function checks() {
+  const keep = Object.assign({}, state);
+  const rk = (m, b, k, F, W, x, v, T, n) => { const f = (t, y) => [y[1], (F * Math.cos(W * t) - b * y[1] - k * y[0]) / m]; let y = [x, v], t = 0; const h = T / n;
+    for (let i = 0; i < n; i++) { const k1 = f(t, y), k2 = f(t + h / 2, [y[0] + h / 2 * k1[0], y[1] + h / 2 * k1[1]]), k3 = f(t + h / 2, [y[0] + h / 2 * k2[0], y[1] + h / 2 * k2[1]]), k4 = f(t + h, [y[0] + h * k3[0], y[1] + h * k3[1]]);
+      y = [y[0] + h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]), y[1] + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])]; t += h; } return y; };
+  // 1) the exact solution on the page against Runge–Kutta, driven near resonance from x₀ = 5 cm
+  Object.assign(state, { m: 1, k: 10, b: 0.2, F: 1, W: 2.8, mode: "driven", x0: 0.05 }); const r1 = rk(1, 0.2, 10, 1, 2.8, 0.05, 0, 10, 20000), e1 = xAt(10)[0];
+  // 2) steady amplitude at Ω_res from a long simulation (transient gone), against the formula
+  const m = 1, k = 10, b = 1, g = b / (2 * m), w0 = Math.sqrt(k / m), Wr = Math.sqrt(w0 * w0 - 2 * g * g); let y = rk(m, b, k, 1, Wr, 0, 0, 60, 60000), mx = 0;
+  { const f = (t, z) => [z[1], (Math.cos(Wr * t) - b * z[1] - k * z[0]) / m]; let t = 60; const h = 1e-4; for (let i = 0; i < 2 * Math.PI / Wr / h * 2; i++) { const k1 = f(t, y), k2 = f(t + h / 2, [y[0] + h / 2 * k1[0], y[1] + h / 2 * k1[1]]), k3 = f(t + h / 2, [y[0] + h / 2 * k2[0], y[1] + h / 2 * k2[1]]), k4 = f(t + h, [y[0] + h * k3[0], y[1] + h * k3[1]]);
+    y = [y[0] + h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]), y[1] + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])]; t += h; mx = Math.max(mx, Math.abs(y[0])); } }
+  const Amax = 1 / (m * 2 * g * Math.sqrt(w0 * w0 - g * g));
+  // 3) free and damped: energy after one period T_d, Runge–Kutta against e^(−2γT_d)
+  const wd = Math.sqrt(w0 * w0 - 0.01), Td = 2 * Math.PI / wd, y3 = rk(1, 0.2, 10, 0, 1, 0.1, 0, Td, 40000), E0 = 0.5 * 10 * 0.01, E1 = 0.5 * y3[1] ** 2 + 0.5 * 10 * y3[0] ** 2;
+  Object.assign(state, keep);
+  showChecks([
+    { name: "Position nach 10 s (gefahren bei 2,8 rad/s, ω₀ = 3,162 rad/s, aus 5 cm): Runge–Kutta", num: r1[0] * 100, ana: e1 * 100, f: x => x.toFixed(9) + " cm", ref: "genaue Lösung auf der Seite", tol: 1e-9 },
+    { name: "Stetige Amplitude bei Ω_res (γ = 0,5/s), aus einer 62 s-Simulation", num: mx * 100, ana: Amax * 100, f: x => x.toFixed(6) + " cm", ref: "F₀/(2mγω_d)", tol: 2e-6 },
+    { name: "Frei, gedämpft: verbleibende Energie nach einer Periode T_d", num: E1 / E0, ana: Math.exp(-2 * 0.1 * Td), f: x => x.toFixed(9), ref: "e^(−2γT_d)", tol: 1e-9 },
+  ], "Zeile 1 integriert die Bewegungsgleichung numerisch und vergleicht sie mit der genauen Lösung, die für die Animation verwendet wurde. Leitung 2 fährt mit der Resonanzfrequenz, bis der Transient verschwunden ist, und liest die Amplitude ab. Zeile 3 prüft das Abklingen des Freischwungs.");
+}
+
+// ======================================================================
+// Interaction
+// ======================================================================
+const scene = $("scene");
+function local(ev) { const r = scene.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+const inRect = (x, y, R, pad = 6) => x >= R.x - pad && x <= R.x + R.w + pad && y >= R.y - pad && y <= R.y + R.h + pad;
+function setW(x) { const p = P(), Wm = Math.max(2.5 * p.w0, 1.2 * state.W), R = G.ca; state.W = Math.max(0.05, Math.min(15, (x - R.x) / R.w * Wm)); $("w").value = state.W; }
+scene.addEventListener("pointerdown", ev => { const [x, y] = local(ev), S = G.sc;
+  if (state.mode === "driven" && (inRect(x, y, G.ca) || inRect(x, y, G.cp))) { state.drag = "w"; state.wm = Math.max(2.5 * P().w0, 1.2 * state.W); setW(x); restart(); }
+  else if (inRect(x, y, S, 0)) { state.drag = "x"; const xe = S.x + S.w * 0.52, sc = S.w * 0.3 / state.xs; state.x0 = Math.max(-1.2 * state.xs, Math.min(1.2 * state.xs, (x - xe) / sc)); state.t = 0; }
+  else return; scene.setPointerCapture(ev.pointerId); });
+scene.addEventListener("pointermove", ev => { const [x, y] = local(ev), S = G.sc;
+  if (state.drag === "w") { const p = P(), R = G.ca; state.W = Math.max(0.05, Math.min(15, (x - R.x) / R.w * state.wm)); $("w").value = state.W; restart(); }
+  else if (state.drag === "x") { const xe = S.x + S.w * 0.52, sc = S.w * 0.3 / state.xs; state.x0 = Math.max(-1.2 * state.xs, Math.min(1.2 * state.xs, (x - xe) / sc)); state.t = 0; }
+  else scene.style.cursor = inRect(x, y, S, 0) ? "ew-resize" : (state.mode === "driven" && (inRect(x, y, G.ca) || inRect(x, y, G.cp)) ? "crosshair" : "default"); });
+const end = () => { if (state.drag) { state.drag = false; restart(); } };
+scene.addEventListener("pointerup", end); scene.addEventListener("pointercancel", end);
+// damping cases: the chosen ratio γ/ω₀ is kept when m or k change; moving b chooses the case it falls into
+const REG = { none: 0, under: 0.1, crit: 1, over: 2.5 };
+function applyRatio() { state.b = Math.min(80, state.ratio * 2 * Math.sqrt(state.k * state.m)); $("b").value = state.b; }
+function regOf(r) { return r < 1e-9 ? "none" : r < 0.995 ? "under" : r <= 1.005 ? "crit" : "over"; }
+for (const [id, key] of [["m", "m"], ["k", "k"], ["f", "F"], ["w", "W"]]) $(id).addEventListener("input", e => { state[key] = +e.target.value; if (id === "m" || id === "k") applyRatio(); restart(); });
+$("b").addEventListener("input", e => { state.b = +e.target.value; state.ratio = state.b / (2 * Math.sqrt(state.k * state.m)); state.reg = regOf(state.ratio); setPill("data-reg", state.reg); restart(); });
+pills("data-reg", r => { state.reg = r; state.ratio = r === "under" && state.ratio > 0 && state.ratio < 0.995 ? state.ratio : REG[r]; applyRatio(); restart(); });
+pills("data-mode", md => { state.mode = md; if (md === "free" && Math.abs(state.x0) < 1e-6) state.x0 = 0.1; restart(); });
+$("go").addEventListener("click", restart);
+$("pause").addEventListener("click", () => { state.play = !state.play; $("pause").textContent = state.play ? "⏸ Pause" : "▶ Abspielen"; $("pause").classList.toggle("on", !state.play); });
+checks(); restart(); G = layout(scene.clientWidth);
+requestAnimationFrame(frame);
+window.VIZ = { state, render, restart, xAt };
+
+</script>
+</body>
+</html>

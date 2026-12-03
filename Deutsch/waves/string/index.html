@@ -1,0 +1,679 @@
+<!doctype html><html lang="de"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#090E1A}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><style id="language-switch-style">.language-switch{position:fixed;z-index:9999;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));margin:0}.language-switch a{display:inline-block;padding:8px 14px;border:1px solid rgba(200,215,245,.45);border-radius:999px;background:rgba(14,22,38,.94);color:#f4f6fb;text-decoration:none;font:600 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.02em;box-shadow:0 2px 10px rgba(0,0,0,.16);backdrop-filter:blur(8px)}.language-switch a:hover{background:#263653;border-color:#fff}.language-switch a:focus-visible{outline:2px solid #fff;outline-offset:3px}</style></head><body><nav class="language-switch" aria-label="Sprache"><a href="../../../waves/string/index.html" hreflang="en" lang="en">English</a></nav>
+<title>Saite</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="Impulse, Zupfgeräusche und stehende Wellen an einer gespannten Saite: Wellengeschwindigkeit c = √(F/μ), Reflexion an einem festen oder freien Ende, Harmonische f_n = nc/2L.">
+<style>
+/* Layout: question title + one sentence, full-width scene (hand · string · end · imagined mirror string), two plots (probe y(t) | harmonics), control row sliders | results | options, folded details, footer. Fixed dark design (Lukas' palette). */
+:root{
+  color-scheme:dark;
+  --bg:#0E1626; --panel:#142035; --line:#26324A; --text:#d6d6d6;
+  --muted:#8e8e94; --strong:#f4f4f4; --radius:14px;
+  --font:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+html,body{background:var(--bg);color:var(--text)}
+body{font:15px/1.55 var(--font)}
+.wrap{max-width:1240px;margin:0 auto;padding-block:28px 36px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1{font-size:1.65rem;line-height:1.25;font-weight:600;margin:0 0 6px;color:var(--strong);text-wrap:balance}
+.lead{margin:0 0 16px;color:var(--muted);max-width:72ch}
+canvas{display:block;width:100%;background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);user-select:none;-webkit-user-select:none}
+#scene{height:360px;touch-action:pan-y}
+.plots{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+.plots canvas{height:240px}
+@media (max-width:760px){.plots{grid-template-columns:1fr}}
+.controls{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:900px){.controls{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px 16px;min-width:0}
+.box h2{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:0 0 12px;font-weight:600}
+.slider{margin-bottom:14px}
+.slider .row{display:flex;justify-content:space-between;gap:10px;font-variant-numeric:tabular-nums}
+.slider .row span:last-child{color:var(--strong);text-align:right}
+input[type=range]{width:100%;margin:6px 0 0;accent-color:#d6d6d6}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 14px;font-variant-numeric:tabular-nums;margin:0}
+.kv dt{color:var(--muted);min-width:0}
+.kv dd{margin:0;text-align:right;color:var(--strong)}
+.kv .sep{grid-column:1/-1;border-top:1px solid var(--line);margin:3px 0}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.pill,.btn{border:1px solid #36456A;background:transparent;color:var(--text);border-radius:999px;padding:6px 13px;font:inherit;font-size:.9rem;cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.btn.primary{background:var(--strong);color:var(--bg);border-color:var(--strong)}
+.pill:hover,.btn:hover{border-color:#5C6B88}
+.pill:focus-visible,.btn:focus-visible,input:focus-visible,summary:focus-visible,canvas:focus-visible{outline:2px solid #f4f4f4;outline-offset:2px}
+.sub{font-size:.72rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);margin:4px 0 8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+.note{font-size:.85rem;color:var(--muted);margin:8px 0 0}
+details{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);margin-top:14px;padding:0 16px}
+summary{cursor:pointer;padding:13px 0;font-weight:600;color:var(--strong)}
+details[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+details .inner{padding-bottom:14px;max-width:80ch;min-width:0}
+.f{font-family:var(--mono);font-size:.9rem;color:var(--strong);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:block;overflow-x:auto;white-space:nowrap;margin:8px 0}
+.tablewrap{overflow-x:auto}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;margin:8px 0;min-width:460px}
+th,td{padding:5px 12px 5px 0;text-align:right;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+footer{margin-top:26px;color:var(--muted);font-size:.85rem}
+</style>
+
+<div class="wrap">
+  <h1>Wie läuft eine Welle entlang einer Saite und prallt zurück?</h1>
+  <p class="lead">Ziehen Sie die Hand auf und ab oder greifen Sie nach der Schnur und lassen Sie sie los: Jede Welle bewegt sich mit c = √(F/μ), kommt von einem festen Ende auf den Kopf und von einem freien Ende aufrecht zurück.</p>
+
+  <canvas id="scene" tabindex="0" aria-label="Eine gespannte Schnur zwischen einer Hand links und einem Ende rechts. Ziehen Sie die Hand, um Wellen zu erzeugen, ziehen Sie die Saite, um sie zu zupfen, und ziehen Sie die Sondenmarkierung unter die Saite."></canvas>
+
+  <div class="plots">
+    <canvas id="plotY" aria-label="Verschiebung der Saite am Sondenpunkt über die Zeit"></canvas>
+    <canvas id="plotH" aria-label="Amplitude jeder Harmonischen der Saite"></canvas>
+  </div>
+
+  <div class="controls">
+    <section class="box" aria-labelledby="h-sl">
+      <h2 id="h-sl">Einrichten</h2>
+      <div class="slider"><div class="row"><span>Länge L</span><span id="v-L"></span></div>
+        <input type="range" id="s-L" min="0.3" max="3" step="0.01" value="2"></div>
+      <div class="slider"><div class="row"><span>Spannung F</span><span id="v-F"></span></div>
+        <input type="range" id="s-F" min="0" max="1000" step="1" value="500"></div>
+      <div class="slider"><div class="row"><span>Masse pro Länge μ</span><span id="v-mu"></span></div>
+        <input type="range" id="s-mu" min="0" max="1000" step="1" value="500"></div>
+      <div id="g-pulse">
+        <div class="slider"><div class="row"><span>Pulshöhe A</span><span id="v-A"></span></div>
+          <input type="range" id="s-A" min="1" max="15" step="0.5" value="10"></div>
+        <div class="slider"><div class="row"><span>Pulslänge w</span><span id="v-w"></span></div>
+          <input type="range" id="s-w" min="0.05" max="0.45" step="0.005" value="0.2"></div>
+      </div>
+      <div id="g-pluck" hidden>
+        <div class="slider"><div class="row"><span>Zupfpunkt a</span><span id="v-a"></span></div>
+          <input type="range" id="s-a" min="0.02" max="0.98" step="0.005" value="0.2"></div>
+        <div class="slider"><div class="row"><span>Zupfhöhe h</span><span id="v-h"></span></div>
+          <input type="range" id="s-h" min="-15" max="15" step="0.5" value="10"></div>
+      </div>
+      <div id="g-stand" hidden>
+        <div class="slider"><div class="row"><span>Modus n</span><span id="v-n"></span></div>
+          <input type="range" id="s-n" min="1" max="10" step="1" value="3"></div>
+        <div class="slider"><div class="row"><span>Amplitude A</span><span id="v-As"></span></div>
+          <input type="range" id="s-As" min="1" max="15" step="0.5" value="8"></div>
+      </div>
+      <div class="sub">Voreinstellungen</div>
+      <div class="pills" role="group" aria-label="Voreinstellungen">
+        <button class="pill" type="button" data-pre="rope">Laborseil, 2 m</button>
+        <button class="pill" type="button" data-pre="guitar">Gitarre hoch E</button>
+        <button class="pill" type="button" data-pre="bass">Bass tief E</button>
+      </div>
+    </section>
+
+    <section class="box" aria-labelledby="h-res">
+      <h2 id="h-res">Ergebnisse</h2>
+      <dl class="kv" id="results"></dl>
+      <p class="note" id="warn" hidden></p>
+    </section>
+
+    <section class="box" aria-labelledby="h-op">
+      <h2 id="h-op">Optionen</h2>
+      <div class="btns">
+        <button class="btn primary" type="button" id="b-start">▶ Erneut starten</button>
+        <button class="btn" type="button" id="b-pause">⏸ Pause</button>
+      </div>
+      <div class="sub">Was die Saite bewirkt</div>
+      <div class="pills" role="group" aria-label="Start">
+        <button class="pill" type="button" data-mode="pulse">Puls aus der Hand</button>
+        <button class="pill" type="button" data-mode="pluck">Zupfen</button>
+        <button class="pill" type="button" data-mode="stand">Stehende Welle</button>
+      </div>
+      <div class="sub">Rechtes Ende</div>
+      <div class="pills" role="group" aria-label="Rechtes Ende">
+        <button class="pill" type="button" data-end="fixed">Fest (festgeklemmt)</button>
+        <button class="pill" type="button" data-end="free">Frei (Ring an einer Stange)</button>
+      </div>
+      <div class="sub">Wiedergabe: eine Hin- und Rückfahrt 2L/c dauert</div>
+      <div class="pills" role="group" aria-label="Wiedergabe">
+        <button class="pill" type="button" data-trip="2">2 s</button>
+        <button class="pill" type="button" data-trip="5">5 s</button>
+        <button class="pill" type="button" data-trip="12">12 s</button>
+      </div>
+      <div class="sub"></div>
+      <div class="pills" role="group" aria-label="">
+        <button class="pill" type="button" id="b-mirror">Spiegelschnur</button>
+        <button class="pill" type="button" id="b-parts">Mitlaufende Teile</button>
+      </div>
+    </section>
+  </div>
+
+  <details id="how">
+    <summary>Wie es funktioniert</summary>
+    <div class="inner">
+      <p><b>Bedienung.</b> Ziehen Sie die Hand am linken Ende nach oben und unten, um eine beliebige Welle zu erzeugen. Fassen Sie die Saite an einer anderen Stelle an und lassen Sie sie los, um sie zu zupfen. Ziehen Sie das kleine Dreieck unter der Schnur, um die Sonde zu bewegen. Das linke Diagramm zeigt die dortige Verschiebung. „Neu starten“ sendet den Puls, löst den Zupf aus oder löst die stehende Welle aus. Bei jeder Schieberegleränderung wird der Lauf erneut gestartet. Die Wiedergabegeschwindigkeit ist so eingestellt, dass ein Hin- und Rücklauf 2L/c auf dem Bildschirm 2, 5 oder 12 Sekunden dauert; Der Faktor wird in der Szene angezeigt und bleibt während des gesamten Laufs gleich. Die vertikale Achse ist in Millimetern angegeben, die horizontale in Metern, sodass die Schnur stark gestreckt nach oben gezogen wird.</p>
+      <p><b>Herleitung der Wellengleichung.</b> Betrachten wir ein kleines Saitenstück der Länge dx und Masse μ dx. Die Zugkraft F wirkt an seinen Enden entlang der Saite. Bei kleinen Auslenkungen ergibt die Differenz der vertikalen Kraftkomponenten F[∂y/∂x(x + dx) − ∂y/∂x(x)] ≈ F(∂²y/∂x²)dx. Nach dem zweiten Newtonschen Gesetz gilt daher:</p>
+      <span class="f">μ dx · ∂²y/∂t² = F ∂²y/∂x² dx ⇒ ∂²y/∂t² = c² ∂²y/∂x², c = √(F/μ)</span>
+      <p>Die Rückstellkraft beschleunigt das Saitenstück; seine Masse pro Länge wirkt der Beschleunigung entgegen. Eine stärker gespannte oder leichtere Saite trägt Wellen schneller. Die Ausbreitungsgeschwindigkeit hängt nicht von Form, Höhe oder Länge der Welle ab.</p>
+      <p><b>d'Alembert.</b> Jede Lösung ist eine Summe zweier Formen, die ihre Form behalten: y(x, t) = f(x − ct) + g(x + ct), eine nach rechts und eine nach links. Ein aus der Ruhe gelöster Zupf teilt sich in zwei gleiche Hälften, f = g = ½·y₀ (die gestrichelten „wandernden Teile“).</p>
+      <p><b>Festes Ende.</b> An der Klemme gilt jederzeit y(L) = 0. Man kann sich vorstellen, die Saite jenseits der Klemme durch eine umgekehrte Spiegelkopie fortzusetzen. Der einlaufende Puls und sein invertiertes Spiegelbild löschen sich an der Klemme aus. Auf der echten Saite erscheint der reflektierte Puls deshalb auf dem Kopf. <b>Freies Ende.</b> Ein masseloser Ring auf einer reibungsfreien Stange kann keine vertikale Kraft tragen; daher muss die Steigung am Ende verschwinden: ∂y/∂x(L) = 0. Hier wird die Saite durch eine gleich ausgerichtete Spiegelkopie fortgesetzt. Der reflektierte Puls bleibt aufrecht; am Umkehrpunkt schwingt das freie Ende doppelt so weit aus.</p>
+      <p><b>Stehende Wellen.</b> Zwei gleiche Wellen, die in entgegengesetzte Richtungen laufen, addieren sich zu</p>
+      <span class="f">A/2 · sin(kx − ωt) + A/2 · sin(kx + ωt) = A sin(kx) cos(ωt)</span>
+      <p>Die Form bleibt an Ort und Stelle und atmet nur. Die Klemmen müssen auf Knoten sitzen, sodass eine ganze Zahl halber Wellenlängen passt: L = n·λ/2. Bei einem freien Ende gibt es einen Schwingungsbauch am Ring, also L = (2n − 1)·λ/4:</p>
+      <span class="f">fest–fest: f_n = n · c/(2L) fest–frei: f_n = (2n − 1) · c/(4L)</span>
+      <p>Bei einer Saite mit einem festen und einem freien Ende treten nur ungerade Harmonische der Grundfrequenz c/(4L) auf. Eine Gitarrensaite ist an beiden Enden fest eingespannt. Ein an einem Ende geschlossenes Rohr entspricht dagegen dem Fall mit einem festen und einem freien Ende.</p>
+      <p><b>Harmonische.</b> Jede Form ist eine Summe der Moden, y = Σ A_n sin(k_n x) cos(ω_n t − φ_n) (Fourier-Reihe). Das rechte Diagramm zeigt A_n aus der aktuellen Form und Geschwindigkeit der Saite. Die Modi tauschen keine Energie aus, daher bleiben die Stäbe still, während sich die Saite bewegt; nur die Hand verändert sie. Ein Zupfen in der Höhe h und am Punkt a ergibt</p>
+      <span class="f">A_n = 2hL² sin(nπa/L) / (n²π² a(L − a)) (fest–fest)</span>
+      <p>Wird die Saite bei a = L/m gezupft, fehlt jede m-te Harmonische, weil diese Mode dort einen Knoten hat. Ein Zupf nahe am Steg klingt deshalb heller: Er regt mehr hohe Harmonische an.</p>
+      <p><b>Energie.</b> E = ∫ (½ μ (∂y/∂t)² + ½ F (∂y/∂x)²) dx. Ein von der Hand erzeugter Impuls y = H(t − x/c) trägt E = F π² A² / (2w) für die hier verwendete sin²-Form; ein Zupfer speichert E = ½ F h² (1/a + 1/(L − a)); Ein Modus speichert E = ¼ F k_n² A² L.</p>
+      <p><b>Numerische Lösung.</b> Die Saite wird in 400 Abschnitte der Länge Δx unterteilt und mit dem Leapfrog-Verfahren integriert: y<sub>i</sub><sup>(n+1)</sup> = 2y<sub>i</sub><sup>n</sup> − y<sub>i</sub><sup>(n−1)</sup> + r²(y<sub>i+1</sub><sup>n</sup> − 2y<sub>i</sub><sup>n</sup> + y<sub>i−1</sub><sup>n</sup>), wobei r = cΔt/Δx ist. Im laufenden Beispiel gilt r = 1 (Δt = Δx/c); bei diesem speziellen Zeitschritt bildet das Verfahren die d’Alembert-Lösung an den Gitterpunkten exakt ab. Das freie Ende wird über einen gespiegelten Geisterpunkt umgesetzt. Zum Vergleich wird auch r ≈ 0,5 berechnet, bei dem der Fehler mit zweiter Ordnung gegen null geht.</p>
+      <p><b>Modell und Grenzen.</b> Das Modell setzt kleine Steigungen voraus; bei mehr als 0,3 warnt die Seite. Bei großen Auslenkungen ändern sich die Spannung und die Bewegung der Saite. Die Saite ist vollkommen flexibel und gleichmäßig; eine reale Stahlsaite besitzt Biegesteifigkeit, wodurch ihre höheren Harmonischen leicht verstimmt sind. Dämpfung und Luftwiderstand fehlen, sodass die Schwingung nicht abklingt. Die Hand wird als ideale Quelle einer vorgegebenen Auslenkung modelliert; der Ring am freien Ende ist masselos und reibungsfrei. Die Schwerkraft und ein mögliches Durchhängen werden vernachlässigt.</p>
+      <p><b>Weitere Anwendungen.</b> Dieselbe Wellengleichung beschreibt Schall in Rohren, elektromagnetische Wellen in Koaxialkabeln und ebene elektromagnetische Wellen. Reflexionen mit oder ohne Vorzeichenwechsel treten in der Optik, etwa am Übergang zu einem optisch dichteren Medium, sowie an offenen und kurzgeschlossenen Kabelenden auf. Die Harmonischen hängen mit der Fourier-Reihe zusammen; ausgedehnte Wellenpakete zeigen Dispersion. Zwei gekoppelte Pendel sind ein einfaches System aus zwei gekoppelten Freiheitsgraden.</p>
+    </div>
+  </details>
+
+  <details id="check">
+    <summary>Numerischer Vergleich mit der analytischen Lösung</summary>
+    <div class="inner" id="check-body"></div>
+  </details>
+
+  <footer><a href="https://github.com/LukasSchreyoegg" style="text-decoration: underline; margin-right: 20px">GitHub</a><a href="mailto:lukas.schreyoegg@tum.de" style="text-decoration: underline">lukas.schreyoegg@tum.de</a></footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+const PI=Math.PI,TAU=2*PI;
+const COL={panel:'#142035',line:'#26324A',text:'#d6d6d6',muted:'#8e8e94',strong:'#f4f4f4',faint:'rgba(214,214,214,0.22)',grid:'rgba(214,214,214,0.07)'};
+const FONT='system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+const $=id=>document.getElementById(id);
+const reduce=window.matchMedia&&window.matchMedia('(bevorzugt reduzierte Bewegung: reduzieren)').matches;
+const N=400;            // pieces of the string in the live run
+const YMAX=0.02;        // vertical axis ±20 mm
+const NH=12;            // harmonics shown
+
+/* log sliders */
+const FMIN=1,FMAX=300,MUMIN=1e-4,MUMAX=0.1;
+const logTo=(v,a,b)=>a*Math.pow(b/a,v/1000), logFrom=(x,a,b)=>Math.round(1000*Math.log(x/a)/Math.log(b/a));
+
+/* ---------- state ---------- */
+const S={L:2,F:10,mu:0.04,mode:'pulse',end:'fixed',A:0.010,w:0.2,a:0.4,h:0.010,n:3,As:0.008,trip:5,
+  mirror:true,parts:true,probe:1.2,running:!reduce,
+  step:0,acc:0,y:new Float64Array(N+1),yo:new Float64Array(N+1),yn:new Float64Array(N+1),
+  hist:[],handDrag:0,handPrev:0,handMoved:false,dragging:null,pluckView:null,
+  probeHist:[],barMax:0.002,E0:0,maxDev:0,eDriftMax:0};
+let P=null; // derived
+
+function nice125(x){const e=Math.floor(Math.log10(x));const m=x/Math.pow(10,e);const opts=[1,2,5,10];let best=1,bd=1e9;for(const o of opts){const d=Math.abs(Math.log(m/o));if(d<bd){bd=d;best=o;}}return best*Math.pow(10,e);}
+function derive(){
+  const c=Math.sqrt(S.F/S.mu),L=S.L,dx=L/N,dt=dx/c;
+  const fixed=S.end==='fixed';
+  const f1=fixed?c/(2*L):c/(4*L);
+  const kOf=n=>fixed?n*PI/L:(2*n-1)*PI/(2*L);
+  const slow=nice125(S.trip/(2*L/c));
+  return {c,L,dx,dt,fixed,f1,kOf,slow,rate:1/slow,tau:S.w/c,T2:2*L/c};
+}
+
+/* ---------- initial data und analytic solution ---------- */
+function y0(x){ // initial shape for pluck und standing wave (released from rest)
+  const L=S.L;
+  if(S.mode==='pluck'){const a=S.a*L,h=S.h;
+    if(x<=a)return h*x/a; return P.fixed?h*(L-x)/(L-a):h;}
+  if(S.mode==='stand')return S.As*Math.sin(P.kOf(S.n)*x);
+  return 0;}
+function ext(x){ // y0 extended: odd about 0; odd (fixed) or even (free) about L
+  const L=S.L;
+  if(P.fixed){const p=2*L;let m=((x%p)+p)%p;return m<=L?y0(m):-y0(p-m);}
+  const p=4*L;let m=((x%p)+p)%p;
+  if(m<=L)return y0(m); if(m<=2*L)return y0(2*L-m); if(m<=3*L)return -y0(m-2*L); return -y0(4*L-m);}
+function pulseH(t){ // hand motion for the pulse: A sin²(π t/τ) for 0<t<τ
+  if(S.mode!=='pulse'||t<=0||t>=P.tau)return 0;const s=Math.sin(PI*t/P.tau);return S.A*s*s;}
+/* hand part by images, using a hand function Hf(time) */
+function handImages(x,t,Hf){
+  const c=P.c,L=S.L;let s=0;
+  for(let k=0;;k++){const t1=t-(2*k*L+x)/c;if(t1<=0)break;
+    const sg=P.fixed?1:(k%2?-1:1);
+    const t2=t-(2*(k+1)*L-x)/c;
+    s+=sg*(Hf(t1)+(P.fixed?-1:1)*(t2>0?Hf(t2):0));}
+  return s;}
+/* same on the grid, with the recorded hand values (exact for r = 1) */
+function handImagesGrid(i,n){
+  let s=0;const H=S.hist;
+  for(let k=0;;k++){const m1=n-(2*k*N+i);if(m1<0)break;
+    const sg=P.fixed?1:(k%2?-1:1);const m2=n-(2*(k+1)*N-i);
+    s+=sg*(H[m1]+(P.fixed?-1:1)*(m2>=0?H[m2]:0));}
+  return s;}
+function analyticGrid(i,n){return 0.5*(ext(i*P.dx-n*P.dx)+ext(i*P.dx+n*P.dx))+handImagesGrid(i,n);}
+
+/* ---------- live simulation ---------- */
+function restart(keepPaused){
+  P=derive();S.step=0;S.acc=0;S.hist=[0];S.handDrag=0;S.handPrev=0;S.handMoved=false;S.probeHist=[];S.maxDev=0;S.eDriftMax=0;
+  for(let i=0;i<=N;i++){const x=i*P.dx;S.y[i]=ext(x);S.yo[i]=0.5*(ext(x-P.dx)+ext(x+P.dx));}
+  S.y[0]=0;S.yo[0]=0;if(P.fixed){S.y[N]=0;S.yo[N]=0;}
+  S.barMax=0.002;
+  S.E0=energyAnalytic();
+  S.Elive0=S.mode==='pulse'?0:energySim();
+  if(!keepPaused)S.running=true;
+  renderPanel();checkCache=null;renderCheck();
+}
+function stepOnce(handVal){
+  const y=S.y,yo=S.yo,yn=S.yn;
+  for(let i=1;i<N;i++)yn[i]=y[i+1]+y[i-1]-yo[i];
+  yn[0]=handVal;
+  yn[N]=P.fixed?0:2*y[N-1]-yo[N];
+  S.yo=y;S.y=yn;S.yn=yo;S.step++;
+}
+function advance(dtReal){
+  S.acc+=dtReal*P.rate;
+  let n=Math.floor(S.acc/P.dt);if(n<=0)return;
+  if(n>6000)n=6000; // safety, never reached with the playback settings
+  S.acc-=n*P.dt;
+  const h0=S.handPrev,h1=S.handDrag;
+  for(let j=1;j<=n;j++){
+    const hd=h0+(h1-h0)*j/n;const t=(S.step+1)*P.dt;
+    const hv=pulseH(t)+hd;
+    S.hist.push(hv);stepOnce(hv);
+    if(j%2===0||j===n)S.probeHist.push([S.step*P.dt,S.y[probeIndex()]]);
+  }
+  S.handPrev=h1;
+  if(S.Elive0===0&&S.mode==='pulse'&&tNow()>=P.tau&&!S.handMoved)S.Elive0=energySim();
+  const tMin=S.step*P.dt-2*P.T2*(P.fixed?1:2);let k=0;while(k<S.probeHist.length-2&&S.probeHist[k+1][0]<tMin)k++;if(k)S.probeHist.splice(0,k);
+}
+function probeIndex(){return Math.max(0,Math.min(N,Math.round(S.probe/P.dx)));}
+function tNow(){return S.step*P.dt;}
+
+/* energy (staggered leapfrog form, conserved by the scheme) */
+function energySim(){
+  const y=S.y,yo=S.yo,dx=P.dx,dt=P.dt;let K=0,U=0;
+  for(let i=0;i<=N;i++){const wgt=(i===0||i===N)?0.5:1;const v=(y[i]-yo[i])/dt;K+=wgt*0.5*S.mu*v*v*dx;}
+  for(let i=0;i<N;i++)U+=0.5*S.F*(y[i+1]-y[i])*(yo[i+1]-yo[i])/dx;
+  return K+U;}
+function energyAnalytic(){
+  const L=S.L;
+  if(S.mode==='pulse')return S.F*PI*PI*S.A*S.A/(2*S.w);
+  if(S.mode==='pluck'){const a=S.a*L,h=S.h;return 0.5*S.F*h*h*(1/a+(P.fixed?1/(L-a):0));}
+  const k=P.kOf(S.n);return 0.25*S.F*k*k*S.As*S.As*L;}
+
+/* harmonics from shape und speed */
+function harmonics(){
+  const y=S.y,yo=S.yo,dx=P.dx,dt=P.dt,L=S.L;const out=[];
+  // central velocity: needs y at the next step (interior update, ends as in the scheme)
+  const yn=S.yn;for(let i=1;i<N;i++)yn[i]=y[i+1]+y[i-1]-yo[i];yn[0]=y[0];yn[N]=P.fixed?0:2*y[N-1]-yo[N];
+  for(let n=1;n<=NH;n++){const k=P.kOf(n);let b=0,v=0;
+    for(let i=1;i<=N;i++){const wgt=i===N?0.5:1;const s=Math.sin(k*i*dx);b+=wgt*y[i]*s;v+=wgt*(yn[i]-yo[i])/(2*dt)*s;}
+    b*=2*dx/L;v*=2*dx/L;const w=k*P.c,weff=Math.sin(w*dt)/dt;
+    out.push(Math.hypot(b,v/weff));}
+  return out;}
+
+/* ---------- formatting ---------- */
+function f(x,n){if(!isFinite(x))return '—';return x.toFixed(n).replace('-','−');}
+function sig(x,s){if(!isFinite(x))return '—';if(Math.abs(x)<1e-12)return '0';const a=Math.abs(x);const dd=Math.max(0,s-1-Math.floor(Math.log10(a)));return x.toFixed(Math.min(dd,9)).replace('-','−');}
+function supr(n){const M={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};return String(n).split('').map(c=>M[c]).join('');}
+function sci(x){if(!isFinite(x))return '—';if(x===0)return '0';const e=Math.floor(Math.log10(Math.abs(x)));if(e>=-2)return sig(x,3);const m=x/Math.pow(10,e);return m.toFixed(1)+'·10'+supr(e);}
+function tm(s){const a=Math.abs(s);return a<1e-3?sig(s*1e6,3)+' µs':a<1?sig(s*1e3,3)+' ms':sig(s,3)+' s';}
+function hz(x){return x<1000?sig(x,4)+' Hz':sig(x/1000,4)+' kHz';}
+function mm(x){return (Math.abs(x)<5e-5?'0.0':f(x*1000,1))+' mm';}
+function niceStep(span,n){const raw=span/n;const p=Math.pow(10,Math.floor(Math.log10(raw)));const m=raw/p;return (m<1.5?1:m<3?2:m<7?5:10)*p;}
+function fmtTick(v,st){const dd=Math.max(0,-Math.floor(Math.log10(st)+1e-9));return v.toFixed(dd).replace('-','−');}
+function rateText(){const s=P.slow;if(Math.abs(s-1)<1e-9)return 'Echtzeit';if(s>1)return 'Wiedergabe mit 1/'+(s>=1000?s.toLocaleString('de-DE'):String(+s.toPrecision(3)))+' der Geschwindigkeit';return 'Wiedergabe mit '+String(+(1/s).toPrecision(3))+'-facher Geschwindigkeit';}
+
+/* ---------- canvas helpers ---------- */
+function setup(cv,h){const w=cv.clientWidth||cv.parentElement.clientWidth,dpr=window.devicePixelRatio||1;
+  cv.style.height=h+'px';const bw=Math.round(w*dpr),bh=Math.round(h*dpr);if(cv.width!==bw)cv.width=bw;if(cv.height!==bh)cv.height=bh;
+  const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);c.fillStyle=COL.panel;c.fillRect(0,0,w,h);return {c,w,h};}
+function txt(c,t,x,y,o){o=o||{};const size=o.size||12;c.font=(o.w||'400')+' '+size+'px '+FONT;c.fillStyle=o.c||COL.text;
+  c.textAlign=o.al||'left';c.textBaseline=o.bl||'alphabetic';
+  if(o.max){let sz=size;while(c.measureText(t).width>o.max&&sz>9.5){sz-=0.5;c.font=(o.w||'400')+' '+sz+'px '+FONT;}}
+  {const cw=c.canvas.clientWidth;if(cw){const wd=c.measureText(t).width;const al=c.textAlign;const left=al==='center'?x-wd/2:al==='right'?x-wd:x;
+    x+=Math.max(0,4-left)-Math.max(0,left+wd-(cw-4));}}
+  if(o.bg){const wd=c.measureText(t).width,hh=size+5;let bx=x;if(c.textAlign==='center')bx-=wd/2;else if(c.textAlign==='right')bx-=wd;
+    const by=c.textBaseline==='middle'?y-hh/2:c.textBaseline==='top'?y-2:y-size;c.save();c.fillStyle='rgba(20,32,53,0.85)';c.fillRect(bx-3,by-1,wd+6,hh);c.restore();c.fillStyle=o.c||COL.text;}
+  c.fillText(t,x,y);}
+function ln(c,x1,y1,x2,y2,col,w,dash){c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.strokeStyle=col;c.lineWidth=w||1;c.setLineDash(dash||[]);c.stroke();c.setLineDash([]);}
+function arrow(c,x1,y1,x2,y2,col,w){const dx=x2-x1,dy=y2-y1,L=Math.hypot(dx,dy);if(L<2)return;const ux=dx/L,uy=dy/L,hl=Math.min(9,L*0.45);
+  ln(c,x1,y1,x2-ux*hl*0.6,y2-uy*hl*0.6,col,w);c.beginPath();c.moveTo(x2,y2);c.lineTo(x2-ux*hl-uy*hl*0.45,y2-uy*hl+ux*hl*0.45);c.lineTo(x2-ux*hl+uy*hl*0.45,y2-uy*hl-ux*hl*0.45);c.closePath();c.fillStyle=col;c.fill();}
+function ticks(r0,r1,toP,n,st){st=st||niceStep(r1-r0,n);const out=[];for(let v=Math.ceil(r0/st-1e-9)*st;v<=r1+1e-9;v+=st){const vv=Math.abs(v)<st*1e-6?0:v;out.push({p:toP(vv),l:fmtTick(vv,st)});}return out;}
+
+/* ---------- scene ---------- */
+const scene=$('scene');let G=null;
+function geom(){
+  const w=scene.clientWidth||scene.parentElement.clientWidth;const narrow=w<560;
+  const h=narrow?350:400;
+  const x0=narrow?62:84;            // hand / x = 0
+  const mirrorW=Math.round((w-x0-16)*0.2);
+  const x1=w-16-mirrorW;            // x = L
+  const top=narrow?84:78,bot=h-66;
+  const yc=(top+bot)/2,ys=(bot-top)/2/YMAX; // px per metre (vertical)
+  return {w,h,narrow,x0,x1,mirrorW,top,bot,yc,ys,X:x=>x0+x/S.L*(x1-x0),Y:y=>yc-y*ys,
+    xOf:px=>(px-x0)/(x1-x0)*S.L,yOf:py=>(yc-py)/ys};
+}
+function curShape(){ // what is drawn: the held pluck while dragging, else the simulation
+  if(S.dragging==='pluck'&&S.pluckView){const L=S.L,{a,h}=S.pluckView,fx=P.fixed;const arr=new Float64Array(N+1);
+    for(let i=0;i<=N;i++){const x=i*P.dx;arr[i]=x<=a?h*x/a:(fx?h*(L-x)/(L-a):h);}return arr;}
+  return S.y;}
+function strokeCurve(c,fn,x0p,x1p,col,lw,dash){c.beginPath();const n=Math.max(2,Math.ceil(x1p-x0p));
+  for(let j=0;j<=n;j++){const px=x0p+(x1p-x0p)*j/n;const py=fn(px);j?c.lineTo(px,py):c.moveTo(px,py);}
+  c.strokeStyle=col;c.lineWidth=lw;c.setLineDash(dash||[]);c.stroke();c.setLineDash([]);}
+function sampleArr(arr,x){const s=x/P.dx;const i=Math.max(0,Math.min(N-1,Math.floor(s)));const fr=Math.min(1,Math.max(0,s-i));return arr[i]*(1-fr)+arr[i+1]*fr;}
+
+function drawScene(){
+  G=geom();const {c,w,h}=setup(scene,G.h);const {x0,x1,top,bot,X,Y}=G;
+  const arr=curShape();const t=tNow();
+  // header
+  txt(c,'Wellengeschwindigkeit c = √(F/μ) = '+sig(P.c,3)+' m/s',16,22,{size:13,w:'600',c:COL.strong,max:w*0.62});
+  txt(c,'F = '+sig(S.F,3)+' N   μ = '+sig(S.mu*1000,3)+' g/m   L = '+f(S.L,2)+' m',16,41,{size:12,c:COL.muted,max:w*0.62});
+  txt(c,'t = '+tm(t),w-16,22,{size:13,w:'600',c:COL.strong,al:'right'});
+  txt(c,rateText()+(S.running||S.dragging?'':'  ·  pausiert'),w-16,41,{size:12,c:COL.muted,al:'right',max:w*0.36});
+  // axes
+  const yt=ticks(-YMAX*1000,YMAX*1000,v=>Y(v/1000),4,10);
+  for(const tk of yt){ln(c,x0,tk.p,x1,tk.p,COL.grid,1);txt(c,tk.l,x0-30,tk.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}
+  txt(c,'y in mm',x0-30,top-14,{size:11,c:COL.muted,al:'right'});
+  ln(c,x0,Y(0),x1,Y(0),COL.faint,1,[4,4]);
+  const xt=ticks(0,S.L,X,G.narrow?4:8);
+  for(const tk of xt){ln(c,tk.p,bot+6,tk.p,bot+10,COL.muted,1);txt(c,tk.l,tk.p,bot+23,{size:11,c:COL.muted,al:'center'});}
+  ln(c,x0,bot+6,x1,bot+6,'#303E5F',1);
+  txt(c,'x in m',x0-30,bot+23,{size:11,c:COL.muted,al:'right'});
+  // mirror string region (imagined)
+  if(S.mirror){
+    c.save();c.beginPath();c.rect(x1,top-6,G.mirrorW+14,bot-top+12);c.clip();
+    const sgn=P.fixed?-1:1;
+    strokeCurve(c,px=>{const s=(px-x1)/(x1-x0)*S.L;return Y(sgn*sampleArr(arr,Math.max(0,S.L-s)));},x1,w-4,COL.muted,1.6,[5,4]);
+    c.restore();
+    txt(c,G.narrow?'mirror':'Spiegelsaite',x1+G.mirrorW/2+6,top-26,{size:11,c:COL.muted,al:'center',max:G.mirrorW+8});
+    txt(c,G.narrow?'(imagined)':'(imagined, '+(P.fixed?'auf den Kopf gestellt':'upright')+')',x1+G.mirrorW/2+6,top-12,{size:10.5,c:COL.muted,al:'center',max:G.mirrorW+8});
+  }
+  // probe
+  const ip=probeIndex(),xp=X(ip*P.dx);
+  ln(c,xp,top,xp,bot+28,COL.faint,1,[3,4]);
+  c.beginPath();c.moveTo(xp,bot+28);c.lineTo(xp-8,bot+41);c.lineTo(xp+8,bot+41);c.closePath();c.fillStyle=COL.text;c.fill();
+  txt(c,'probe x = '+f(ip*P.dx,2)+' m',xp,bot+56,{size:11.5,c:COL.text,al:'center',bg:true});
+  // travelling parts
+  const pure=!S.handMoved&&S.dragging!=='pluck';
+  if(S.parts&&pure&&(S.mode==='pluck'||S.mode==='stand')){
+    const ct=P.c*t;
+    strokeCurve(c,px=>Y(0.5*ext(G.xOf(px)-ct)),x0,x1,COL.text,1.3,[7,4]);
+    strokeCurve(c,px=>Y(0.5*ext(G.xOf(px)+ct)),x0,x1,COL.muted,1.3,[2,3]);
+    txt(c,G.narrow?'- - sich nach rechts bewegend ··· nach links bewegend':'- - sich nach rechts bewegendes Teil ··· nach links bewegendes Teil',x0+4,top-12,{size:11,c:COL.muted,max:x1-x0-8});
+  }
+  // standing-wave markers
+  if(S.mode==='stand'&&pure)drawStandMarks(c);
+  // string
+  c.save();c.beginPath();c.rect(0,top-8,x1+1,bot-top+16);c.clip();
+  c.beginPath();for(let i=0;i<=N;i++){const px=X(i*P.dx),py=Y(arr[i]);i?c.lineTo(px,py):c.moveTo(px,py);}
+  c.strokeStyle=COL.strong;c.lineWidth=2.4;c.stroke();c.restore();
+  // pluck handle
+  if(S.dragging==='pluck'&&S.pluckView){const {a,h}=S.pluckView;const px=X(a),py=Y(h);
+    c.beginPath();c.arc(px,py,7,0,TAU);c.fillStyle=COL.strong;c.fill();
+    txt(c,'a = '+f(a,2)+' m,  h = '+mm(h),px,py+(h>0?-16:22),{size:11.5,c:COL.strong,al:'center',bg:true});}
+  // pulse marker
+  if(S.mode==='pulse'&&pure)drawPulseMark(c,t);
+  // right end
+  const yL=arr[N];
+  if(P.fixed){ln(c,x1,top-4,x1,bot+2,COL.text,2);for(let yy=top;yy<bot;yy+=10)ln(c,x1,yy,x1+7,yy-7,COL.muted,1);
+    c.beginPath();c.arc(x1,Y(0),4,0,TAU);c.fillStyle=COL.strong;c.fill();
+    txt(c,'clamp',x1-6,bot-6,{size:11,c:COL.muted,al:'right'});}
+  else{ln(c,x1,top-4,x1,bot+2,COL.text,2.5);
+    c.beginPath();c.ellipse(x1,Y(yL),6,9,0,0,TAU);c.strokeStyle=COL.strong;c.lineWidth=2;c.stroke();
+    txt(c,'Ring auf der Stange',x1-10,bot-6,{size:11,c:COL.muted,al:'right'});
+    txt(c,'y(L) = '+mm(yL),x1-8,Y(yL)+(yL>0?-14:18),{size:11,c:COL.text,al:'right',bg:true});}
+  // hand
+  const yh=arr[0],hy=Y(yh);
+  c.beginPath();c.roundRect?c.roundRect(x0-26,hy-16,22,32,8):c.rect(x0-26,hy-16,22,32);c.fillStyle=S.dragging==='hand'?COL.strong:COL.text;c.fill();
+  ln(c,x0-4,hy,x0,hy,COL.strong,2.4);
+  txt(c,'hand',x0-15,hy+(hy>G.yc?-24:30),{size:11,c:COL.text,al:'center',bg:true});
+  if(Math.abs(yh)>2e-4)txt(c,mm(yh),x0+6,hy+(yh>0?-12:16),{size:11,c:COL.muted,bg:true});
+}
+function drawStandMarks(c){
+  const {X,Y,top}=G;const k=P.kOf(S.n),L=S.L;const nodes=[],anti=[];
+  for(let j=0;j*PI/k<=L+1e-9;j++)nodes.push(j*PI/k);
+  for(let j=0;(j+0.5)*PI/k<=L+1e-9;j++)anti.push((j+0.5)*PI/k);
+  for(const x of nodes){c.beginPath();c.arc(X(x),Y(0),4,0,TAU);c.fillStyle=COL.panel;c.fill();c.strokeStyle=COL.text;c.lineWidth=1.5;c.stroke();}
+  if(nodes.length>1){const xn=nodes[1];txt(c,'node',X(xn),Y(0)+18,{size:11,c:COL.text,al:'center',bg:true});}
+  else txt(c,'node',X(0)+16,Y(0)+18,{size:11,c:COL.text,al:'left',bg:true});
+  if(anti.length){const xa=anti[0];ln(c,X(xa),Y(S.As),X(xa),Y(-S.As),COL.faint,1,[2,3]);txt(c,'antinode',X(xa),Y(-S.As)+16,{size:11,c:COL.text,al:'center',bg:true});}
+  // dimension line: λ/2 between first two nodes, or λ/4 = L
+  const yd=top+6;let xa=0,xb,lab;
+  if(nodes.length>1){xb=nodes[1];lab='λ/2 = '+sig(PI/k,3)+' m';}else{xb=L;lab='λ/4 = L = '+f(L,2)+' m';}
+  ln(c,X(xa),yd,X(xb),yd,COL.text,1);ln(c,X(xa),yd-4,X(xa),yd+4,COL.text,1);ln(c,X(xb),yd-4,X(xb),yd+4,COL.text,1);
+  txt(c,lab,(X(xa)+X(xb))/2,yd-6,{size:11,c:COL.strong,al:'center',bg:true});
+}
+function drawPulseMark(c,t){
+  const s=P.c*(t-P.tau/2);if(s<S.w/2)return;const L=S.L;
+  const per=2*L;const m=s%per;const x=m<L?m:per-m;const dir=m<L?1:-1;
+  let sign;if(P.fixed)sign=Math.floor(s/L)%2?-1:1;else sign=Math.floor(s/(2*L))%2?-1:1;
+  const {X,Y}=G;const px=X(x),py=Y(sign*S.A);const ay=py+(sign>0?-16:16);
+  const len=Math.min(46,(G.x1-G.x0)*0.12);
+  arrow(c,px-dir*len/2,ay,px+dir*len/2,ay,COL.strong,1.8);
+  txt(c,'c = '+sig(P.c,3)+' m/s',px,ay+(sign>0?-9:19),{size:11.5,c:COL.strong,al:'center',bg:true});
+}
+
+/* ---------- plots ---------- */
+const plotY=$('plotY'),plotH=$('plotH');
+function axes(c,A,xt,yt){
+  for(const t of xt)ln(c,t.p,A.y,t.p,A.y+A.h,COL.grid,1);
+  for(const t of yt)ln(c,A.x,t.p,A.x+A.w,t.p,COL.grid,1);
+  c.strokeStyle='#303E5F';c.lineWidth=1;c.strokeRect(A.x+0.5,A.y+0.5,A.w-1,A.h-1);
+  for(const t of xt){ln(c,t.p,A.y+A.h,t.p,A.y+A.h+4,COL.muted,1);txt(c,t.l,t.p,A.y+A.h+16,{size:11,c:COL.muted,al:'center'});}
+  for(const t of yt){ln(c,A.x-4,t.p,A.x,t.p,COL.muted,1);txt(c,t.l,A.x-7,t.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}
+}
+function drawPlotY(){
+  const {c,w,h}=setup(plotY,240);
+  txt(c,'Verschiebung an der Sonde, x = '+f(probeIndex()*P.dx,2)+' m',16,22,{size:13,w:'600',c:COL.strong,max:w-32});
+  const A={x:48,y:36,w:w-48-16,h:h-36-44};
+  const W=2*P.T2*(P.fixed?1:2),t1=Math.max(W,tNow()),t0=t1-W;
+  const ms=W<2;const sc=ms?1000:1;
+  const X=t=>A.x+(t-t0)/W*A.w,Ym=v=>A.y+A.h/2-v/(YMAX*1000)*(A.h/2);
+  axes(c,A,ticks(t0*sc,t1*sc,v=>X(v/sc),Math.max(3,Math.floor(A.w/80))),ticks(-YMAX*1000,YMAX*1000,Ym,4,10));
+  txt(c,(ms?'t in ms':'t in s')+'    y in mm',A.x+A.w,h-8,{size:11,c:COL.muted,al:'right'});
+  c.save();c.beginPath();c.rect(A.x,A.y,A.w,A.h);c.clip();
+  c.beginPath();let first=true;for(const q of S.probeHist){if(q[0]<t0)continue;const x=X(q[0]),y=Ym(q[1]*1000);first?c.moveTo(x,y):c.lineTo(x,y);first=false;}
+  c.strokeStyle=COL.strong;c.lineWidth=1.8;c.stroke();c.restore();
+  txt(c,'window = '+(P.fixed?'zwei Rundläufe 4L/c':'zwei volle Perioden 8L/c'),A.x+8,A.y+15,{size:11,c:COL.muted});
+}
+function drawPlotH(amps){
+  const {c,w,h}=setup(plotH,240);
+  txt(c,'Harmonische: Amplitude der Mode n',16,22,{size:13,w:'600',c:COL.strong,max:w*0.6});
+  txt(c,P.fixed?'f_n = n·c/2L':'f_n = (2n−1)·c/4L',w-16,22,{size:11.5,c:COL.muted,al:'right'});
+  const A={x:48,y:36,w:w-48-16,h:h-36-52};
+  const mx=Math.max(...amps);if(mx*1.15>S.barMax)S.barMax=niceStep(mx*1.15,1)*Math.ceil(mx*1.15/niceStep(mx*1.15,1));
+  const top=S.barMax*1000;const Yv=v=>A.y+A.h-v/top*A.h;
+  const yt=ticks(0,top,Yv,4);
+  for(const t of yt){ln(c,A.x,t.p,A.x+A.w,t.p,COL.grid,1);ln(c,A.x-4,t.p,A.x,t.p,COL.muted,1);txt(c,t.l,A.x-7,t.p,{size:11,c:COL.muted,al:'right',bl:'middle'});}
+  ln(c,A.x,A.y+A.h,A.x+A.w,A.y+A.h,'#303E5F',1);
+  const bw=A.w/NH;const narrow=w<520;
+  for(let n=1;n<=NH;n++){const v=amps[n-1]*1000;const x=A.x+(n-0.5)*bw;const hh=Math.max(0,A.h-(Yv(v)-A.y));
+    const sel=S.mode==='stand'&&n===S.n;
+    c.fillStyle=sel?COL.strong:COL.text;c.globalAlpha=sel?1:0.8;c.beginPath();
+    const bx=x-bw*0.32,by=Yv(Math.min(v,top));if(c.roundRect)c.roundRect(bx,by,bw*0.64,A.y+A.h-by,[3,3,0,0]);else c.rect(bx,by,bw*0.64,A.y+A.h-by);c.fill();c.globalAlpha=1;
+    txt(c,String(n),x,A.y+A.h+14,{size:11,c:COL.text,al:'center'});
+    if(!narrow||n%2===1){const fn=P.fixed?n*P.f1:(2*n-1)*P.f1;txt(c,fn<1000?String(Math.round(fn)):(fn/1000).toFixed(1)+'k',x,A.y+A.h+28,{size:10,c:COL.muted,al:'center'});}
+  }
+  txt(c,'n f_n in Hz A_n in mm',A.x+A.w,h-6,{size:11,c:COL.muted,al:'right'});
+}
+
+/* ---------- panel ---------- */
+function renderPanel(){
+  $('v-L').textContent=f(S.L,2)+' m';$('v-F').textContent=sig(S.F,3)+' N';$('v-mu').textContent=sig(S.mu*1000,3)+' g/m';
+  $('v-A').textContent=mm(S.A);$('v-w').textContent=f(S.w*100,1)+' cm';
+  $('v-a').textContent=f(S.a*S.L,2)+' m ('+f(S.a*100,1)+' % von L)';$('v-h').textContent=mm(S.h);
+  $('v-n').textContent=String(S.n);$('v-As').textContent=mm(S.As);
+  const setv=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v;};
+  setv('s-L',S.L);setv('s-F',logFrom(S.F,FMIN,FMAX));setv('s-mu',logFrom(S.mu,MUMIN,MUMAX));setv('s-A',S.A*1000);
+  $('s-w').max=String(Math.min(0.45,0.45*S.L).toFixed(3));setv('s-w',S.w);setv('s-a',S.a);setv('s-h',S.h*1000);setv('s-n',S.n);setv('s-As',S.As*1000);
+  $('g-pulse').hidden=S.mode!=='pulse';$('g-pluck').hidden=S.mode!=='pluck';$('g-stand').hidden=S.mode!=='stand';
+  document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===S.mode)));
+  document.querySelectorAll('[data-end]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.end===S.end)));
+  document.querySelectorAll('[data-trip]').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.trip===S.trip)));
+  $('b-mirror').setAttribute('aria-pressed',String(S.mirror));$('b-parts').setAttribute('aria-pressed',String(S.parts));
+  $('b-pause').textContent=S.running?'⏸ Pause':'▶ Fortsetzen';
+  const kv=[];const add=(k,v)=>kv.push('<dt>'+k+'</dt><dd>'+v+'</dd>');
+  add('Wellengeschwindigkeit c = √(F/μ)',sig(P.c,4)+' m/s');
+  add('Einweg L/c',tm(S.L/P.c));add('Hin- und Rückfahrt 2L/c',tm(P.T2));
+  add(P.fixed?'fundamental f₁ = c/(2L)':'fundamental f₁ = c/(4L)',hz(P.f1));
+  kv.push('<div class="sep"></div>');
+  let slope=0;
+  if(S.mode==='pulse'){add('Impulsdauer an der Hand mit/c',tm(P.tau));add('steilste Steigung πA/w',f(Math.PI*S.A/S.w,3));slope=Math.PI*S.A/S.w;
+    add('reflektierter Impuls am Ende',P.fixed?'auf den Kopf gestellt':'upright');}
+  else if(S.mode==='pluck'){const a=S.a*S.L;slope=Math.max(Math.abs(S.h)/a,P.fixed?Math.abs(S.h)/(S.L-a):0);
+    add('steilster Anstieg',f(slope,3));
+    const miss=[];for(let n=1;n<=NH;n++){const arg=P.fixed?n*PI*S.a:(2*n-1)*PI*S.a/2;if(Math.abs(Math.sin(arg))<0.02)miss.push(n);}
+    add('fehlende Harmonische (n ≤ 12)',miss.length?miss.join(', '):'none');
+    add('Form wiederholt sich bei jedem',tm(P.fixed?P.T2:2*P.T2));}
+  else{const k=P.kOf(S.n),om=k*P.c;slope=S.As*k;
+    add('wavelength λ_n',sig(TAU/k,4)+' m');add('frequency f_n',hz(om/TAU));add('k_n, ω_n',sig(k,3)+' 1/m, '+sig(om,3)+' 1/s');
+    add('schnellste Punktgeschwindigkeit Aω_n',sig(S.As*om,3)+' m/s');add('steilste Steigung Ak_n',f(slope,3));}
+  kv.push('<div class="sep"></div>');
+  add('Energie, Formel',sig(S.E0*1000,4)+' mJ');
+  add('Energie in der simulierten Zeichenfolge',sig(energySim()*1000,4)+' mJ'+(S.handMoved?' (von Hand verschoben)':''));
+  $('results').innerHTML=kv.join('');
+  let live=0;for(let i=0;i<N;i++)live=Math.max(live,Math.abs(S.y[i+1]-S.y[i])/P.dx);
+  const wn=$('warn');const sl=Math.max(slope,live);
+  if(sl>0.3){wn.hidden=false;wn.textContent='Steilste Steigung '+f(sl,2)+(live>slope?' (im Moment auf der Saite)':'')+' ist nicht klein: Die lineare Wellengleichung geht von Steigungen deutlich unter 0,3 aus, sodass sich eine echte Saite hier anders verhalten würde.';}else wn.hidden=true;
+}
+
+/* ---------- check ---------- */
+let checkCache=null;
+function offline(kind,Nn,rTarget,T,opts){
+  // independent run with its own grid; returns final shape und samples at x = L/2 und at the antinode
+  const L=S.L,c=P.c,dx=L/Nn,fixed=P.fixed;
+  let steps,dt;if(rTarget===1){dt=dx/c;steps=Math.max(1,Math.round(T/dt));}else{steps=Math.max(1,Math.ceil(T/(rTarget*dx/c)));dt=T/steps;}
+  const r=c*dt/dx,r2=r*r;
+  let y=new Float64Array(Nn+1),yo=new Float64Array(Nn+1),yn=new Float64Array(Nn+1);
+  const k=P.kOf(S.n),om=k*c;
+  const shape=x=>kind==='stand'?S.As*Math.sin(k*x):0;
+  for(let i=0;i<=Nn;i++){const x=i*dx;y[i]=shape(x);yo[i]=kind==='stand'?S.As*Math.sin(k*x)*Math.cos(om*dt):0;}
+  if(fixed){y[Nn]=0;yo[Nn]=0;}
+  const iM=Math.round(Nn/2),xa=(opts&&opts.xa)||0,iA=Math.round(xa/dx);const sM=[],sA=[];
+  const H=t=>{if(kind!=='pulse'||t<=0||t>=P.tau)return 0;const s=Math.sin(PI*t/P.tau);return S.A*s*s;};
+  for(let n=1;n<=steps;n++){
+    for(let i=1;i<Nn;i++)yn[i]=2*y[i]-yo[i]+r2*(y[i+1]-2*y[i]+y[i-1]);
+    yn[0]=H(n*dt);yn[Nn]=fixed?0:2*y[Nn]-yo[Nn]+r2*(2*y[Nn-1]-2*y[Nn]);
+    const tmp=yo;yo=y;y=yn;yn=tmp;
+    if(opts&&opts.sample){sM.push([n*dt,y[iM]]);sA.push([n*dt,y[iA]]);}
+  }
+  return {y,dx,Nn,dt,r,sM,sA,T:steps*dt};
+}
+function errVs(run,exact){let e=0,m=0;for(let i=0;i<=run.Nn;i++){const x=i*run.dx,ex=exact(x,run.T);e=Math.max(e,Math.abs(run.y[i]-ex));m=Math.max(m,Math.abs(ex));}return e/(m||1);}
+function crossings(s){const out=[];for(let i=1;i<s.length;i++){const a=s[i-1],b=s[i];if(a[1]>0&&b[1]<=0)out.push(a[0]+(b[0]-a[0])*a[1]/(a[1]-b[1]));}return out;}
+function extremum(s,t0,t1,sign){let best=null;for(let i=1;i<s.length-1;i++){const q=s[i];if(q[0]<t0||q[0]>t1)continue;const v=sign*q[1];if(!best||v>best.v)best={i,v};}
+  if(!best)return null;const i=best.i,a=s[i-1],b=s[i],c=s[i+1];const den=a[1]-2*b[1]+c[1];const d=den?0.5*(a[1]-c[1])/den:0;const h=b[0]-a[0];
+  return {t:b[0]+d*h,y:b[1]-0.25*(a[1]-c[1])*d};}
+function computeOffline(){
+  const L=S.L,c=P.c,out={};
+  // (a) pulse, after one reflection
+  const Tp=P.tau+1.25*L/c;const Hf=t=>{if(t<=0||t>=P.tau)return 0;const s=Math.sin(PI*t/P.tau);return S.A*s*s;};
+  const exP=(x,t)=>handImages(x,t,Hf);
+  out.pulse=[[400,1],[200,0.5],[400,0.5],[800,0.5]].map(([Nn,r])=>{const run=offline('pulse',Nn,r,Tp);return {Nn,r:run.r,e:errVs(run,exP)};});
+  // (b) standing wave
+  const k=P.kOf(S.n),om=k*c,Ts=2.37*TAU/om;const exS=(x,t)=>S.As*Math.sin(k*x)*Math.cos(om*t);
+  out.stand=[[400,1],[200,0.5],[400,0.5],[800,0.5]].map(([Nn,r])=>{const run=offline('stand',Nn,r,Ts);return {Nn,r:run.r,e:errVs(run,exS)};});
+  // (c) frequency from an antinode over 10 periods
+  const xa=PI/(2*k);
+  out.freq=[1,0.5].map(r=>{const run=offline('stand',400,r,10.2*TAU/om,{sample:true,xa});const cr=crossings(run.sA);const fm=cr.length>1?(cr.length-1)/(cr[cr.length-1]-cr[0]):NaN;return {r:run.r,fm};});
+  out.fexact=om/TAU;
+  // (d) reflection seen at x = L/2
+  if(S.w<=0.45*L){const Tr=P.tau+2*L/c;
+    out.refl=[1,0.5].map(r=>{const run=offline('pulse',400,r,Tr,{sample:true,xa:0});
+      const e1=extremum(run.sM,0,P.tau+L/c,1);const sg=P.fixed?-1:1;const e2=extremum(run.sM,P.tau+L/c,Tr,sg);return {r:run.r,e1,e2};});
+    out.t1=P.tau/2+0.5*L/c;out.t2=P.tau/2+1.5*L/c;}
+  // (e) pluck harmonics: numeric projection vs formula
+  {const a=S.a*L,h=S.h,rows=[];const n0=4000,dx=L/n0;
+    for(let n=1;n<=4;n++){const kn=P.kOf(n);let s=0;for(let i=1;i<=n0;i++){const x=i*dx,wgt=i===n0?0.5:1;const yy=x<=a?h*x/a:(P.fixed?h*(L-x)/(L-a):h);s+=wgt*yy*Math.sin(kn*x);}s*=2*dx/L;
+      const form=P.fixed?2*h*L*L*Math.sin(n*PI*S.a)/(n*n*PI*PI*a*(L-a)):2*h*Math.sin(kn*a)/(L*a*kn*kn);rows.push({n,s,form});}
+    out.pl=rows;}
+  return out;
+}
+function renderCheck(){
+  const el=$('check-body');if(!$('check').open){el.innerHTML='';return;}
+  if(!checkCache)checkCache=computeOffline();const C=checkCache;
+  let h='<p>Alle folgenden Läufe verwenden L = '+f(S.L,2)+' m, c = '+sig(P.c,4)+' m/s und das rechte Ende '+(P.fixed?'fest eingespannt':'frei')+'. Als Fehler gilt die größte Abweichung entlang der Saite, geteilt durch die größte exakte Auslenkung.</p>';
+  h+='<p><b>1. Impuls nach einer Reflexion</b> (t = τ + 1,25 L/c), Simulation im Vergleich zur Spiegelmethode y = Σ ± H(t − …/c).</p><div class="tablewrap"><table><tr><th>Gitter</th><th>r = cΔt/Δx</th><th>relativer Fehler</th></tr>';
+  for(const q of C.pulse)h+='<tr><td>'+q.Nn+' pieces</td><td>'+q.r.toFixed(3)+'</td><td>'+sci(q.e)+'</td></tr>';
+  h+='</table></div><p class="note">Bei r ≈ 0,5 sinkt der Fehler je Halbierung von Δx um den Faktor '+(C.pulse[1].e/C.pulse[2].e).toFixed(1)+' und '+(C.pulse[2].e/C.pulse[3].e).toFixed(1)+' . Der sin²-Puls hat an beiden Enden einen Sprung in der Krümmung. Dadurch ist die Konvergenz langsamer als Faktor 4, den man bei einem Verfahren zweiter Ordnung erwarten würde. Die glatte stehende Welle in Beispiel 2 erreicht den vollen Faktor 4. Bei r = 1 ist das Verfahren bis auf Rundungsfehler exakt.</p>';
+  h+='<p><b>2. Stehende Welle n = '+S.n+'</b> nach 2,37 Perioden, gegen A sin(kx) cos(ωt).</p><div class="tablewrap"><table><tr><th>Gitter</th><th>r</th><th>relativer Fehler</th></tr>';
+  for(const q of C.stand)h+='<tr><td>'+q.Nn+' pieces</td><td>'+q.r.toFixed(3)+'</td><td>'+sci(q.e)+'</td></tr>';
+  h+='</table></div><p class="note">Bei r ≈ 0,5 sinkt der Fehler je Halbierung von Δx um den Faktor '+(C.stand[1].e/C.stand[2].e).toFixed(2)+' und '+(C.stand[2].e/C.stand[3].e).toFixed(2)+' per halving of Δx: second order (factor 4).</p>';
+  h+='<p><b>3. Frequenz</b> von Nulldurchgängen nach unten am ersten Schwingungsbauch über 10 Perioden.</p><div class="tablewrap"><table><tr><th>Methode</th><th>f in Hz</th><th>relativer Fehler</th></tr>';
+  h+='<tr><td>Formel '+(P.fixed?'n·c/(2L)':'(2n−1)·c/(4L)')+'</td><td>'+C.fexact.toPrecision(9)+'</td><td></td></tr>';
+  for(const q of C.freq)h+='<tr><td>Simulation, 400 Teilstücke, r = '+q.r.toFixed(3)+'</td><td>'+q.fm.toPrecision(9)+'</td><td>'+sci(Math.abs(q.fm-C.fexact)/C.fexact)+'</td></tr>';
+  h+='</table></div>';
+  if(C.refl){h+='<p><b>4. Reflexion</b> bei x = L/2: ankommende und reflektierte Pulsspitze (erwartete Höhen: '+mm(S.A)+' und '+mm((P.fixed?-1:1)*S.A)+').</p><div class="tablewrap"><table><tr><th>Menge</th><th>erwartet</th><th>r = 1</th><th>r ≈ 0.5</th></tr>';
+    const g=(q,k,u)=>q[k]?(u==='t'?tm(q[k].t):mm(q[k].y)):'—';
+    h+='<tr><td>eingehende Spitze, Zeit</td><td>'+tm(C.t1)+'</td><td>'+g(C.refl[0],'e1','t')+'</td><td>'+g(C.refl[1],'e1','t')+'</td></tr>';
+    h+='<tr><td>eingehender Maximum, Höhe</td><td>'+mm(S.A)+'</td><td>'+g(C.refl[0],'e1','y')+'</td><td>'+g(C.refl[1],'e1','y')+'</td></tr>';
+    h+='<tr><td>reflektierter Maximum, Zeit</td><td>'+tm(C.t2)+'</td><td>'+g(C.refl[0],'e2','t')+'</td><td>'+g(C.refl[1],'e2','t')+'</td></tr>';
+    h+='<tr><td>reflektierter Maximum, Höhe</td><td>'+mm((P.fixed?-1:1)*S.A)+'</td><td>'+g(C.refl[0],'e2','y')+'</td><td>'+g(C.refl[1],'e2','y')+'</td></tr></table></div>';}
+  h+='<p><b>5. Harmonische zupfen</b> bei a = '+f(S.a*S.L,3)+' m, h = '+mm(S.h)+': Projektion der Anfangsform auf die Moden (4000 Teilstücke) im Vergleich zur Formel.</p><div class="tablewrap"><table><tr><th>n</th><th>Projektion in mm</th><th>Formel in mm</th><th>Differenz</th></tr>';
+  for(const q of C.pl)h+='<tr><td>'+q.n+'</td><td>'+(q.s*1000).toFixed(6)+'</td><td>'+(q.form*1000).toFixed(6)+'</td><td>'+sci(Math.abs(q.s-q.form)/Math.abs(S.h))+'</td></tr>';
+  h+='</table></div><p class="note">Formel: '+(P.fixed?'A_n = 2hL² sin(nπa/L) / (n²π² a(L − a))':'A_n = 2h sin(k_n a) / (L a k_n²), k_n = (2n − 1)π/(2L)')+'. Abweichung bezogen auf h.</p>';
+  h+='<div id="check-live"></div>';
+  el.innerHTML=h;renderCheckLive();
+}
+function renderCheckLive(){
+  const el=$('check-live');if(!el)return;
+  // live run against d'Alembert + images of the recorded hand motion
+  let e=0,m=0;const n=S.step;for(let i=0;i<=N;i+=1){const ex=analyticGrid(i,n);e=Math.max(e,Math.abs(S.y[i]-ex));m=Math.max(m,Math.abs(ex));}
+  const Es=energySim();
+  let h='<p><b>6. Der Live-Lauf</b> (400 Abschnitte, r = 1), t = '+tm(tNow())+'.</p><div class="tablewrap"><table><tr><th>Menge</th><th>Wert</th></tr>';
+  h+='<tr><td>Größte Abweichung |y_sim − y_exakt| entlang der Saite (d’Alembert-Lösung mit aufgezeichnetem Handverlauf)</td><td>'+sci(e)+' m'+(m>0?' ('+sci(e/m)+' relative)':'')+'</td></tr>';
+  h+='<tr><td>Energie jetzt / Energie '+(S.mode==='pulse'?'unmittelbar nachdem der Puls gemacht wurde':'zu Beginn des Laufs')+'</td><td>'+(S.Elive0>0?(Es/S.Elive0).toPrecision(12):'—')+(S.handMoved?' (die Hand hat Arbeit verrichtet)':'')+'</td></tr>';
+  h+='<tr><td>Energie der simulierten String-gegen-Kontinuum-Formel</td><td>'+sig(Es*1000,6)+' mJ vs. '+sig(S.E0*1000,6)+' mJ'+(S.mode==='pulse'&&tNow()<P.tau?' (Impuls wird noch erzeugt)':'')+'</td></tr></table></div>';
+  h+='<p class="note">Die simulierte Energie unterscheidet sich von der Kontinuum-Formel durch die Diskretisierung der Form (400 Teile); es schrumpft wie Δx². Während Sie die Hand bewegen, wirkt die Hand auf die Saite und die Energie ändert sich.</p>';
+  el.innerHTML=h;
+}
+
+/* ---------- loop ---------- */
+let lastT=null,lastPanel=0;
+function frame(ts){
+  if(lastT===null)lastT=ts;let dt=(ts-lastT)/1000;lastT=ts;if(dt>0.05)dt=0.05;
+  const go=(S.running||S.dragging==='hand')&&S.dragging!=='pluck';
+  if(go&&dt>0)advance(dt);
+  drawScene();drawPlotY();drawPlotH(harmonics());
+  if(ts-lastPanel>250){lastPanel=ts;renderPanel();if($('check').open)renderCheckLive();}
+  requestAnimationFrame(frame);
+}
+
+/* ---------- interaction ---------- */
+function pos(cv,e){const r=cv.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];}
+function hitWhat(x,y){if(!G)return null;
+  const yh=G.Y(S.y[0]);if(x>G.x0-34&&x<G.x0+10&&Math.abs(y-yh)<26)return 'hand';
+  const xp=G.X(probeIndex()*P.dx);if(Math.abs(x-xp)<16&&y>G.bot+20&&y<G.bot+64)return 'probe';
+  const xs=G.xOf(x);if(xs>0.02*S.L&&xs<0.98*S.L&&y>G.top-10&&y<G.bot+4)return 'pluck';
+  return null;}
+const clampY=v=>Math.max(-0.95*YMAX,Math.min(0.95*YMAX,v));
+scene.addEventListener('pointerdown',e=>{const [x,y]=pos(scene,e);const what=hitWhat(x,y);if(!what)return;e.preventDefault();scene.setPointerCapture(e.pointerId);
+  S.dragging=what;
+  if(what==='hand'){S.handMoved=true;S.handDrag=clampY(G.yOf(y)-pulseH(tNow()));}
+  else if(what==='pluck'){const a=Math.max(0.02,Math.min(0.98,G.xOf(x)/S.L));S.pluckView={a:a*S.L,h:clampY(G.yOf(y))};}
+  else if(what==='probe'){S.probe=Math.max(0,Math.min(S.L,G.xOf(x)));S.probeHist=[];}
+});
+scene.addEventListener('pointermove',e=>{const [x,y]=pos(scene,e);
+  if(!S.dragging){const w=hitWhat(x,y);scene.style.cursor=w==='hand'?'ns-resize':w==='probe'?'ew-resize':w==='pluck'?'grab':'default';return;}
+  if(S.dragging==='hand')S.handDrag=clampY(G.yOf(y)-pulseH(tNow()));
+  else if(S.dragging==='pluck'){const a=Math.max(0.02,Math.min(0.98,G.xOf(x)/S.L));S.pluckView={a:a*S.L,h:clampY(G.yOf(y))};}
+  else if(S.dragging==='probe'){S.probe=Math.max(0,Math.min(S.L,G.xOf(x)));S.probeHist=[];renderPanel();}
+});
+const endDrag=()=>{const d=S.dragging;S.dragging=null;
+  if(d==='pluck'&&S.pluckView){S.mode='pluck';S.a=S.pluckView.a/S.L;S.h=Math.abs(S.pluckView.h)<5e-4?5e-4*Math.sign(S.pluckView.h||1):S.pluckView.h;S.pluckView=null;restart();}};
+scene.addEventListener('pointerup',endDrag);scene.addEventListener('pointercancel',endDrag);
+scene.addEventListener('touchstart',e=>{const t=e.touches[0],r=scene.getBoundingClientRect();if(hitWhat(t.clientX-r.left,t.clientY-r.top))e.preventDefault();},{passive:false});
+
+$('s-L').addEventListener('input',e=>{S.L=+e.target.value;S.probe=Math.min(S.probe,S.L);S.w=Math.min(S.w,0.45*S.L);restart();});
+$('s-F').addEventListener('input',e=>{S.F=logTo(+e.target.value,FMIN,FMAX);restart();});
+$('s-mu').addEventListener('input',e=>{S.mu=logTo(+e.target.value,MUMIN,MUMAX);restart();});
+$('s-A').addEventListener('input',e=>{S.A=+e.target.value/1000;restart();});
+$('s-w').addEventListener('input',e=>{S.w=+e.target.value;restart();});
+$('s-a').addEventListener('input',e=>{S.a=+e.target.value;restart();});
+$('s-h').addEventListener('input',e=>{let v=+e.target.value/1000;if(Math.abs(v)<5e-4)v=5e-4;S.h=v;restart();});
+$('s-n').addEventListener('input',e=>{S.n=+e.target.value;restart();});
+$('s-As').addEventListener('input',e=>{S.As=+e.target.value/1000;restart();});
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>{S.mode=b.dataset.mode;restart();}));
+document.querySelectorAll('[data-end]').forEach(b=>b.addEventListener('click',()=>{S.end=b.dataset.end;restart();}));
+document.querySelectorAll('[data-trip]').forEach(b=>b.addEventListener('click',()=>{S.trip=+b.dataset.trip;restart();}));
+$('b-mirror').addEventListener('click',()=>{S.mirror=!S.mirror;renderPanel();});
+$('b-parts').addEventListener('click',()=>{S.parts=!S.parts;renderPanel();});
+$('b-start').addEventListener('click',()=>restart());
+$('b-pause').addEventListener('click',()=>{S.running=!S.running;renderPanel();});
+const PRE={rope:{L:2,F:10,mu:0.04,end:'fixed'},guitar:{L:0.648,F:72,mu:3.95e-4,end:'fixed',mode:'pluck',a:0.2,h:0.003},bass:{L:0.864,F:180,mu:0.0355,end:'fixed',mode:'pluck',a:0.2,h:0.005}};
+document.querySelectorAll('[data-pre]').forEach(b=>b.addEventListener('click',()=>{const p=PRE[b.dataset.pre];Object.assign(S,p);S.probe=Math.min(S.probe,S.L);S.w=Math.min(S.w,0.45*S.L);restart();}));
+$('check').addEventListener('toggle',renderCheck);
+
+P=derive();
+restart(reduce);
+window.__viz={S,derive,restart,advance,computeOffline,analyticGrid,energySim,harmonics,get P(){return P;}};
+requestAnimationFrame(frame);
+})();
+</script>
+
+</body></html>

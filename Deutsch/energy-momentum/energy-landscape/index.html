@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ein Ball auf einer Bahn: Wo dreht er sich, wie schnell, wie lange? · Energielandschaft</title>
+<style>
+  :root { --bg: #0E1626; --panel: #142035; --line: #26324A; --text: #d6d6d6; --dim: #9a9a9a; --track: #4F5D78; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.5; }
+  .wrap { max-width: 1100px; margin: 0 auto; padding: 26px 24px 10px; }
+  h1 { font-size: 22px; font-weight: 500; color: #fff; margin: 0; }
+  .say { color: var(--dim); font-size: 14px; margin: 4px 0 14px; min-height: 42px; }
+  canvas { display: block; width: 100%; }
+  #scene { border-radius: 14px; cursor: grab; touch-action: none; background: #0E1626; }
+  #scene.drag { cursor: grabbing; }
+  .legend { font-size: 12.5px; color: var(--dim); margin-top: 8px; }
+  .row { display: grid; grid-template-columns: 1fr 1.25fr 1.1fr; gap: 28px; margin-top: 16px; align-items: start; }
+  @media (max-width: 720px) { .row { grid-template-columns: 1fr; gap: 16px; } }
+  .lab { color: var(--dim); font-size: 12.5px; }
+  .big { color: #fff; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+  .mid { color: #fff; font-size: 18px; line-height: 1.3; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 16px; background: transparent; margin: 8px 0 10px; }
+  input[type=range]:focus { outline: none; }
+  input[type=range]::-webkit-slider-runnable-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; margin-top: -6px; box-shadow: none; }
+  input[type=range]::-moz-range-track { height: 2px; background: var(--track); border-radius: 2px; }
+  input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: #fff; border: none; box-shadow: none; }
+  .pill { display: inline-block; background: transparent; color: var(--text); border: 1px solid var(--track); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 13px; cursor: pointer; margin: 0 4px 6px 0; }
+  .pill:hover { background: #fff; color: #090E1A; }
+  .pill.on { border-color: #e6e6e6; color: #fff; }
+  .pill.on:hover { color: #090E1A; }
+  .vals { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 2px 12px; font-size: 12.5px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .vals b { color: #fff; font-weight: 400; }
+  .bar { height: 8px; border-radius: 99px; background: #1A2740; overflow: hidden; margin: 4px 0 8px; }
+  .bar > div { height: 100%; border-radius: 99px; background: #e6e6e6; }
+  .more { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 22px; }
+  details { flex: 0 0 auto; }
+  details[open] { flex-basis: 100%; }
+  details > summary { list-style: none; display: inline-block; border: 1px solid #2E3B59; color: var(--dim); border-radius: 999px; padding: 5px 14px; font-size: 13px; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary:hover, details[open] > summary { border-color: #e6e6e6; color: #fff; }
+  .panel { background: var(--panel); border-radius: 14px; padding: 14px 18px; margin-top: 10px; }
+  .panel p { font-size: 13.5px; }
+  .eq { font-family: "Times New Roman", Times, serif; font-size: 16px; color: #fff; text-align: center; margin: 8px 0; }
+  .eq i, .panel i { font-family: "Times New Roman", Times, serif; font-size: 1.08em; }
+  .crow { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .crow:last-child { border-bottom: none; }
+  .crow .v { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .crow .v b { color: #fff; font-weight: 400; }
+  .hint { color: var(--dim); font-size: 12px; }
+  footer { color: #7a7a7a; font-size: 12px; max-width: 1100px; margin: 0 auto; padding: 18px 24px 30px; }
+
+  #scene { cursor: pointer; touch-action: none; }
+  @media (max-width: 600px) { .crow { flex-wrap: wrap; } .crow .v { white-space: normal; text-align: right; margin-left: auto; } .panel { overflow-wrap: anywhere; } }
+</style>
+<style id="language-switch-style">.language-switch{position:fixed;z-index:9999;top:max(10px,env(safe-area-inset-top));right:max(12px,env(safe-area-inset-right));margin:0}.language-switch a{display:inline-block;padding:8px 14px;border:1px solid rgba(200,215,245,.45);border-radius:999px;background:rgba(14,22,38,.94);color:#f4f6fb;text-decoration:none;font:600 12px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:.02em;box-shadow:0 2px 10px rgba(0,0,0,.16);backdrop-filter:blur(8px)}.language-switch a:hover{background:#263653;border-color:#fff}.language-switch a:focus-visible{outline:2px solid #fff;outline-offset:3px}</style></head>
+<body><nav class="language-switch" aria-label="Sprache"><a href="../../../energy-momentum/energy-landscape/index.html" hreflang="en" lang="en">English</a></nav>
+<div class="wrap">
+  <h1>Ein Ball auf einer Bahn: Wo dreht er sich, wie schnell, wie lange?</h1>
+  <div class="say" id="say"></div>
+  <canvas id="scene" height="560"></canvas>
+  <div class="legend">Oben: die Bahn mit seiner Höhe (linke Achse) und der potentiellen Energie mgh (rechte Achse), der Gesamtenergie als gestrichelte Höhe und der Kugel. Unten: Gesamtenergie, kinetische und potentielle Energie der letzten 12 Sekunden</div>
+
+  <div class="row">
+    <div>
+      <div class="lab">Gesamtenergie E = ½mv² + mgh</div>
+      <div class="big" id="ev"></div>
+      <div class="lab">Masse m <b id="mv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="m" min="0.1" max="5" step="0.05" value="1" aria-label="Masse">
+      <div class="lab" style="margin-top:6px">Startgeschwindigkeit v₀ entlang der Strecke (+ nach rechts) <b id="v0v" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="v0" min="-6" max="6" step="0.05" value="0" aria-label="Startgeschwindigkeit">
+      <div class="lab" style="margin-top:6px">Reibung γ <b id="gv" style="color:#fff;font-weight:500"></b></div>
+      <input type="range" id="g" min="0" max="1" step="0.01" value="0" aria-label="Reibung">
+    </div>
+    <div>
+      <div class="lab">Jetzt</div>
+      <div class="vals"><span>kinetische Energie ½mv²</span><b id="ek"></b></div>
+      <div class="bar"><div id="bk"></div></div>
+      <div class="vals"><span>potenzielle Energie mgh</span><b id="ep"></b></div>
+      <div class="bar"><div id="bp"></div></div>
+      <div class="vals"><span>Höhe h, Geschwindigkeit v</span><b id="hv"></b></div>
+      <div class="vals"><span>höchster Punkt, den es erreichen kann, E/(mg)</span><b id="hmax"></b></div>
+      <div class="vals"><span>Wendepunkte (x)</span><b id="tp"></b></div>
+      <div class="vals"><span>Periode einer Hin- und Herbewegung</span><b id="per"></b></div>
+      <div class="vals"><span>größte Geschwindigkeit (am niedrigsten Punkt)</span><b id="vm"></b></div>
+    </div>
+    <div>
+      <div class="lab">Strecke</div>
+      <div style="margin-top:4px"><button class="pill on" data-pot="valley">Tal</button><button class="pill" data-pot="well">zwei Täler</button><button class="pill" data-pot="cycloid">Zykloide</button><button class="pill" data-pot="custom">Eigene Bahn erstellen</button></div>
+      <div style="margin-top:4px"><button class="pill" id="play">⏸ Pause</button><button class="pill" id="again">↻ Von vorne beginnen</button></div>
+      <div class="lab" id="potLab"></div>
+    </div>
+  </div>
+
+  <div class="more">
+    <details id="how">
+      <summary>Wie es funktioniert</summary>
+      <div class="panel">
+        <p><b>Wie man es benutzt.</b> Eine kleine Kugel gleitet reibungsfrei auf einer Bahn (wie eine Perle auf einem Draht). Ziehen Sie die Kugel entlang der Bahn, um den Startpunkt festzulegen. Startgeschwindigkeit, Masse und Reibung lassen sich über Schieberegler einstellen. Mit „Eigene Bahn erstellen“ formen Sie die Bahn, indem Sie an den neun Griffen ziehen.</p>
+        <p><b>Oberes Bild.</b> Die Spur mit ihrer Höhe <i>h</i> auf der linken Achse und der potentiellen Energie <i>U</i> = <i>mgh</i> auf der rechten Achse. Die gestrichelte Linie ist die Gesamtenergie, dargestellt als Höhe: <i>E</i>/(<i>mg</i>). Die kinetische Energie ist der Abstand zwischen dieser Linie und dem Ball, ½<i>mv</i><sup>2</sup> = <i>mg</i>(<i>E</i>/(<i>mg</i>) − <i>h</i>), sodass der Ball am tiefsten Punkt am schnellsten ist und dort anhält, wo die Linie auf die Bahn trifft: die Wendepunkte. Über die Linie (schattiert) hinaus kann es niemals gehen.</p>
+        <p><b>Masse.</b> Jede Energie ist proportional zur Masse: Eine doppelt so schwere Kugel hat bei gleicher Höhe die doppelte potentielle Energie und bei gleicher Geschwindigkeit die doppelte kinetische Energie. Die Bewegung selbst hängt nicht von der Masse ab, da das Gewicht, das sie antreibt, ebenfalls proportional zur Masse ist: <i>v</i> = √(2<i>g</i>(<i>h</i><sub>max</sub> − <i>h</i>)). Ändern Sie die Masse, während die Kugel läuft: Die Zahlen ändern sich, die Bewegung jedoch nicht.</p>
+        <p><b>Unteres Bild.</b> Gesamte, kinetische und potentielle Energie im Zeitverlauf: Kinetische und potentielle Energie tauschen sich aus, ihre Summe bleibt ohne Reibung auf einer flachen Linie. Mit der Reibung (Kraft −<i>γmv</i> entlang der Bahn) sinkt die Gesamtenergie, am schnellsten dort, wo der Ball am schnellsten ist.</p>
+        <p><b>Zeitraum.</b> Mit der Geschwindigkeit entlang der Strecke <i>v</i> = d<i>s</i>/d<i>t</i>dauert ein Hin- und Herfahren</p>
+        <div class="eq"><i>T</i> = 2 ∫ d<i>s</i>/<i>v</i> = 2 ∫ √(1 + <i>h</i>′<sup>2</sup>) d<i>x</i> / √(2<i>g</i>(<i>h</i><sub>max</sub> − <i>h</i>(<i>x</i>)))</div>
+        <p>zwischen den Wendepunkten. Im Allgemeinen hängt die Periode davon ab, wie hoch der Ball startet. Eine Ausnahme bildet die Zykloide: Dort ergibt jede Starthöhe die gleiche Periode, <i>T</i> = 4π√(<i>R</i>/<i>g</i>) (die Tautochrone, die Huygens für Pendeluhren gefunden hat). In einem parabelförmigen Tal sind kleine Schwankungen harmonisch, größere werden langsamer.</p>
+        <p><b>Das Modell.</b> Exakte Bewegung einer Perle auf einem reibungsfreien Draht der Form <i>h</i>(<i>x</i>) unter der Schwerkraft <i>g</i> = 9.81 m/s²: (1 + <i>h</i>′<sup>2</sup>)<i>ẍ</i> + <i>h</i>′<i>h</i>″<i>ẋ</i><sup>2</sup> = −<i>gh</i>′ (die Kugel rollt nicht und verlässt nie die Bahn). Spuren: Tal <i>h</i> = 0.3<i>x</i><sup>2</sup>, zwei Täler <i>h</i> = 0.5(<i>x</i><sup>2</sup> − 1)<sup>2</sup>, Zykloide mit <i>R</i> = 0,7 m, Ihre eigene als glatte Kurve (kubischer Spline) durch neun Griffe. Wände an den Enden reflektieren den Ball. Runge–Kutta, 1/600 s Schritte, Echtzeit. Der Punkt ergibt sich aus dem obigen Integral (Gauss-Legendre nach einer Substitution, die die Quadratwurzelenden entfernt).</p>
+      </div>
+    </details>
+    <details id="chkBox">
+      <summary id="chkSum">Numerischer Vergleich mit der analytischen Lösung</summary>
+      <div class="panel" id="chk"></div>
+    </details>
+  </div>
+</div>
+<footer><a href="https://github.com/LukasSchreyoegg" style="text-decoration: underline; margin-right: 20px">GitHub</a><a href="mailto:lukas.schreyoegg@tum.de" style="text-decoration: underline">lukas.schreyoegg@tum.de</a></footer>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const deg = x => x * 180 / Math.PI, rad = x => x * Math.PI / 180;
+const K = 8.9875517923e9, EPS0 = 8.8541878128e-12, MU0 = 1.25663706212e-6;
+const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
+
+// canvas in CSS pixels; the CSS height is remembered once (cv.dataset.h), otherwise it grows on Retina
+function setupCanvas(cv, hCss) {
+  const dpr = window.devicePixelRatio || 1;
+  if (!cv.dataset.h) cv.dataset.h = cv.getAttribute("height");
+  const w = cv.clientWidth, h = hCss || +cv.dataset.h;
+  cv.style.height = h + "px";
+  const W = Math.round(w * dpr), H = Math.round(h * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, w, h);
+  return { ctx, w, h };
+}
+let pending = false;
+function schedule() { if (!pending) { pending = true; requestAnimationFrame(() => { pending = false; render(); }); } }
+window.addEventListener("resize", () => schedule());
+
+// group of pills: one is "on"
+function pills(attr, onPick) {
+  const all = document.querySelectorAll(`[${attr}]`);
+  all.forEach(b => b.addEventListener("click", () => { all.forEach(x => x.classList.toggle("on", x === b)); onPick(b.getAttribute(attr)); schedule(); }));
+}
+function setPill(attr, val) { document.querySelectorAll(`[${attr}]`).forEach(x => x.classList.toggle("on", x.getAttribute(attr) === String(val))); }
+
+// numbers with SI prefixes
+function eng(v, unit, digits = 3) {
+  if (!isFinite(v)) return "–";
+  if (v === 0) return "0 " + unit;
+  const p = [[1e9, "G"], [1e6, "M"], [1e3, "k"], [1, ""], [1e-3, "m"], [1e-6, "μ"], [1e-9, "n"], [1e-12, "p"], [1e-15, "f"]];
+  const a = Math.abs(v);
+  for (const [f, s] of p) if (a >= f * 0.9995) return String(parseFloat((v / f).toPrecision(digits))) + " " + s + unit;
+  return v.toExponential(2) + " " + unit;
+}
+const pct = v => (100 * v).toFixed(Math.abs(v) >= 0.0995 || v === 0 ? 1 : 2) + " %";
+
+// check tile: rows {name, num, ana, f (formatter), ref, tol (relative), abs (absolute tolerance)}
+function showChecks(rows, note) {
+  rows.forEach(r => { if (r.pass === undefined) r.pass = Math.abs(r.num - r.ana) <= Math.max(r.abs || 0, (r.tol ?? 1e-6) * Math.abs(r.ana)); });
+  $("chkSum").textContent = "Numerischer Vergleich mit der analytischen Lösung " + (rows.every(r => r.pass) ? "✓" : "✗");
+  $("chk").innerHTML = rows.map(r => `<div class="crow"><span>${r.name}</span><span class="v"><b>${r.f(r.num)}</b> <span class="hint">gegenüber ${r.f(r.ana)} (${r.ref})</span> ${r.pass ? "✓" : "✗"}</span></div>`).join("") +
+    (note ? `<div class="hint" style="margin-top:8px">${note}</div>` : "");
+  return rows;
+}
+
+// text with a halo in the background colour, so it stays readable on top of lines
+function label(ctx, text, x, y, opt = {}) {
+  ctx.font = `${opt.size || 12.5}px ${FONT}`; ctx.textAlign = opt.align || "left";
+  const cw = ctx.canvas.clientWidth, tw = ctx.measureText(text).width, al = opt.align || "left";   // keep the text inside the canvas
+  if (cw) { const x0 = al === "right" ? x - tw : al === "center" ? x - tw / 2 : x; if (x0 < 4) x += 4 - x0; else if (x0 + tw > cw - 4) x -= x0 + tw - (cw - 4); }
+  ctx.save(); ctx.lineWidth = 5; ctx.lineJoin = "round"; ctx.strokeStyle = opt.bg || "#0E1626"; ctx.strokeText(text, x, y); ctx.restore();
+  ctx.fillStyle = opt.color || "#9a9a9a"; ctx.fillText(text, x, y); ctx.textAlign = "left";
+}
+// small open arrow head at (x, y) pointing along (ux, uy)
+function head(ctx, x, y, ux, uy, s = 5) {
+  const nx = -uy, ny = ux;
+  ctx.beginPath(); ctx.moveTo(x - ux * s + nx * s * 0.75, y - uy * s + ny * s * 0.75); ctx.lineTo(x, y); ctx.lineTo(x - ux * s - nx * s * 0.75, y - uy * s - ny * s * 0.75); ctx.stroke();
+}
+function arrow(ctx, x0, y0, x1, y1, s = 5) {
+  const L = Math.hypot(x1 - x0, y1 - y0); if (L < 1) return;
+  ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.stroke();
+  head(ctx, x1, y1, (x1 - x0) / L, (y1 - y0) / L, Math.min(s, L * 0.5));
+}
+// point charge: positive = white disc with a dark "+", negative = dark disc with a white ring and "−"
+function chargeDisc(ctx, x, y, q, r = 9, ghost = false) {
+  ctx.save();
+  if (ghost) { ctx.setLineDash([3, 3]); ctx.strokeStyle = "rgba(255,255,255,0.5)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+  else if (q > 0) { ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); }
+  else { ctx.fillStyle = "#0E1626"; ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(x, y, r - 0.8, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+  ctx.strokeStyle = ghost ? "rgba(255,255,255,0.6)" : q > 0 ? "#0E1626" : "#fff"; ctx.lineWidth = 1.8; ctx.lineCap = "round";
+  const a = r * 0.45; ctx.beginPath(); ctx.moveTo(x - a, y); ctx.lineTo(x + a, y); if (q > 0) { ctx.moveTo(x, y - a); ctx.lineTo(x, y + a); } ctx.stroke();
+  ctx.restore();
+}
+// Gauss–Legendre nodes and weights on [-1, 1]
+function gaussLegendre(n) {
+  const x = new Float64Array(n), w = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    let z = Math.cos(Math.PI * (i + 0.75) / (n + 0.5)), pp = 0;
+    for (let it = 0; it < 100; it++) {
+      let p1 = 1, p2 = 0;
+      for (let j = 1; j <= n; j++) { const p3 = p2; p2 = p1; p1 = ((2 * j - 1) * z * p2 - (j - 1) * p3) / j; }
+      pp = n * (z * p1 - p2) / (z * z - 1);
+      const z1 = z; z = z1 - p1 / pp; if (Math.abs(z - z1) < 1e-15) break;
+    }
+    x[i] = z; w[i] = 2 / ((1 - z * z) * pp * pp);
+  }
+  return { x, w };
+}
+// integral of f over [a, b] with n Gauss–Legendre points
+const GL = {};
+function integrate(f, a, b, n = 64) {
+  const g = GL[n] || (GL[n] = gaussLegendre(n)); let s = 0;
+  for (let i = 0; i < n; i++) s += g.w[i] * f(0.5 * (b - a) * g.x[i] + 0.5 * (b + a));
+  return 0.5 * (b - a) * s;
+}
+
+
+// ======================================================================
+// Tracks h(x) in m, with h' and h''
+// ======================================================================
+const G0 = 9.81, NH = 9, HX = Array.from({ length: NH }, (_, i) => -2 + 4 * i / (NH - 1)), RC = 0.7;
+function cycTheta(x) { let th = x / (2 * RC); for (let k = 0; k < 40; k++) { const f = RC * (th + Math.sin(th)) - x, d = RC * (1 + Math.cos(th)); th -= f / Math.max(d, 1e-9); th = Math.max(-0.999 * Math.PI, Math.min(0.999 * Math.PI, th)); } return th; }
+const TRACKS = {
+  valley: { name: "valley, h = 0.3 x²", xl: 2.3, h: x => 0.3 * x * x, d1: x => 0.6 * x, d2: x => 0.6 },
+  well: { name: "zwei Täler, h = 0,5 (x² − 1)²", xl: 2.3, h: x => 0.5 * (x * x - 1) ** 2, d1: x => 2 * x * (x * x - 1), d2: x => 6 * x * x - 2 },
+  cycloid: { name: "Zykloide (R = 0,7 m): der gleiche Zeitraum aus jeder Höhe", xl: RC * (0.92 * Math.PI + Math.sin(0.92 * Math.PI)),
+    h: x => RC * (1 - Math.cos(cycTheta(x))), d1: x => Math.tan(cycTheta(x) / 2), d2: x => 1 / (4 * RC * Math.cos(cycTheta(x) / 2) ** 4) },
+  custom: null,
+};
+let SPL = null;
+function makeSpline(ys) { const n = ys.length, hh = HX[1] - HX[0], a = new Float64Array(n), b = new Float64Array(n), c = new Float64Array(n), d = new Float64Array(n), M2 = new Float64Array(n);
+  for (let i = 1; i < n - 1; i++) { a[i] = 1; b[i] = 4; c[i] = 1; d[i] = 6 * (ys[i + 1] - 2 * ys[i] + ys[i - 1]) / (hh * hh); }
+  for (let i = 2; i < n - 1; i++) { const w = a[i] / b[i - 1]; b[i] -= w * c[i - 1]; d[i] -= w * d[i - 1]; }
+  for (let i = n - 2; i >= 1; i--) M2[i] = (d[i] - c[i] * M2[i + 1]) / b[i];
+  const seg = x => Math.max(0, Math.min(n - 2, Math.floor((x - HX[0]) / hh)));
+  const s0 = (ys[1] - ys[0]) / hh - hh * (2 * M2[0] + M2[1]) / 6, s1 = (ys[n - 1] - ys[n - 2]) / hh + hh * (M2[n - 2] + 2 * M2[n - 1]) / 6;
+  const h = x => { if (x < HX[0]) return ys[0] + s0 * (x - HX[0]); if (x > HX[n - 1]) return ys[n - 1] + s1 * (x - HX[n - 1]); const i = seg(x), A = (HX[i + 1] - x) / hh, B = 1 - A; return A * ys[i] + B * ys[i + 1] + ((A ** 3 - A) * M2[i] + (B ** 3 - B) * M2[i + 1]) * hh * hh / 6; };
+  const d1 = x => { if (x < HX[0]) return s0; if (x > HX[n - 1]) return s1; const i = seg(x), A = (HX[i + 1] - x) / hh, B = 1 - A; return (ys[i + 1] - ys[i]) / hh + (-(3 * A * A - 1) * M2[i] + (3 * B * B - 1) * M2[i + 1]) * hh / 6; };
+  const d2 = x => { if (x < HX[0] || x > HX[n - 1]) return 0; const i = seg(x), A = (HX[i + 1] - x) / hh; return A * M2[i] + (1 - A) * M2[i + 1]; };
+  return { h, d1, d2, ys: ys.slice(), xl: 2.3, name: "Ihre eigene Spur (ziehen Sie die grauen Griffe)" };
+}
+const state = { pot: "valley", m: 1, gam: 0, x: 1.6, u: 0, x0: 1.6, v0: 0, play: true, drag: null, hist: [], time: 0 };
+const T_ = () => state.pot === "custom" ? SPL : TRACKS[state.pot];
+const slopeF = x => Math.sqrt(1 + T_().d1(x) ** 2);
+const speed = () => state.u * slopeF(state.x);                   // speed along the track (signed)
+const energy = () => 0.5 * state.m * speed() ** 2 + state.m * G0 * T_().h(state.x);
+function step(dt) {
+  const p = T_(), g = state.gam, f = (x, u) => { const a = p.d1(x), b = p.d2(x), q = 1 + a * a; return [u, (-G0 * a - a * b * u * u - g * q * u) / q]; };
+  const k1 = f(state.x, state.u), k2 = f(state.x + dt / 2 * k1[0], state.u + dt / 2 * k1[1]), k3 = f(state.x + dt / 2 * k2[0], state.u + dt / 2 * k2[1]), k4 = f(state.x + dt * k3[0], state.u + dt * k3[1]);
+  state.x += dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]); state.u += dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+  const XL = p.xl; if (state.x > XL) { state.x = 2 * XL - state.x; state.u = -Math.abs(state.u); } if (state.x < -XL) { state.x = -2 * XL - state.x; state.u = Math.abs(state.u); }
+}
+// turning points (h = E/(mg)), period and largest speed of the orbit through x
+function orbit(hE, x) {
+  const p = T_(), H = p.h, XL = p.xl, find = dir => { let a = x, s = 0.004; for (let k = 0; k < 3000; k++) { const b = a + dir * s; if (Math.abs(b) > XL) return null; if (H(b) >= hE) { let lo = a, hi = b; for (let j = 0; j < 60; j++) { const mid = (lo + hi) / 2; if (H(mid) >= hE) hi = mid; else lo = mid; } return (lo + hi) / 2; } a = b; } return null; };
+  if (H(x) > hE + 1e-9) return null;
+  const x1 = find(-1), x2 = find(1); let hmin = Infinity; const a = x1 === null ? -XL : x1, b = x2 === null ? XL : x2; for (let k = 0; k <= 400; k++) hmin = Math.min(hmin, H(a + (b - a) * k / 400));
+  const vmax = Math.sqrt(2 * G0 * Math.max(0, hE - hmin)); if (x1 === null || x2 === null || x2 - x1 < 1e-6) return { x1, x2, T: null, vmax };
+  const c = (x1 + x2) / 2, r = (x2 - x1) / 2;
+  const T = 2 * integrate(th => { const xx = c - r * Math.cos(th), k = hE - H(xx); return k > 0 ? Math.sqrt(1 + p.d1(xx) ** 2) * r * Math.sin(th) / Math.sqrt(2 * G0 * k) : 0; }, 0, Math.PI, 240);
+  return { x1, x2, T, vmax };
+}
+
+// ======================================================================
+// Drawing: the track above (height and energy axes), energies over time below
+// ======================================================================
+let G = null;
+function viewH() { const p = T_(); let lo = Infinity; for (let k = 0; k <= 200; k++) lo = Math.min(lo, p.h(-p.xl + 2 * p.xl * k / 200)); const hE = energy() / (state.m * G0); return [lo - 0.15, Math.max(lo + 1.2, Math.min(hE, 12) + 0.4)]; }
+function layout(w) { const narrow = w < 640, H = narrow ? 560 : 560, xl = narrow ? 38 : 54, xr = w - (narrow ? 38 : 60), top = 26, hU = narrow ? 270 : 300, gap = 44, hP = H - top - hU - gap - 26;
+  return { w, H, narrow, xl, xr, top, hU, yU1: top + hU, yP0: top + hU + gap, hP }; }
+const XW = 2.3, XP = x => G.xl + (x + XW) / (2 * XW) * (G.xr - G.xl), XI = px => (px - G.xl) / (G.xr - G.xl) * 2 * XW - XW;
+function drawScene() {
+  const cv = $("scene"); G = layout(cv.clientWidth); const g = G, { ctx } = setupCanvas(cv, g.H), p = T_(), m = state.m, E = energy(), hE = E / (m * G0);
+  const lab = (s, x, y, o = {}) => label(ctx, s, x, y, Object.assign({ size: 11, bg: "rgba(14,22,38,0.85)" }, o));
+  if (state.drag !== "h") state.hv = viewH(); const [h0, h1] = state.hv, YH = h => g.yU1 - (h - h0) / (h1 - h0) * g.hU, HI = py => h0 + (g.yU1 - py) / g.hU * (h1 - h0);
+  // grid: height on the left, U = mgh on the right
+  const sth = [0.1, 0.2, 0.25, 0.5, 1, 2, 5].find(s => (h1 - h0) / s <= 7); ctx.lineWidth = 1;
+  for (let x = -2; x <= 2.001; x += 1) { ctx.strokeStyle = "#162238"; ctx.beginPath(); ctx.moveTo(XP(x), g.top); ctx.lineTo(XP(x), g.yU1); ctx.stroke(); lab(x === 2 ? "2 m" : String(x), XP(x), g.yU1 + 14, { align: "center", size: 10.5 }); }
+  for (let hh = Math.ceil(h0 / sth) * sth; hh <= h1; hh += sth) { ctx.strokeStyle = "#162238"; ctx.beginPath(); ctx.moveTo(g.xl, YH(hh)); ctx.lineTo(g.xr, YH(hh)); ctx.stroke();
+    lab((+hh.toFixed(2)) + "", g.xl - 6, YH(hh) + 4, { align: "right", size: 10.5 }); lab((m * G0 * hh).toFixed(m * G0 * sth < 1 ? 2 : 1), g.xr + 6, YH(hh) + 4, { size: 10.5 }); }
+  lab("h in m", g.xl - 6, g.top - 10, { align: "right", size: 10.5 }); lab("U = mgh in J", g.xr + 6, g.top - 10, { align: "right", size: 10.5 });
+  ctx.save(); ctx.beginPath(); ctx.rect(g.xl, g.top, g.xr - g.xl, g.hU); ctx.clip();
+  // above the energy line: never reachable
+  const N = 320; ctx.fillStyle = "rgba(255,255,255,0.045)"; for (let k = 0; k < N; k++) { const xa = -XW + 2 * XW * k / N, xb = -XW + 2 * XW * (k + 1) / N, xm = (xa + xb) / 2; if (Math.abs(xm) > p.xl || p.h(xm) > hE) ctx.fillRect(XP(xa), g.top, XP(xb) - XP(xa) + 0.5, g.hU); }
+  // the track as a solid body
+  ctx.beginPath(); ctx.moveTo(XP(-p.xl), g.yU1 + 2); for (let k = 0; k <= N; k++) { const x = -p.xl + 2 * p.xl * k / N; ctx.lineTo(XP(x), YH(p.h(x))); } ctx.lineTo(XP(p.xl), g.yU1 + 2); ctx.closePath(); ctx.fillStyle = "#162137"; ctx.fill();
+  ctx.strokeStyle = "#d6d6d6"; ctx.lineWidth = 2.2; ctx.beginPath(); for (let k = 0; k <= N; k++) { const x = -p.xl + 2 * p.xl * k / N; k ? ctx.lineTo(XP(x), YH(p.h(x))) : ctx.moveTo(XP(x), YH(p.h(x))); } ctx.stroke();
+  // energy line and turning points
+  const ob = orbit(hE, state.x);
+  if (hE < h1) { ctx.save(); ctx.setLineDash([6, 4]); ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(g.xl, YH(hE)); ctx.lineTo(g.xr, YH(hE)); ctx.stroke(); ctx.restore();
+    if (ob) for (const xt of [ob.x1, ob.x2]) if (xt !== null) { ctx.strokeStyle = "#fff"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(XP(xt), YH(hE) - 6); ctx.lineTo(XP(xt), YH(hE) + 6); ctx.stroke(); } }
+  // the ball on the track (sits on it, offset along the screen normal) and its kinetic energy as the gap to the line
+  const bx = XP(state.x), by = YH(p.h(state.x)), sx = (g.xr - g.xl) / (2 * XW), sy = g.hU / (h1 - h0), dy = -p.d1(state.x) * sy / sx, nl = Math.hypot(1, dy), nx = dy / nl, ny = -1 / nl;
+  const cx = bx + 8 * nx, cy = by + 8 * ny;
+  if (hE - p.h(state.x) > 1e-4 && hE < h1) { ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx, cy - 9); ctx.lineTo(cx, YH(hE)); ctx.stroke(); lab(`½mv² = ${(E - m * G0 * p.h(state.x)).toFixed(2)} J`, cx + 7, (cy - 9 + YH(hE)) / 2 + 4, { color: "#d6d6d6" }); }
+  if (state.pot === "custom") for (let i = 0; i < NH; i++) { ctx.fillStyle = "#18233A"; ctx.strokeStyle = state.drag === "h" && state.hi === i ? "#fff" : "#9a9a9a"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(XP(HX[i]), YH(SPL.ys[i]), 6, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+  ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx, cy, 8, 0, 2 * Math.PI); ctx.fill();
+  ctx.restore();
+  if (hE < h1) lab(`E = ${E.toFixed(2)} J: bis h = ${hE.toFixed(2)} m`, g.xr - 6, YH(hE) - 7, { align: "right", color: "#fff" });
+  else lab(`E = ${E.toFixed(2)} J: Ist die Energie größer als dargestellt, erreicht das Teilchen die Wände.`, g.xr - 6, g.top + 14, { align: "right", color: "#fff" });
+  lab("die Spur", g.xl + 8, g.top + 14, { color: "#d6d6d6", size: 11.5 });
+  // ---- energies over the last 12 s
+  const C = { x: g.xl, y: g.yP0, w: g.xr - g.xl, h: g.hP }, Tw = 12, hs = state.hist, tN = hs.length ? hs[hs.length - 1][0] : 0, t0 = Math.max(0, tN - Tw);
+  let eMin = 0, eMax = 1e-6; for (const [, ek, ep] of hs) { eMin = Math.min(eMin, ep, ek); eMax = Math.max(eMax, ek + ep, ep, ek); } const pad = 0.08 * (eMax - eMin || 1); eMin -= pad; eMax += pad;
+  const TX = t => C.x + (t - t0) / Tw * C.w, EY = e => C.y + C.h - (e - eMin) / (eMax - eMin) * C.h;
+  ctx.strokeStyle = "#26324A"; ctx.lineWidth = 1; ctx.strokeRect(C.x, C.y, C.w, C.h); if (eMin < 0) { ctx.beginPath(); ctx.moveTo(C.x, EY(0)); ctx.lineTo(C.x + C.w, EY(0)); ctx.stroke(); }
+  lab(eMax.toFixed(2) + " J", g.xl - 6, C.y + 10, { align: "right", size: 10.5 }); lab("0", g.xl - 6, EY(0) + 4, { align: "right", size: 10.5 }); lab("last 12 s", C.x + C.w, C.y + C.h + 15, { align: "right", size: 10.5 });
+  const line = (k, st) => { ctx.save(); ctx.strokeStyle = st[0]; ctx.lineWidth = st[1]; if (st[2]) ctx.setLineDash(st[2]); ctx.beginPath(); let first = true;
+    for (const r of hs) { if (r[0] < t0) continue; const e = k === 0 ? r[1] + r[2] : r[k]; first ? ctx.moveTo(TX(r[0]), EY(e)) : ctx.lineTo(TX(r[0]), EY(e)); first = false; } ctx.stroke(); ctx.restore(); };
+  line(2, ["#9a9a9a", 1.4, [5, 4]]); line(1, ["#d6d6d6", 1.4]); line(0, ["#fff", 2.2]);
+  if (hs.length) { const r = hs[hs.length - 1], xe = Math.min(TX(r[0]) + 6, C.x + C.w - 40); lab("E", xe, EY(r[1] + r[2]) - 6, { color: "#fff", size: 11 }); lab("½mv²", xe, EY(r[1]) + 4, { size: 10.5 }); lab("mgh", xe, EY(r[2]) + 14, { size: 10.5 }); }
+  lab("Energien im Zeitverlauf: gesamt (weiß), kinetisch (licht), potenziell (gestrichelt)", g.xl + 8, g.yP0 - 8, { color: "#d6d6d6", size: 11.5 });
+  state.map = { YH, HI };
+}
+function render() {
+  drawScene();
+  const m = state.m, E = energy(), v = speed(), ek = 0.5 * m * v * v, ep = m * G0 * T_().h(state.x), hE = E / (m * G0), ob = orbit(hE, state.x), sc = Math.max(1e-9, Math.abs(ek) + Math.abs(ep));
+  $("ev").textContent = E.toFixed(3) + " J"; $("mv").textContent = m.toFixed(2) + " kg"; $("gv").textContent = state.gam.toFixed(2) + " 1/s"; $("v0v").textContent = state.v0.toFixed(2) + " m/s";
+  $("ek").textContent = ek.toFixed(3) + " J"; $("ep").textContent = ep.toFixed(3) + " J"; $("bk").style.width = pct(ek / sc); $("bp").style.width = pct(Math.abs(ep) / sc);
+  $("hv").textContent = `${T_().h(state.x).toFixed(3)} m, ${Math.abs(v).toFixed(2)} m/s`; $("hmax").textContent = hE.toFixed(3) + " m";
+  $("tp").textContent = ob && ob.x1 !== null && ob.x2 !== null ? `${ob.x1.toFixed(3)} m und ${ob.x2.toFixed(3)} m` : "keine: Es erreicht eine Wand";
+  $("per").textContent = ob && ob.T ? ob.T.toFixed(3) + " s" + (state.gam > 0 ? " (für dieses E)" : "") : "–";
+  $("vm").textContent = ob ? ob.vmax.toFixed(3) + " m/s" : "–";
+  $("potLab").textContent = T_().name;
+  $("say").textContent = "Ziehen Sie den Ball entlang der Strecke, um auszuwählen, wo er beginnt. Die gestrichelte Linie gibt die Gesamtenergie als Höhe an: Der Ball kann nie darüber klettern. Ein schwererer Ball hat mehr Energie jeglicher Art, bewegt sich aber genauso.";
+}
+let lastT = performance.now();
+function frame(now) { const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+  if (!document.hidden && state.play && !state.drag) { const n = Math.max(1, Math.round(dt * 600)); for (let i = 0; i < n; i++) step(dt / n);
+    state.time += dt; state.hist.push([state.time, 0.5 * state.m * speed() ** 2, state.m * G0 * T_().h(state.x)]); while (state.hist.length && state.hist[0][0] < state.time - 13) state.hist.shift(); }
+  render(); requestAnimationFrame(frame); }
+
+// ======================================================================
+// Checks
+// ======================================================================
+function checks() {
+  const keep = { pot: state.pot, x: state.x, u: state.u, m: state.m, gam: state.gam };
+  const period = (pot, x0, dt) => { Object.assign(state, { pot, x: x0, u: 0, gam: 0 }); let t = 0, turns = []; for (let i = 0; i < 40 / dt && turns.length < 3; i++) { const u0 = state.u; step(dt); t += dt; if (i > 2 && u0 * state.u < 0) turns.push(t - dt * Math.abs(state.u) / Math.abs(state.u - u0)); } return turns[2] - turns[0]; };
+  // 1) energy over 10 swings in the two valleys
+  Object.assign(state, { pot: "well", x: 1.6, u: 0, m: 1, gam: 0 }); const E0 = energy(); let dmax = 0; for (let i = 0; i < 600 * 40; i++) { step(1 / 600); dmax = Math.max(dmax, Math.abs(energy() - E0)); }
+  // 2) cycloid: the same period from a low and a high start (tautochrone)
+  const Tc = 4 * Math.PI * Math.sqrt(RC / G0), Tlow = period("cycloid", 0.4, 1 / 4000), Thigh = period("cycloid", 2.0, 1 / 4000);
+  // 3) two valleys: period in the simulation vs the integral
+  const Tsim = period("well", 1.55, 1 / 4000); Object.assign(state, { pot: "well", x: 1.55, u: 0 }); const Tint = orbit(energy() / (state.m * G0), 0).T;
+  Object.assign(state, keep);
+  showChecks([
+    { name: "Zwei Täler, 40 s Schwingung: größte Änderung der Energie (Runge–Kutta)", num: dmax / E0, ana: 0, f: x => x.toExponential(1) + " of E", ref: "0", abs: 1e-6 },
+    { name: "Zykloide, Start 0,4 m von der Mitte: Periode", num: Tlow, ana: Tc, f: x => x.toFixed(6) + " s", ref: "4π√(R/g)", tol: 1e-5 },
+    { name: "Zykloide, Start 2,0 m von der Mitte: Periode", num: Thigh, ana: Tc, f: x => x.toFixed(6) + " s", ref: "4π√(R/g)", tol: 1e-5 },
+    { name: "Zwei Täler ab x = 1,55 m: Periode in der Simulation im Vergleich zu Integral", num: Tsim, ana: Tint, f: x => x.toFixed(6) + " s", ref: "2∫ds/v", tol: 1e-5 },
+  ], "Die Bewegung ist die exakte Gleichung einer Perle auf einem reibungsfreien Draht, integriert mit Runge-Kutta (1/600 s im Bild, 1/4000 s für die Perioden). Die Zeilen 2 und 3 zeigen die Tautochrone: Auf der Zykloide hängt die Periode nicht von der Starthöhe ab. Zeile 4 wertet T = 2∫√(1 + h′²) dx/√(2g(h_max − h)) mit Gauß-Legendre nach der Substitution x = c − r cos θ aus.");
+}
+
+// ======================================================================
+// Interaction
+// ======================================================================
+const scene = $("scene");
+function local(ev) { const r = scene.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; }
+function restart() { state.x = state.x0; state.u = state.v0 / slopeF(state.x0); state.hist = []; state.time = 0; }
+function toCustom() { if (state.pot === "custom") return; const p = T_(); SPL = makeSpline(HX.map(x => p.h(Math.max(-p.xl, Math.min(p.xl, x))))); state.pot = "custom"; setPill("data-pot", "custom"); }
+const clampX = x => Math.max(-T_().xl + 0.01, Math.min(T_().xl - 0.01, x));
+scene.addEventListener("pointerdown", ev => { const [x, y] = local(ev), m = state.map; if (!m || y > G.yU1 + 6) return; const p = T_();
+  let best = -1, bd = 14; for (let i = 0; i < NH; i++) { const d = Math.hypot(x - XP(HX[i]), y - m.YH(p.h(HX[i]))); if (d < bd) { bd = d; best = i; } }
+  const ballD = Math.hypot(x - XP(state.x), y - (m.YH(p.h(state.x)) - 8));
+  if (best >= 0 && ballD > 12 && state.pot === "custom") { state.drag = "h"; state.hi = best; }
+  else { state.drag = "ball"; state.x = clampX(XI(x)); state.u = state.v0 / slopeF(state.x); }
+  state.hist = []; state.time = 0; scene.setPointerCapture(ev.pointerId); });
+scene.addEventListener("pointermove", ev => { const [x, y] = local(ev), m = state.map; if (!state.drag || !m) return;
+  if (state.drag === "h") { const ys = SPL.ys.slice(); ys[state.hi] = Math.max(-0.5, Math.min(4, m.HI(y))); SPL = makeSpline(ys); }
+  else { state.x = clampX(XI(x)); state.u = state.v0 / slopeF(state.x); } });
+const end = () => { if (state.drag === "ball") state.x0 = state.x; if (state.drag) restart(); state.drag = null; };
+scene.addEventListener("pointerup", end); scene.addEventListener("pointercancel", end);
+pills("data-pot", k => { if (k === "custom") SPL = makeSpline([1.6, 0.7, 0.15, 0.8, 0.35, 0.05, 0.55, 1.1, 1.9]); state.pot = k; state.x0 = k === "well" ? 1.55 : k === "cycloid" ? 1.6 : k === "custom" ? -1.9 : 1.6; state.v0 = 0; $("v0").value = 0; restart(); });
+$("m").addEventListener("input", e => { state.m = +e.target.value; });                 // the motion goes on: only the energies change
+$("v0").addEventListener("input", e => { state.v0 = +e.target.value; restart(); });
+$("g").addEventListener("input", e => { state.gam = +e.target.value; });
+$("play").addEventListener("click", () => { state.play = !state.play; $("play").textContent = state.play ? "⏸ Pause" : "▶ Abspielen"; $("play").classList.toggle("on", !state.play); });
+$("again").addEventListener("click", restart);
+checks(); restart();
+requestAnimationFrame(frame);
+window.VIZ = { state, render, restart, orbit, step };
+
+</script>
+</body>
+</html>
